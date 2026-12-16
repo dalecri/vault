@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Shelf</title>
+<style>
+  /* Page colours. Light theme first, dark theme below it. */
+  :root { --bg:#e8eae3; --ink:#141414; --sub:#7b7e77; }
+  html[data-theme="dark"] { --bg:#0a0a0a; --ink:#f3f3f0; --sub:#8c8e89; }
+
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); transition:background .5s ease; }
+  body {
+    font-family: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select:none; user-select:none;
+  }
+  canvas { display:block; position:fixed; inset:0; width:100%; height:100%; touch-action:none; outline:none;
+           opacity:0; transition:opacity .8s ease; }
+  canvas.ready { opacity:1; }
+
+  /* Floating labels (no card, just text) */
+  .label { position:fixed; left:0; top:0; pointer-events:none; text-align:center; white-space:nowrap;
+           opacity:0; transition:opacity .18s ease; will-change:transform; }
+  .label.on { opacity:1; }
+  .label .t { font-weight:700; font-size:15px; color:var(--ink); transition:color .5s ease; }
+  .label .s { font-size:12.5px; color:var(--sub); margin-top:2px; transition:color .5s ease; }
+
+  /* Sun / moon toggle, top right */
+  #theme { position:fixed; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right));
+           width:44px; height:44px; border:0; padding:0; background:transparent; color:var(--ink);
+           cursor:pointer; border-radius:50%; display:grid; place-items:center; opacity:.55; transition:opacity .2s, color .5s; }
+  #theme:hover, #theme:focus-visible { opacity:1; }
+  #theme:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+
+  /* White camera flash */
+  #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; }
+
+  /* Real buttons for keyboard + screen readers. Invisible until focused with the keyboard,
+     then they draw a ring around the item they control. */
+  #a11y button { position:fixed; left:0; top:0; width:44px; height:44px; padding:0; margin:0; border:0;
+                 background:transparent; opacity:0; pointer-events:none; }
+  #a11y button:focus-visible { opacity:1; outline:2px solid var(--ink); outline-offset:3px; border-radius:8px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<button id="theme" type="button" aria-label="Switch to dark mode"></button>
+<div class="label" id="labelMain" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
+<div class="label" id="labelPlay" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
+<div id="flash"></div>
+<div id="a11y"></div>
+<div class="sr" id="status" aria-live="polite"></div>
+
+<!-- Three.js from a CDN (the only outside file) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+/* =====================================================================
+   1. YOUR STUFF  <-- EDIT HERE
+   ---------------------------------------------------------------------
+   One entry per thing on the shelf.
+   type:     "book" | "album" | "object"
+   title / creator / detail:  text shown in the floating label
+   color:    sleeve / cover colour (used for the generated placeholder art)
+   coverUrl: optional image (https, and the host must allow CORS, see notes)
+   audioUrl: optional mp3/m4a preview that plays on the turntable
+   track:    albums only, the song name shown while playing
+   widthCm / heightCm: real size. Books: widthCm = spine thickness.
+   shelf:    "top" | "bottom"
+   Objects also take: model ("pen" | "pencil" | "notebook" | "watercolor"
+   | "ink" | "camera"), x / z (position in cm, 0 = shelf centre),
+   angle (degrees), lift (cm, to sit on top of something).
+   Books and albums line up by themselves, left to right, in list order.
+   ===================================================================== */
+const ITEMS = [
+  // ---------- BOOKS (top shelf, left) ----------
+  { type:"book", title:"Notes on Slow Living",          creator:"Hana Mori",      color:"#d4a373", widthCm:2.6, heightCm:21,  shelf:"top" },
+  { type:"book", title:"The Lighthouse Keeper's Atlas", creator:"R. Calloway",    color:"#3d6f8e", widthCm:3.6, heightCm:24.5, shelf:"top" },
+  { type:"book", title:"Pixel Gardens",                 creator:"Lena Ortiz",     color:"#e76f51", widthCm:2.2, heightCm:20,  shelf:"top" },
+  { type:"book", title:"A Field Guide to Small Things", creator:"Theo Bramwell",  color:"#2a9d8f", widthCm:3.9, heightCm:25.5, shelf:"top" },
+  { type:"book", title:"Isometric Cities",              creator:"K. Watanabe",    color:"#f2cc4d", widthCm:2.8, heightCm:26.5, shelf:"top" },
+  { type:"book", title:"Letters from the Laurentians",  creator:"Claire Dumont",  color:"#6d597a", widthCm:3.1, heightCm:22,  shelf:"top" },
+
+  // ---------- OBJECTS (top shelf, placed by x / z) ----------
+  { type:"object", model:"notebook",   title:"Dot-grid notebook",    detail:"A5, half full",          color:"#2b2d42", widthCm:14.8, heightCm:21, shelf:"top", x:-55, z:0,   angle:6 },
+  { type:"object", model:"pen",        title:"Navy fountain pen",    detail:"Fine nib, blue-black",   color:"#1d3557", widthCm:14,   shelf:"top", x:-55, z:-1,  angle:28, lift:1.2 },
+  { type:"object", model:"pen",        title:"Red fountain pen",     detail:"Medium nib, sepia ink",  color:"#b5172b", widthCm:13.5, shelf:"top", x:-34, z:9,   angle:-64 },
+  { type:"object", model:"pencil",     title:"Yellow pencil",        detail:"HB, freshly sharpened",  color:"#f4c430", widthCm:17.5, shelf:"top", x:-41, z:-5,  angle:84 },
+  { type:"object", model:"watercolor", title:"Pocket watercolour set", detail:"12 half pans",         color:"#c7c9cc", widthCm:12.5, heightCm:8, shelf:"top", x:-20, z:6, angle:-8 },
+  { type:"object", model:"ink",        title:"Ink bottle",           detail:"Sepia, 50 ml",           color:"#3b2a22", shelf:"top", x:-20, z:-8, angle:15 },
+  { type:"object", model:"camera",     title:"Camera",               detail:"Click for the flash",    color:"#151515", shelf:"top", x:10,  z:2,  angle:-18 },
+
+  // ---------- ALBUMS (bottom shelf, spine-out row) ----------
+  { type:"album", title:"Paper Lanterns",    creator:"Mira Okafor",       track:"Lantern Song",       color:"#e4572e", shelf:"bottom" },
+  { type:"album", title:"Slow Weather",      creator:"The Lowlands",      track:"Fog Over Route 117", color:"#4c6ef5", shelf:"bottom" },
+  { type:"album", title:"Kitchen Radio",     creator:"Juno Park",         track:"Toast at Midnight",  color:"#f2c14e", shelf:"bottom" },
+  { type:"album", title:"Night Ferry",       creator:"Harbor Lights",     track:"Crossing",           color:"#2a9d8f", shelf:"bottom" },
+  { type:"album", title:"Glass Orchard",     creator:"Elise Varga",       track:"Pear Blossom",       color:"#9b5de5", shelf:"bottom" },
+  { type:"album", title:"Sundial",           creator:"Tomás Reyes",       track:"Noon Shadow",        color:"#f15bb5", shelf:"bottom" },
+  { type:"album", title:"Low Tide Club",     creator:"Breakwater",        track:"Salt Hours",         color:"#00a6d6", shelf:"bottom" },
+  { type:"album", title:"Velvet Static",     creator:"Neon Choir",        track:"Channel 3",          color:"#3a0ca3", shelf:"bottom" },
+  { type:"album", title:"Field Notes",       creator:"Ana Lindqvist",     track:"Birch Index",        color:"#8ac926", shelf:"bottom" },
+  { type:"album", title:"Copper Moon",       creator:"The Ashgroves",     track:"Rust & Honey",       color:"#c97c5d", shelf:"bottom" },
+  { type:"album", title:"Small Hours",       creator:"Ivo & The Tides",   track:"3:14 AM",            color:"#1d3557", shelf:"bottom" },
+  { type:"album", title:"Pastel Engine",     creator:"Robo Garden",       track:"Soft Pistons",       color:"#ffadad", shelf:"bottom" },
+  { type:"album", title:"Blue Hour Tapes",   creator:"Cassette Club",     track:"Side B",             color:"#5390d9", shelf:"bottom" },
+  { type:"album", title:"Warm Signal",       creator:"Delta Radio",       track:"AM Glow",            color:"#ff7b00", shelf:"bottom" },
+  { type:"album", title:"Moss & Granite",    creator:"Northern Reach",    track:"Shield Country",     color:"#6a994e", shelf:"bottom" },
+  { type:"album", title:"Satellite Heart",   creator:"Kaia Moreau",       track:"Low Orbit",          color:"#e63946", shelf:"bottom" },
+  { type:"album", title:"Lemon Tree Avenue", creator:"The Postcards",     track:"Wish You Were",      color:"#ffd60a", shelf:"bottom" },
+  { type:"album", title:"Underpass",         creator:"Grey Matter Trio",  track:"Concrete Echo",      color:"#6c757d", shelf:"bottom" },
+  { type:"album", title:"Honey Static",      creator:"Lula Bright",       track:"Buzz",               color:"#f4a261", shelf:"bottom" },
+  { type:"album", title:"Aurora Drive",      creator:"Lumen Fleet",       track:"Northbound",         color:"#06d6a0", shelf:"bottom" },
+  { type:"album", title:"Quiet Machines",    creator:"Otto Hale",         track:"Idle Loop",          color:"#264653", shelf:"bottom" },
+  { type:"album", title:"Cherry Lacquer",    creator:"Rouge Avenue",      track:"Glossy",             color:"#b5179e", shelf:"bottom" },
+  // Example with real files (uncomment + fill in):
+  // { type:"album", title:"My Album", creator:"Artist", track:"Song", color:"#333333", shelf:"bottom",
+  //   coverUrl:"https://heycristobal.com/shelf/cover.jpg", audioUrl:"https://heycristobal.com/shelf/preview.mp3" },
+];
+
+/* =====================================================================
+   2. KNOBS  <-- sizes, speeds, colours
+   ===================================================================== */
+const SETTINGS = {
+  shelfLengthCm: 190,   // length of the shelf unit
+  tierGapCm: 40,        // height between the two shelves
+  lpThicknessCm: 2.2,   // how chunky each record sleeve looks (real ones are ~0.5)
+  lpGapCm: 0.25,
+  bookGapCm: 0.2,
+  animMs: 480,          // length of pull-out / return animations (300-600 feels good)
+  spinRpm: 33.3,        // turntable speed
+  parallaxDeg: 6,       // how much the scene follows the mouse
+  lampOnAtStart: true,
+  turntableX: 64,       // where the turntable sits (cm from centre)
+  lampX: 60,            // where the lamp sits
+  focusScale: { book:1.5, album:1.0, object:2.2, pen:2.6, pencil:2.4 },
+  colors: {
+    light: { bg:"#e8eae3", shelf:"#f4f5f0", post:"#d6d8d0" },
+    dark:  { bg:"#0a0a0a", shelf:"#262626", post:"#1b1b1b" },
+    lampOn: "#ffd9a3", lampOff: "#f2eab8",
+    turntable: "#f1ede3",
+  },
+};
+
+/* =====================================================================
+   3. THE ENGINE (no need to edit below unless you want to)
+   ===================================================================== */
+(() => {
+const V3 = THREE.Vector3, Q = THREE.Quaternion, DEG = Math.PI / 180;
+const SET = SETTINGS, LEN = SETTINGS.shelfLengthCm, HALF = LEN / 2, TOP = SETTINGS.tierGapCm, DEPTH = 36;
+const FONT = '"Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const $ = (s) => document.querySelector(s);
+const reduceMQ = matchMedia("(prefers-reduced-motion: reduce)");
+const reduce = () => reduceMQ.matches;
+
+/* ---------- small helpers ---------- */
+function hash(s){ let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function shade(hex, amt){ const c = new THREE.Color(hex); return c.lerp(new THREE.Color(amt < 0 ? 0x000000 : 0xffffff), Math.abs(amt)); }
+function inkFor(hex){ const c = new THREE.Color(hex); return (0.299*c.r + 0.587*c.g + 0.114*c.b) > 0.6 ? "#151515" : "#fbfbf6"; }
+function std(color, map, extra){ return new THREE.MeshStandardMaterial(Object.assign(
+  { color: map ? 0xffffff : color, map: map || null, roughness: .85, metalness: 0, flatShading: true }, extra || {})); }
+function mesh(geo, mat){ const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m; }
+function makeCanvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function canvasTex(w, h, draw){ const c = makeCanvas(w, h); draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+function fitText(g, text, maxW){ if (g.measureText(text).width <= maxW) return text; let t = text;
+  while (t.length > 1 && g.measureText(t + "…").width > maxW) t = t.slice(0, -1); return t + "…"; }
+function wrapLines(g, text, maxW){ const out = []; let line = "";
+  for (const w of text.split(" ")) { const test = line ? line + " " + w : w;
+    if (g.measureText(test).width > maxW && line) { out.push(line); line = w; } else line = test; }
+  if (line) out.push(line); return out; }
+function cylBetween(a, b, r, mat){ const d = new V3().subVectors(b, a), len = d.length();
+  const m = mesh(new THREE.CylinderGeometry(r, r, len, 6), mat); m.position.copy(a).addScaledVector(d, .5);
+  m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); return m; }
+
+/* ---------- placeholder art ---------- */
+function drawCover(it, c){
+  const g = c.getContext("2d"), w = c.width, h = c.height, r = rng(hash(it.title)), ink = inkFor(it.color);
+  g.fillStyle = it.color; g.fillRect(0, 0, w, h);
+  g.globalAlpha = .28; g.fillStyle = ink; g.strokeStyle = ink;
+  const style = Math.floor(r() * 4);
+  if (style === 0) { g.beginPath(); g.arc(w*(.3 + r()*.4), h*(.28 + r()*.15), w*(.16 + r()*.14), 0, 7); g.fill(); }
+  else if (style === 1) { const n = 3 + Math.floor(r()*4), band = h*.55/n; for (let i = 0; i < n; i++) g.fillRect(0, h*.08 + i*band, w, band*.45); }
+  else if (style === 2) { for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) { g.beginPath(); g.arc(w*(.12 + x*.152), h*(.1 + y*.11), w*.022*(.6 + r()*1.4), 0, 7); g.fill(); } }
+  else { g.lineWidth = w*.02; const f = 2 + r()*2; for (let i = 0; i < 6; i++) { g.beginPath();
+    for (let x = 0; x <= w; x += 6) { const y = h*(.12 + i*.08) + Math.sin(x/w*Math.PI*f + i)*h*.03; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
+  g.globalAlpha = 1; g.fillStyle = ink; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  const fs = Math.round(w * .09); g.font = `700 ${fs}px ${FONT}`;
+  const lines = wrapLines(g, it.title, w * .84).slice(0, 3);
+  const baseY = h * .86 - fs * 1.05;
+  lines.forEach((l, i) => g.fillText(l, w*.08, baseY - (lines.length - 1 - i) * fs * 1.05));
+  g.font = `500 ${Math.round(w*.052)}px ${FONT}`; g.globalAlpha = .8;
+  g.fillText(fitText(g, it.creator || it.detail || "", w*.84), w*.08, h*.92);
+  g.globalAlpha = 1;
+}
+function makeCover(it, w, h){
+  it.coverCanvas = makeCanvas(w, h); drawCover(it, it.coverCanvas);
+  const t = new THREE.CanvasTexture(it.coverCanvas); t.anisotropy = 4; it.coverTextures = [t]; return t;
+}
+function spineTex(it, thick, height){
+  const H = 512, W = Math.max(16, Math.round(H * thick / height));
+  return canvasTex(W, H, (g) => {
+    g.fillStyle = it.color; g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(0, 0, W*.1, H); g.fillRect(W*.9, 0, W*.1, H);
+    g.save(); g.translate(W/2, 0); g.rotate(Math.PI/2);          // text runs top to bottom
+    g.fillStyle = inkFor(it.color); g.textBaseline = "middle";
+    const fs = clamp(W * .46, 9, 28);
+    g.font = `700 ${fs}px ${FONT}`; g.fillText(fitText(g, it.title, H*.6), H*.05, 0);
+    g.font = `500 ${fs*.78}px ${FONT}`; g.globalAlpha = .75; g.textAlign = "right";
+    g.fillText(fitText(g, it.creator || "", H*.28), H*.95, 0); g.restore();
+  });
+}
+function getVinylTex(it){
+  if (!it.vinylTex) { it.vinylCanvas = makeCanvas(512, 512); drawVinyl(it); it.vinylTex = new THREE.CanvasTexture(it.vinylCanvas); }
+  return it.vinylTex;
+}
+function drawVinyl(it){
+  const c = it.vinylCanvas, g = c.getContext("2d"), w = c.width, m = w/2, r = rng(hash(it.title) + 7);
+  g.fillStyle = "#0f0f0f"; g.fillRect(0, 0, w, w);
+  for (let rad = w*.18; rad < w*.495; rad += 2.5) { g.strokeStyle = `rgba(255,255,255,${.025 + r()*.05})`; g.lineWidth = 1;
+    g.beginPath(); g.arc(m, m, rad, 0, Math.PI*2); g.stroke(); }
+  g.strokeStyle = "rgba(0,0,0,.9)"; g.lineWidth = 3;
+  for (const f of [.27, .35, .43]) { g.beginPath(); g.arc(m, m, w*f, 0, 7); g.stroke(); }
+  g.save(); g.beginPath(); g.arc(m, m, w*.17, 0, Math.PI*2); g.clip();
+  g.drawImage(it.coverCanvas, m - w*.17, m - w*.17, w*.34, w*.34); g.restore();
+  g.fillStyle = "#0b0b0b"; g.beginPath(); g.arc(m, m, w*.012, 0, 7); g.fill();
+}
+function loadCover(it){
+  if (!it.coverUrl) return;
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const c = it.coverCanvas, g = c.getContext("2d"), s = Math.max(c.width/img.width, c.height/img.height);
+    g.drawImage(img, (c.width - img.width*s)/2, (c.height - img.height*s)/2, img.width*s, img.height*s);
+    it.coverTextures.forEach((t) => t.needsUpdate = true);
+    if (it.vinylCanvas) { drawVinyl(it); it.vinylTex.needsUpdate = true; }
+  };
+  img.onerror = () => console.warn("Cover could not load (CORS?):", it.coverUrl);
+  img.src = it.coverUrl;
+}
+
+/* ---------- renderer, camera, lights ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const canvas = renderer.domElement; canvas.setAttribute("aria-hidden", "true");
+document.body.prepend(canvas);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(SET.colors.light.bg);
+const camera = new THREE.PerspectiveCamera(28, 1, 1, 4000);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xdfe2d6, .5); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, .55);
+sun.position.set(-70, 160, 120); sun.target.position.set(0, 10, 0); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left:-130, right:130, top:115, bottom:-115, near:10, far:500 });
+
+/* ---------- the shelf unit ---------- */
+const shelfMat = std(SET.colors.light.shelf, null, { roughness: .95 });
+const postMat  = std(SET.colors.light.post,  null, { roughness: .9 });
+for (const y of [0, TOP]) { const s = mesh(new THREE.BoxGeometry(LEN, 2, DEPTH), shelfMat); s.position.set(0, y - 1, 0); scene.add(s); }
+for (const x of [-HALF + 1.2, 0, HALF - 1.2]) for (const z of [-DEPTH/2 + 1, DEPTH/2 - 1]) {
+  const p = mesh(new THREE.BoxGeometry(1.1, TOP + 8, 1.1), postMat); p.position.set(x, (TOP - 8)/2, z); scene.add(p);
+}
+// invisible floor that only catches shadows + a soft contact blob
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 800), new THREE.ShadowMaterial({ opacity: .1 }));
+ground.rotation.x = -Math.PI/2; ground.position.y = -16; ground.receiveShadow = true; scene.add(ground);
+const blobTex = canvasTex(512, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2); gr.addColorStop(0, "rgba(0,0,0,.55)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.setTransform(1, 0, 0, h/w, 0, 0); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+const blob = new THREE.Mesh(new THREE.PlaneGeometry(LEN * 1.25, 70), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .35 }));
+blob.rotation.x = -Math.PI/2; blob.position.y = -15.9; scene.add(blob);
+
+/* ---------- object builders (each returns a group, sizes in cm) ---------- */
+const pagesMat = std("#efe8d6"), black = std("#111111", null, { roughness: .5 });
+const silver = std("#c9ccd1", null, { metalness: .7, roughness: .35 }), gold = std("#d4af37", null, { metalness: .8, roughness: .3 });
+
+function buildBook(it){
+  const t = it.widthCm, h = it.heightCm, d = it.depthCm || Math.round(h * .7);
+  const g = new THREE.Group();
+  const cover = makeCover(it, 256, Math.round(256 * h / d));
+  const b = mesh(new THREE.BoxGeometry(t, h, d),
+    [std(null, cover), std(shade(it.color, -.15)), pagesMat, pagesMat, std(null, spineTex(it, t, h)), pagesMat]);
+  b.position.y = h/2; g.add(b); return g;
+}
+function buildAlbum(it){
+  const t = SET.lpThicknessCm, h = it.heightCm || 31.5, d = it.widthCm || 31.5;
+  const g = new THREE.Group(), edge = std(shade(it.color, -.12));
+  const sleeve = mesh(new THREE.BoxGeometry(t, h, d),
+    [std(null, makeCover(it, 256, 256)), std(shade(it.color, -.25)), edge, edge, std(null, spineTex(it, t, h)), edge]);
+  sleeve.position.y = h/2;
+  const vinylSide = std("#0d0d0d", null, { roughness: .3, metalness: .3 });
+  const disc = mesh(new THREE.CylinderGeometry(14.8, 14.8, .3, 40), [vinylSide, vinylSide.clone(), vinylSide]);
+  disc.rotation.z = -Math.PI/2; disc.position.set(0, h/2, 0); disc.visible = false;
+  it.disc = disc; g.add(sleeve, disc); return g;
+}
+function buildPen(it){
+  const L = it.widthCm || 14, r = .6, g = new THREE.Group();
+  const body = std(it.color, null, { roughness: .35, metalness: .1 }), cap = std(shade(it.color, -.4), null, { roughness: .3 });
+  const along = (m, x) => { m.rotation.z = Math.PI/2; m.position.x = x; g.add(m); return m; };
+  along(mesh(new THREE.CylinderGeometry(r*.92, r, L*.58, 10), body), -L*.21);
+  along(mesh(new THREE.CylinderGeometry(r, r*1.03, L*.42, 10), cap), L*.29);
+  along(mesh(new THREE.CylinderGeometry(r*1.07, r*1.07, .35, 10), gold), L*.09);
+  along(mesh(new THREE.ConeGeometry(r*.7, 1.4, 8), gold), -L*.5 - .6);
+  const clip = mesh(new THREE.BoxGeometry(L*.3, .18, .35), gold); clip.position.set(L*.27, r + .1, 0); g.add(clip);
+  return g;
+}
+function buildPencil(it){
+  const L = it.widthCm || 17, r = .42, g = new THREE.Group();
+  const along = (m, x) => { m.rotation.z = Math.PI/2; m.position.x = x; g.add(m); return m; };
+  along(mesh(new THREE.CylinderGeometry(r, r, L*.82, 6), std(it.color)), .01*L);
+  along(mesh(new THREE.ConeGeometry(r, L*.08, 6), std("#e8c9a0")), -.44*L);
+  along(mesh(new THREE.ConeGeometry(r*.3, L*.025, 6), std("#333")), -.49*L);
+  along(mesh(new THREE.CylinderGeometry(r*1.05, r*1.05, L*.045, 8), silver), .44*L);
+  along(mesh(new THREE.CylinderGeometry(r, r, L*.05, 8), std("#f19aa8")), .485*L);
+  return g;
+}
+function buildNotebook(it){
+  const w = it.widthCm || 14.8, d = it.heightCm || 21, g = new THREE.Group();
+  it.coverCanvas = makeCanvas(256, Math.round(256 * d / w));
+  const cg = it.coverCanvas.getContext("2d"), cw = it.coverCanvas.width, ch = it.coverCanvas.height;
+  cg.fillStyle = it.color; cg.fillRect(0, 0, cw, ch);
+  cg.fillStyle = "rgba(255,255,255,.35)"; cg.font = `600 ${cw*.06}px ${FONT}`; cg.textAlign = "right";
+  cg.fillText(it.title.toUpperCase(), cw*.9, ch*.92);
+  const tex = new THREE.CanvasTexture(it.coverCanvas); it.coverTextures = [tex];
+  const col = std(it.color);
+  const nb = mesh(new THREE.BoxGeometry(w, 1.2, d), [pagesMat, col, std(null, tex), col, pagesMat, pagesMat]);
+  nb.position.y = .6; g.add(nb);
+  const band = mesh(new THREE.BoxGeometry(.45, 1.32, d + .1), std("#111")); band.position.set(w/2 - 2.5, .6, 0); g.add(band);
+  return g;
+}
+function buildWatercolor(it){
+  const w = it.widthCm || 12.5, d = it.heightCm || 8, g = new THREE.Group();
+  const tin = mesh(new THREE.BoxGeometry(w, 1.3, d), std(it.color, null, { metalness: .6, roughness: .4 })); tin.position.y = .65; g.add(tin);
+  const inside = mesh(new THREE.BoxGeometry(w - .8, .05, d - .8), std("#f4f4f2")); inside.position.y = 1.31; g.add(inside);
+  const pal = ["#d62828","#f77f00","#fcbf49","#8ab17d","#2a9d8f","#264653","#1d3557","#6a4c93","#b5838d","#e76f51","#6f4e37","#222"];
+  const pw = (w - 1.6) / 6, pd = (d - 1.6) / 2;
+  pal.forEach((c, i) => { const p = mesh(new THREE.BoxGeometry(pw*.82, .35, pd*.8), std(c, null, { roughness: .6 }));
+    p.position.set(-w/2 + .8 + pw*(i%6 + .5), 1.45, -d/2 + .8 + pd*(Math.floor(i/6) + .5)); g.add(p); });
+  return g;
+}
+function buildInk(it){
+  const g = new THREE.Group();
+  const label = canvasTex(128, 128, (c, w, h) => { c.fillStyle = "#efe6d2"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#2b211c"; c.textAlign = "center"; c.font = `700 30px ${FONT}`; c.fillText("INK", w/2, h*.48);
+    c.font = `500 16px ${FONT}`; c.fillText(fitText(c, it.detail || "", w*.9), w/2, h*.72); });
+  const glass = std(it.color, null, { roughness: .12, metalness: .2, transparent: true, opacity: .92 });
+  const b = mesh(new THREE.BoxGeometry(5, 4.6, 5), [glass, glass, glass, glass, std(null, label), glass]); b.position.y = 2.3; g.add(b);
+  const neck = mesh(new THREE.CylinderGeometry(1.2, 1.4, .8, 10), glass); neck.position.y = 5; g.add(neck);
+  const cap = mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.8, 12), black); cap.position.y = 6.2; g.add(cap);
+  return g;
+}
+let flashBulb = null;
+function buildCamera(it){
+  const g = new THREE.Group(), body = std(it.color, null, { roughness: .55 });
+  const b = mesh(new THREE.BoxGeometry(11.5, 6.4, 3.4), body); b.position.y = 3.2; g.add(b);
+  const z = (m, zz) => { m.rotation.x = Math.PI/2; m.position.set(.6, 3, zz); g.add(m); return m; };
+  z(mesh(new THREE.CylinderGeometry(2.6, 2.6, 1, 16), std("#222")), 2.2);
+  z(mesh(new THREE.CylinderGeometry(2.1, 2.2, 1.6, 16), std("#1a1a1a", null, { roughness: .4 })), 3.4);
+  z(mesh(new THREE.CylinderGeometry(1.5, 1.5, .1, 16), std("#1d2b4a", null, { metalness: .6, roughness: .15 })), 4.22);
+  flashBulb = mesh(new THREE.BoxGeometry(2.2, 1, .2), std("#dcdcdc", null, { emissive: 0xffffff, emissiveIntensity: 0 }));
+  flashBulb.position.set(-3.9, 5.2, 1.75); g.add(flashBulb);
+  const btn = mesh(new THREE.CylinderGeometry(.6, .6, .5, 10), silver); btn.position.set(3.6, 6.65, 0); g.add(btn);
+  const dial = mesh(new THREE.CylinderGeometry(1, 1, .7, 12), std("#2a2a2a")); dial.position.set(1.4, 6.75, -.3); g.add(dial);
+  return g;
+}
+function buildObject(it){
+  return ({ pen: buildPen, pencil: buildPencil, notebook: buildNotebook, watercolor: buildWatercolor, ink: buildInk, camera: buildCamera }[it.model] || buildNotebook)(it);
+}
+// move a group's contents so its middle sits at (0,0,0); return the outer group + size
+function centered(inner){
+  const outer = new THREE.Group(); outer.add(inner); outer.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(inner); inner.position.sub(box.getCenter(new V3()));
+  return { group: outer, size: box.getSize(new V3()) };
+}
+
+/* ---------- place items ---------- */
+const hitMat = new THREE.MeshBasicMaterial();
+const pickables = [];
+function addHitbox(parent, sx, sy, sz, target, pos){
+  const hb = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), hitMat); hb.visible = false;
+  if (pos) hb.position.copy(pos); hb.userData.target = target; parent.add(hb); pickables.push(hb); return hb;
+}
+const cursor = { top: -HALF + 5, bottom: -HALF + 5 };
+const items = ITEMS.map((src, i) => {
+  const it = Object.assign({}, src, { id: i, kind: "item", state: "shelf", hover: 0 });
+  const inner = it.type === "book" ? buildBook(it) : it.type === "album" ? buildAlbum(it) : buildObject(it);
+  const { group, size } = centered(inner);
+  it.group = group; it.size = size;
+  it.meshes = []; group.traverse((o) => { if (o.isMesh) it.meshes.push(o); });
+  const pad = it.type === "object" ? 1.8 : .5;
+  it.hitbox = addHitbox(group, size.x + pad*2, size.y + pad*2, size.z + pad*2, it);
+  const shelfY = it.shelf === "bottom" ? 0 : TOP;
+  let x, z, yaw = 0;
+  if (it.type === "object") { x = it.x || 0; z = it.z || 0; yaw = (it.angle || 0) * DEG; }
+  else { const s = it.shelf === "bottom" ? "bottom" : "top"; x = cursor[s] + size.x/2;
+    cursor[s] += size.x + (it.type === "album" ? SET.lpGapCm : SET.bookGapCm); z = DEPTH/2 - 1.5 - size.z/2; }
+  it.rest = { pos: new V3(x, shelfY + size.y/2 + (it.lift || 0), z), quat: new Q().setFromAxisAngle(new V3(0, 1, 0), yaw) };
+  it.pose = { pos: it.rest.pos.clone(), quat: it.rest.quat.clone(), scale: 1 };
+  it.presentQ = it.type === "object" ? new Q().setFromAxisAngle(new V3(1, 0, 0), Math.PI/2) : new Q().setFromAxisAngle(new V3(0, 1, 0), -Math.PI/2);
+  it.hoverDir = it.type === "object" ? new V3(0, 1.4, 1.6) : new V3(0, 0, 4);
+  it.focusScale = SET.focusScale[it.model] || SET.focusScale[it.type] || 1.5;
+  scene.add(group); loadCover(it);
+  return it;
+});
+
+/* ---------- turntable ---------- */
+const TT = { kind: "turntable" };
+const tt = new THREE.Group(); tt.position.set(SET.turntableX, TOP, 0); scene.add(tt);
+const ttW = 45, ttH = 9, ttD = 35, ttTop = 1 + ttH, pcx = -5;
+{ const plinth = mesh(new THREE.BoxGeometry(ttW - 2, 1, ttD - 2), std("#2a2a2a")); plinth.position.y = .5; tt.add(plinth);
+  const base = mesh(new THREE.BoxGeometry(ttW, ttH, ttD), std(SET.colors.turntable, null, { roughness: .7 })); base.position.y = 1 + ttH/2; tt.add(base);
+  const startBtn = mesh(new THREE.CylinderGeometry(1.6, 1.6, .5, 14), silver); startBtn.position.set(-ttW/2 + 4.5, ttTop + .25, ttD/2 - 4.5); tt.add(startBtn);
+  for (const dx of [0, 2.6]) { const b = mesh(new THREE.BoxGeometry(1.8, .5, 1), std("#bdbdbd")); b.position.set(-ttW/2 + 9 + dx, ttTop + .25, ttD/2 - 3.2); tt.add(b); }
+}
+const platter = new THREE.Group(); platter.position.set(pcx, ttTop, 0); tt.add(platter);
+{ const p = mesh(new THREE.CylinderGeometry(15, 15, 1.6, 40), std("#1b1b1b", null, { roughness: .6 })); p.position.y = .8; platter.add(p);
+  const mat = mesh(new THREE.CylinderGeometry(14.6, 14.6, .2, 40), std("#0b0b0b", null, { roughness: .95 })); mat.position.y = 1.7; platter.add(mat); }
+const spindle = mesh(new THREE.CylinderGeometry(.35, .35, 2.2, 8), silver); spindle.position.set(pcx, ttTop + 2.4, 0); tt.add(spindle);
+const vinylSideMat = std("#0d0d0d", null, { roughness: .3, metalness: .3 });
+const vinylTopMat = std(null, canvasTex(8, 8, (g) => { g.fillStyle = "#0f0f0f"; g.fillRect(0, 0, 8, 8); }), { roughness: .32, metalness: .3 });
+const vinyl = mesh(new THREE.CylinderGeometry(14.9, 14.9, .25, 48), [vinylSideMat, vinylTopMat, vinylSideMat]);
+const VINYL_Y = 1.95; vinyl.position.y = VINYL_Y; vinyl.visible = false; platter.add(vinyl);
+// tonearm
+const arm = new THREE.Group(); arm.position.set(pcx + 18, ttTop, -11); tt.add(arm);
+{ const b = mesh(new THREE.CylinderGeometry(2.4, 2.6, 2, 16), silver); b.position.y = 1; arm.add(b);
+  const post = mesh(new THREE.CylinderGeometry(.6, .6, 3, 8), silver); post.position.y = 3; arm.add(post); }
+const armSwing = new THREE.Group(); armSwing.position.y = 4.2; arm.add(armSwing);
+{ const tube = mesh(new THREE.CylinderGeometry(.32, .32, 22, 8), silver); tube.rotation.x = Math.PI/2; tube.position.z = 11; armSwing.add(tube);
+  const head = mesh(new THREE.BoxGeometry(1.8, .7, 3.4), black); head.position.set(0, -.5, 22.5); armSwing.add(head);
+  const cw = mesh(new THREE.CylinderGeometry(1.3, 1.3, 3, 12), std("#8d9096", null, { metalness: .6, roughness: .4 }));
+  cw.rotation.x = Math.PI/2; cw.position.z = -3.2; armSwing.add(cw); }
+{ const rest = mesh(new THREE.CylinderGeometry(.4, .4, 3.4, 8), std("#888")); rest.position.set(pcx + 18, ttTop + 1.7, 7); tt.add(rest); }
+const ARM_REST = 0, ARM_PLAY = -.5;
+TT.hitbox = addHitbox(tt, ttW + 2, ttH + 10, ttD + 2, TT, new V3(0, (ttH + 10)/2, 0));
+const platterWorld = new V3(SET.turntableX + pcx, TOP + ttTop + 2, 0);
+
+/* ---------- Akari lamp ---------- */
+const LAMP = { kind: "lamp" };
+const lamp = new THREE.Group(); lamp.position.set(SET.lampX, 0, 0); scene.add(lamp);
+const lampR = 11, lampY = 9 + lampR * .8;
+const ribTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(120,100,60,.16)"; g.lineWidth = 2; for (let y = 6; y < h; y += 13) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.fillStyle = "rgba(120,100,60,.1)"; g.fillRect(w/2, 0, 2, h); });
+const lampMat = new THREE.MeshStandardMaterial({ color: SET.colors.lampOff, map: ribTex, emissive: 0x000000, emissiveMap: ribTex, roughness: .9, flatShading: true });
+const shade3 = mesh(new THREE.SphereGeometry(lampR, 22, 16), lampMat); shade3.position.y = lampY; shade3.castShadow = false; lamp.add(shade3);
+for (let i = 0; i < 3; i++) { const a = i * Math.PI*2/3 + .5;
+  lamp.add(cylBetween(new V3(Math.cos(a)*7, 0, Math.sin(a)*7), new V3(Math.cos(a)*2.5, lampY - lampR*.75, Math.sin(a)*2.5), .25, black)); }
+const radial = (inner, outer) => canvasTex(256, 256, (g, w) => { const gr = g.createRadialGradient(w/2, w/2, 0, w/2, w/2, w/2);
+  gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial("rgba(255,214,150,.9)", "rgba(255,214,150,0)"), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+glow.scale.set(68, 68, 1); glow.position.y = lampY; lamp.add(glow);
+const lampLight = new THREE.PointLight(0xffc98a, 0, 130, 1.4); lampLight.position.y = lampY; lamp.add(lampLight);
+// warm pool on the lower shelf (stops at the shelf edge)
+const poolW = 110, poolLeft = SET.lampX - poolW/2, poolRight = Math.min(HALF, SET.lampX + poolW/2), poolShown = poolRight - poolLeft;
+const poolTex = canvasTex(512, 128, (g, w, h) => { const gr = g.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/2);
+  gr.addColorStop(0, "rgba(255,190,110,.8)"); gr.addColorStop(1, "rgba(255,190,110,0)"); g.setTransform(1, 0, 0, h/w*1.6, 0, -h*.3); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+poolTex.repeat.x = poolShown / poolW;
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(poolShown, DEPTH), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+pool.rotation.x = -Math.PI/2; pool.position.set(poolLeft + poolShown/2, .06, 0); scene.add(pool);
+// power cord trailing off the right edge
+{ const L = SET.lampX, pts = [[L+3,.3,2],[L+14,.3,7],[HALF-2,.3,9],[HALF+1.5,-1.5,9],[HALF+2.5,-10,8],[HALF+4,-26,6]].map((p) => new V3(...p));
+  const cord = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .3, 6), black); scene.add(cord); }
+LAMP.hitbox = addHitbox(lamp, 26, lampY + lampR + 2, 26, LAMP, new V3(0, (lampY + lampR + 2)/2, 0));
+
+/* ---------- tweens (smooth ease-out animations) ---------- */
+const tweens = [];
+function tween(ms, step, done){
+  const tw = { t0: performance.now(), ms: reduce() ? 1 : ms, step, done, dead: false, cancel(){ this.dead = true; } };
+  tweens.push(tw); return tw;
+}
+function runTweens(now){
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i];
+    if (tw.dead) { tweens.splice(i, 1); continue; }
+    const k = Math.min(1, (now - tw.t0) / tw.ms); tw.step(ease(k));
+    if (k >= 1) { tweens.splice(i, 1); tw.done && tw.done(); } }
+}
+function animatePose(it, pos, quat, scale, ms, done){
+  it.poseTween && it.poseTween.cancel();
+  const p0 = it.pose.pos.clone(), q0 = it.pose.quat.clone(), s0 = it.pose.scale;
+  it.poseTween = tween(ms || SET.animMs, (e) => { it.pose.pos.lerpVectors(p0, pos, e); it.pose.quat.slerpQuaternions(q0, quat, e); it.pose.scale = s0 + (scale - s0)*e; }, done);
+}
+
+/* ---------- state ---------- */
+let focused = null, hovered = null, kbFocus = null, playing = null, audio = null, drag = null, down = null;
+let lampOn = SET.lampOnAtStart, lampT = lampOn ? 1 : 0, themeT = 0, spin = 0, spinTarget = 0, armTween = null, vinylTween = null;
+
+function focusPoint(it){
+  const mid = it.rest.pos.clone().lerp(look, .5); mid.y = Math.max(mid.y, 24);
+  return mid.lerp(camera.position, .42);
+}
+function setCast(it, on){ for (const m of it.meshes) m.castShadow = on; }
+function focusItem(it){
+  if (focused && focused !== it) unfocus(focused);
+  focused = it; it.state = "focus"; setCast(it, false);
+  it.focusPos = focusPoint(it); it.focusQuat = camera.quaternion.clone().multiply(it.presentQ);
+  animatePose(it, it.focusPos, it.focusQuat, it.focusScale);
+  if (it.type === "album") { it.disc.visible = true; it.disc.material[1].map = getVinylTex(it); it.disc.material[1].needsUpdate = true;
+    it.discTween && it.discTween.cancel(); const z0 = it.disc.position.z;
+    it.discTween = tween(SET.animMs + 150, (e) => it.disc.position.z = z0 + (-13.5 - z0)*e); }
+  refreshNames();
+}
+function unfocus(it){
+  if (!it) return; if (focused === it) focused = null;
+  it.state = "returning";
+  animatePose(it, it.rest.pos, it.rest.quat, 1, SET.animMs, () => { if (it.state === "returning") { it.state = "shelf"; setCast(it, true); } });
+  if (it.type === "album") { it.discTween && it.discTween.cancel(); const z0 = it.disc.position.z;
+    it.discTween = tween(SET.animMs*.7, (e) => it.disc.position.z = z0*(1 - e), () => it.disc.visible = false); }
+  refreshNames();
+}
+function playAlbum(it){
+  if (playing && playing !== it) stopTurntable(true);
+  if (focused === it) focused = null;
+  it.state = "toTable"; it.disc.visible = false; it.discTween && it.discTween.cancel(); it.disc.position.z = 0;
+  animatePose(it, platterWorld.clone().add(new V3(0, 4, 0)), it.pose.quat.clone(), .06, 420, () => { it.group.visible = false; it.state = "playing"; });
+  playing = it;
+  vinylTopMat.map = getVinylTex(it); vinylTopMat.needsUpdate = true; vinyl.visible = true;
+  vinylTween && vinylTween.cancel(); vinylTween = tween(450, (e) => vinyl.position.y = VINYL_Y + 6*(1 - e));
+  armTween && armTween.cancel(); const a0 = armSwing.rotation.y;
+  armTween = tween(750, (e) => armSwing.rotation.y = a0 + (ARM_PLAY - a0)*e);
+  spinTarget = SET.spinRpm / 60 * Math.PI * 2;
+  if (it.audioUrl) { // started right away so iPad Safari counts it as part of your tap
+    audio = new Audio(it.audioUrl); audio.play().catch(() => {});
+    audio.onended = () => { if (playing === it) stopTurntable(); };
+  }
+  announce(`Now playing ${it.track || it.title} by ${it.creator}`); refreshNames();
+}
+function stopTurntable(fast){
+  const it = playing; if (!it) return; playing = null;
+  if (audio) { audio.pause(); audio = null; }
+  spinTarget = 0;
+  armTween && armTween.cancel(); const a0 = armSwing.rotation.y;
+  armTween = tween(600, (e) => armSwing.rotation.y = a0 + (ARM_REST - a0)*e);
+  vinylTween && vinylTween.cancel();
+  if (fast) vinyl.visible = false;
+  else vinylTween = tween(450, (e) => vinyl.position.y = VINYL_Y + 5*e, () => { if (!playing) vinyl.visible = false; vinyl.position.y = VINYL_Y; });
+  // the record goes back into its sleeve, the sleeve back into its slot
+  it.group.visible = true; it.state = "returning";
+  it.pose.pos.copy(platterWorld).add(new V3(0, 5, 0)); it.pose.scale = .06; it.pose.quat.copy(it.rest.quat);
+  setCast(it, false);
+  animatePose(it, it.rest.pos, it.rest.quat, 1, 650, () => { if (it.state === "returning") { it.state = "shelf"; setCast(it, true); } });
+  announce("Turntable stopped"); refreshNames();
+}
+function toggleLamp(){
+  lampOn = !lampOn; const t0 = lampT;
+  tween(450, (e) => lampT = t0 + ((lampOn ? 1 : 0) - t0)*e); refreshNames();
+}
+function cameraFlash(){
+  $("#flash").animate([{ opacity: 0 }, { opacity: reduce() ? .45 : .9, offset: .12 }, { opacity: 0 }], { duration: reduce() ? 250 : 450, easing: "ease-out" });
+  if (flashBulb) tween(400, (e) => flashBulb.material.emissiveIntensity = 1 - e);
+}
+function announce(msg){ $("#status").textContent = msg; }
+
+/* what happens when something is clicked / tapped / pressed */
+function activate(t, fromKeyboard){
+  if (!t) { if (focused) unfocus(focused); return; }
+  if (t.kind === "lamp") return toggleLamp();
+  if (t.kind === "turntable") {
+    if (playing) return stopTurntable();
+    if (focused && focused.type === "album") return playAlbum(focused);   // shortcut: tap turntable to play the pulled-out record
+    return;
+  }
+  if (t.model === "camera") return cameraFlash();
+  if (t.type === "album" && fromKeyboard) {
+    if (playing === t) return stopTurntable();
+    focusItem(t); setTimeout(() => { if (focused === t) playAlbum(t); }, reduce() ? 0 : SET.animMs + 150); return;
+  }
+  if (focused === t) unfocus(t); else focusItem(t);
+}
+
+/* ---------- camera fitting + parallax ---------- */
+const look = new V3();
+const BASE_AZ = -24 * DEG, BASE_EL = 27 * DEG;
+let dist = 400, panMax = 0, yaw = 0, pitch = 0, pan = 0, tYaw = 0, tPitch = 0, tPan = 0;
+function fit(){
+  const w = innerWidth, h = innerHeight, a = w / h;
+  renderer.setSize(w, h, false); camera.aspect = a; camera.fov = a < 1 ? 34 : 28; camera.updateProjectionMatrix();
+  const vt = Math.tan(camera.fov * DEG / 2), ht = vt * a;
+  const fitW = a >= 1 ? LEN * 1.18 : LEN * (.78 + .35 * Math.max(0, a - .45) / .55);
+  const dW = (fitW / 2) / ht, dV = (60 / .34) / 2 / vt;   // shelf ~ middle third of the screen
+  dist = a >= 1 ? Math.max(dW, dV) : dW;
+  panMax = Math.max(0, (LEN - fitW) / 2 + 8);
+  tPan = clamp(tPan, -panMax, panMax);
+}
+function updateCamera(dt){
+  const k = 1 - Math.exp(-dt * (reduce() ? 40 : 5));
+  yaw += (tYaw - yaw)*k; pitch += (tPitch - pitch)*k; pan += (tPan - pan)*k;
+  const az = BASE_AZ + yaw, el = BASE_EL + pitch;
+  look.set(pan, 17, 0);
+  camera.position.set(look.x + dist*Math.sin(az)*Math.cos(el), look.y + dist*Math.sin(el), look.z + dist*Math.cos(az)*Math.cos(el));
+  camera.lookAt(look);
+}
+
+/* ---------- pointer input (mouse + touch + pen) ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function setRay(cx, cy){ ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function pick(cx, cy){
+  setRay(cx, cy);
+  for (const h of ray.intersectObjects(pickables, false)) {
+    const t = h.object.userData.target;
+    if (t.kind === "item" && (t.state === "playing" || t.state === "toTable")) continue;
+    return t;
+  }
+  return null;
+}
+function toScreen(v){ const p = v.clone().project(camera); return { x: (p.x*.5 + .5)*innerWidth, y: (-p.y*.5 + .5)*innerHeight, z: p.z }; }
+function overTurntable(cx, cy){
+  const c = toScreen(platterWorld), e = toScreen(platterWorld.clone().add(new V3(15, 0, 0)));
+  if (Math.hypot(cx - c.x, cy - c.y) < Math.hypot(e.x - c.x, e.y - c.y) * 1.7) return true;
+  setRay(cx, cy); return ray.intersectObject(TT.hitbox, false).length > 0;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  const t = pick(e.clientX, e.clientY);
+  down = { x: e.clientX, y: e.clientY, moved: false, yaw0: tYaw, pitch0: tPitch, pan0: tPan, type: e.pointerType };
+  if (t && t === focused && t.type === "album" && t.state === "focus") drag = { it: t, x0: e.clientX, y0: e.clientY, started: false, over: false };
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (drag) {
+    const it = drag.it;
+    if (!drag.started && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 5) {
+      drag.started = true; it.state = "drag"; hovered = null; it.poseTween && it.poseTween.cancel();
+      drag.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new V3()), it.pose.pos);
+      setRay(drag.x0, drag.y0); const hit = ray.ray.intersectPlane(drag.plane, new V3());
+      drag.offset = hit ? it.pose.pos.clone().sub(hit) : new V3();
+    }
+    if (drag.started) { setRay(e.clientX, e.clientY); const hit = ray.ray.intersectPlane(drag.plane, new V3());
+      if (hit) it.pose.pos.copy(hit).add(drag.offset); drag.over = overTurntable(e.clientX, e.clientY); }
+    return;
+  }
+  if (down) {
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (!down.moved && Math.hypot(dx, dy) > 6) down.moved = true;
+    if (down.moved) { // drag on empty space = orbit (and pan on narrow screens)
+      if (panMax > 5) { const perPx = 2 * dist * Math.tan(camera.fov*DEG/2) * camera.aspect / innerWidth; tPan = clamp(down.pan0 - dx*perPx, -panMax, panMax); tYaw = clamp(down.yaw0 + dx*.03*DEG, -6*DEG, 6*DEG); }
+      else tYaw = clamp(down.yaw0 + dx*.12*DEG, -16*DEG, 16*DEG);
+      tPitch = clamp(down.pitch0 + dy*.06*DEG, -8*DEG, 10*DEG);
+    }
+    return;
+  }
+  if (e.pointerType === "mouse") {
+    hovered = pick(e.clientX, e.clientY);
+    canvas.style.cursor = hovered ? (hovered === focused && hovered.type === "album" ? "grab" : "pointer") : "default";
+    if (!reduce()) { const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5;
+      tYaw = nx * SET.parallaxDeg * DEG; tPitch = -ny * SET.parallaxDeg * .5 * DEG; }
+  }
+});
+function endPointer(e, cancelled){
+  if (drag) {
+    const d = drag; drag = null;
+    if (!d.started) { if (!cancelled) unfocus(d.it); }
+    else if (d.over && !cancelled) playAlbum(d.it);
+    else { d.it.state = "focus"; animatePose(d.it, d.it.focusPos, d.it.focusQuat, d.it.focusScale); }
+    down = null; return;
+  }
+  if (down && !down.moved && !cancelled) activate(pick(e.clientX, e.clientY), false);
+  down = null;
+}
+canvas.addEventListener("pointerup", (e) => endPointer(e, false));
+canvas.addEventListener("pointercancel", (e) => endPointer(e, true));
+canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !down) hovered = null; });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && focused) unfocus(focused); });
+
+/* ---------- accessible buttons ---------- */
+const targets = [...items.filter((i) => i.shelf !== "bottom").sort((a, b) => a.rest.pos.x - b.rest.pos.x), TT,
+                 ...items.filter((i) => i.shelf === "bottom").sort((a, b) => a.rest.pos.x - b.rest.pos.x), LAMP];
+for (const t of targets) {
+  const b = document.createElement("button"); b.type = "button"; t.btn = b;
+  b.addEventListener("focus", () => kbFocus = t);
+  b.addEventListener("blur", () => { if (kbFocus === t) kbFocus = null; });
+  b.addEventListener("click", () => activate(t, true));
+  $("#a11y").appendChild(b);
+}
+function refreshNames(){
+  for (const t of targets) {
+    let n;
+    if (t.kind === "lamp") n = `Switch the lamp ${lampOn ? "off" : "on"}`;
+    else if (t.kind === "turntable") n = playing ? "Stop the turntable" : "Turntable, nothing playing";
+    else if (t.model === "camera") n = "Fire the camera flash";
+    else if (t.type === "album") n = playing === t ? `Stop ${t.title}` : `Play ${t.title} by ${t.creator}`;
+    else n = focused === t ? `Put back ${t.title}` : `Look at ${t.title}${t.creator ? " by " + t.creator : ""}`;
+    t.btn.setAttribute("aria-label", n);
+  }
+}
+refreshNames();
+
+/* ---------- labels ---------- */
+const box3 = new THREE.Box3();
+function anchorOf(t){ box3.setFromObject(t.hitbox); const c = box3.getCenter(new V3()); c.y = box3.max.y + 2; return c; }
+function setLabel(el, title, sub, world){
+  if (!title) { el.classList.remove("on"); return; }
+  if (el._t !== title) { el.children[0].textContent = el._t = title; }
+  if (el._s !== sub) { el.children[1].textContent = el._s = sub || ""; }
+  const p = toScreen(world), hw = el.offsetWidth / 2 + 10;
+  const x = clamp(p.x, hw, innerWidth - hw), y = Math.max(el.offsetHeight + 8, p.y);
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`; el.classList.add("on");
+}
+function updateLabels(){
+  let title = null, sub = null, at = null;
+  if (drag && drag.started) { const it = drag.it; title = it.title; sub = drag.over ? "Let go to play" : `${it.creator} - drag onto the turntable`; at = anchorOf(it); }
+  else if (focused) { title = focused.title; sub = focused.type === "album" ? `${focused.creator} - drag onto the turntable` : (focused.creator || focused.detail); at = anchorOf(focused); }
+  else { const t = hovered || kbFocus;
+    if (t && t.kind === "item" && t.state !== "shelf") { /* moving, no label */ }
+    else if (t && t.kind === "item") { title = t.title; sub = t.type === "object" ? (t.detail || t.creator) : t.creator; }
+    else if (t && t.kind === "lamp") { title = "Akari lamp"; sub = "Click to switch on/off"; }
+    else if (t && t.kind === "turntable" && !playing) { title = "Turntable"; sub = "Drag a record onto it"; }
+    if (title) at = anchorOf(t); }
+  setLabel($("#labelMain"), title, sub, at);
+  if (playing) setLabel($("#labelPlay"), playing.track || playing.title, `${playing.creator} - click to stop`, new V3(SET.turntableX, TOP + ttTop + 9, 0));
+  else setLabel($("#labelPlay"), null);
+}
+// draw the keyboard focus ring around the right item
+function updateFocusRing(){
+  const t = kbFocus; if (!t || document.activeElement !== t.btn) return;
+  box3.setFromObject(t.hitbox); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < 8; i++) { const p = toScreen(new V3(i & 1 ? box3.max.x : box3.min.x, i & 2 ? box3.max.y : box3.min.y, i & 4 ? box3.max.z : box3.min.z));
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  const s = t.btn.style; s.left = x0 + "px"; s.top = y0 + "px"; s.width = Math.max(24, x1 - x0) + "px"; s.height = Math.max(24, y1 - y0) + "px";
+}
+
+/* ---------- theme ---------- */
+const C = (h) => new THREE.Color(h), L = SET.colors.light, D = SET.colors.dark;
+const themeCols = { bg: [C(L.bg), C(D.bg)], shelf: [C(L.shelf), C(D.shelf)], post: [C(L.post), C(D.post)] };
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+let dark = darkMQ.matches, userPicked = false;
+const SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+const MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+function setTheme(d, animate){
+  dark = d; document.documentElement.dataset.theme = d ? "dark" : "light";
+  const btn = $("#theme"); btn.innerHTML = d ? SUN : MOON; btn.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode");
+  const t0 = themeT, t1 = d ? 1 : 0;
+  if (!animate) themeT = t1; else tween(500, (e) => themeT = t0 + (t1 - t0)*e);
+}
+$("#theme").addEventListener("click", () => { userPicked = true; setTheme(!dark, true); });
+darkMQ.addEventListener && darkMQ.addEventListener("change", (e) => { if (!userPicked) setTheme(e.matches, true); });
+setTheme(dark, false);
+function applyTheme(){
+  scene.background.copy(themeCols.bg[0]).lerp(themeCols.bg[1], themeT);
+  shelfMat.color.copy(themeCols.shelf[0]).lerp(themeCols.shelf[1], themeT);
+  postMat.color.copy(themeCols.post[0]).lerp(themeCols.post[1], themeT);
+  hemi.intensity = .5 - .16*themeT; sun.intensity = .44 - .08*themeT;
+  hemi.groundColor.setHex(0xdfe2d6).lerp(C("#202020"), themeT);
+  ground.material.opacity = .1 + .25*themeT; blob.material.opacity = .35 + .3*themeT;
+}
+const lampOffC = C(SET.colors.lampOff), lampOnC = C(SET.colors.lampOn);
+function applyLamp(){
+  lampMat.color.copy(lampOffC).lerp(lampOnC, lampT);
+  lampMat.emissive.copy(lampOnC).multiplyScalar(lampT * (.45 + .4*themeT));
+  lampLight.intensity = lampT * (.55 + 1.0*themeT);
+  glow.material.opacity = lampT * (.18 + .4*themeT);
+  pool.material.opacity = lampT * (.12 + .55*themeT);
+}
+
+/* ---------- main loop ---------- */
+addEventListener("resize", fit); fit(); updateCamera(1);
+let last = performance.now(), firstFrame = true;
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  runTweens(now); updateCamera(dt);
+  for (const it of items) {
+    const want = it.state === "shelf" && (hovered === it || kbFocus === it) ? 1 : 0;
+    it.hover += (want - it.hover) * (1 - Math.exp(-dt * (reduce() ? 60 : 14)));
+    if (it.state === "drag") it.pose.scale += ((drag && drag.over ? .75 : 1) * it.focusScale - it.pose.scale) * (1 - Math.exp(-dt*10));
+    it.group.position.copy(it.pose.pos); if (it.state === "shelf") it.group.position.addScaledVector(it.hoverDir, it.hover);
+    it.group.quaternion.copy(it.pose.quat); it.group.scale.setScalar(it.pose.scale);
+  }
+  spin += (spinTarget - spin) * (1 - Math.exp(-dt * 2.5));
+  platter.rotation.y -= spin * dt * (reduce() ? .35 : 1);
+  applyTheme(); applyLamp();
+  renderer.render(scene, camera);
+  updateLabels(); updateFocusRing();
+  if (firstFrame) { firstFrame = false; canvas.classList.add("ready"); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// for testing from the console
+window.__shelf = { items, activate, playAlbum, stopTurntable, toggleLamp, TT, LAMP, toScreen, platterWorld, get playing(){ return playing; }, get focused(){ return focused; } };
+})();
+</script>
+</body>
+</html>
