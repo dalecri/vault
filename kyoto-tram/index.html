@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kyoto Tram</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0e0b; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  /* the only UI: a tiny speed slider in the top-right corner */
+  #speed {
+    position: fixed; top: 14px; right: 14px; width: 104px; z-index: 2;
+    opacity: .22; transition: opacity .3s; accent-color: #e9e3d3; cursor: pointer;
+  }
+  #speed:hover, #speed:active, #speed:focus { opacity: .75; outline: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<input id="speed" type="range" min="0" max="60" step="1" value="24" aria-label="Speed">
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* =====================================================================
+   KNOBS: change these to tweak the scene
+   ===================================================================== */
+const CONFIG = {
+  startSpeedKmh: 24,        // speed when the page opens (slider goes 0 to 60)
+  pixelRatioCap: 1.5,       // lower = faster on older iPads (try 1 or 1.25)
+
+  exposure: 1.0,            // overall brightness of the final image
+  interiorBrightness: 0.55, // how bright the cabin is compared to outside
+  sunStrength: 3.8,         // how hard the sun hits the trees
+  dappleAmount: 0.35,       // how much the light flickers under the canopy (0 = none)
+
+  swayAmount: 1.0,          // handheld phone wobble (0 = rock steady)
+  parallaxDegrees: 3,       // how far the view leans toward your cursor
+
+  depthOfField: true,       // blurry foreground seats + soft exterior (turn off for speed)
+  focusDistance: 4.7,       // metres from camera that are perfectly sharp (front bulkhead)
+  cabinLength: 0.6,         // squash the car front-to-back (1 = long car, smaller = front feels closer)
+  blurAmount: 0.0015,       // how fast things blur away from the focus distance
+  maxBlur: 0.008,           // blur cap
+
+  bloom: true,              // glow on bright lights and sunny leaves
+  bloomStrength: 0.42,
+  bloomThreshold: 0.85,
+
+  vignette: 0.55,           // dark corners (0 = none)
+  edgeMotionBlur: 0.035,    // streaky blur at the left/right edges at speed
+
+  treeBlobs: 1400,          // foliage clumps (fewer = faster)
+  trunks: 160,
+  trackAhead: 220,          // metres of track built in front of the train
+  trackBehind: 30,          // metres kept behind (for the side windows)
+  curveRight: 0.0025,       // constant gentle right-hand bend
+  sBend: 0.008,             // how wiggly the S-curves are
+
+  colors: {
+    cream: 0xe3dac6, greige: 0xc4bcad, ceiling: 0xc9c6bd, floor: 0x4c4842,
+    charcoal: 0x2c2e31, grey: 0x8e8c88, stainless: 0xe4e4e0, beige: 0xd6c7a4,
+    signalYellow: 0xf3c21a, darkSeat: 0x26272d, door: 0xb9b5ab,
+    leaves: [0xa8d840, 0x88c43a, 0x62a832, 0x3f8a2d, 0x2a6d2b, 0x1c5527, 0x14411f],
+  },
+};
+
+/* =====================================================================
+   RENDERER, SCENE, CAMERA
+   ===================================================================== */
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.pixelRatioCap));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;   // cinematic HDR look
+renderer.toneMappingExposure = CONFIG.exposure;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const hazeColor = new THREE.Color().setRGB(1.75, 1.82, 1.6);     // bright daylight haze (HDR)
+scene.fog = new THREE.Fog(hazeColor, 35, 230);
+
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 500);
+camera.rotation.order = 'YXZ';
+const CAM_BASE = new THREE.Vector3(0.25, 1.55, 0.15);   // eye height, slightly right of centre
+camera.position.copy(CAM_BASE);
+
+/* small helpers */
+let seed = 20260716;
+function rand() { // repeatable random numbers
+  seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+const rr = (a, b) => a + (b - a) * rand();
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const JP = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif';
+
+/* =====================================================================
+   PROCEDURAL TEXTURES (drawn on canvases, no image files)
+   ===================================================================== */
+function canvasTex(w, h, draw, repeat = [1, 1]) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 4;
+  t.userData = { g, c };
+  return t;
+}
+
+// navy seat fabric with a fine light speckle
+const seatTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#222c5e'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = rand() < 0.75 ? 'rgba(205,212,240,0.55)' : 'rgba(10,14,40,0.6)';
+    g.fillRect(rand() * w, rand() * h, rand() < 0.5 ? 1 : 2, 1);
+  }
+}, [2, 2]);
+
+// brushed stainless: bright streak and dark band wrapped around poles
+const metalTex = canvasTex(64, 8, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, '#6d6f72'); gr.addColorStop(0.22, '#f6f6f3'); gr.addColorStop(0.36, '#b9bbbd');
+  gr.addColorStop(0.68, '#505357'); gr.addColorStop(1, '#8d9093');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+
+// ribbed ceiling
+const ribTex = canvasTex(16, 64, (g, w, h) => {
+  g.fillStyle = '#c6c4bd'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#8f8d87'; g.fillRect(0, 0, w, 5);
+  g.fillStyle = '#e0ded7'; g.fillRect(0, 5, w, 3);
+}, [1, 44]);
+
+// gravel / ground speckle (multiplied by vertex colours)
+const gravelTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5000; i++) {
+    const v = 70 + rand() * 150 | 0;
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    const s = 1 + rand() * 3;
+    g.fillRect(rand() * w, rand() * h, s, s);
+  }
+});
+
+// soft radial glow (end of the tunnel)
+const glowTex = canvasTex(128, 128, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+
+// soft strip of light that the tubes throw on the ceiling
+const tubeGlowTex = canvasTex(128, 8, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+
+// route map poster: white card, coloured line diagrams, fake text
+function makePoster(variant) {
+  return canvasTex(512, 112, (g, w, h) => {
+    g.fillStyle = '#f7f6f1'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2b2f3a'; g.fillRect(14, 10, 120, 10); g.fillRect(140, 10, 60, 10);
+    const lines = [['#d8352a', 40], ['#1f5fc4', 62], ['#16a39a', 84]];
+    lines.forEach(([col, y], li) => {
+      g.strokeStyle = col; g.lineWidth = 6; g.beginPath();
+      g.moveTo(20, y);
+      for (let x = 20; x <= 490; x += 47) g.lineTo(x, y + ((x / 47 + li + variant) % 3 === 0 ? -6 : 0));
+      g.stroke();
+      for (let x = 20; x <= 490; x += 47) {
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+        g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#555'; g.fillRect(x - 10, y + 8, 20, 3);
+      }
+    });
+    g.fillStyle = '#d8352a'; g.font = `bold 13px ${JP}`;
+    g.fillText(variant ? '嵐山本線' : '北野線', 400, 21);
+  });
+}
+
+// black sign with white characters on the fare box
+const fareSignTex = canvasTex(256, 104, (g, w, h) => {
+  g.fillStyle = '#111214'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffffff'; g.font = `bold 46px ${JP}`; g.textAlign = 'center';
+  g.fillText('運賃箱', w / 2, 52);
+  g.font = `24px ${JP}`; g.fillText('両替できます', w / 2, 88);
+});
+
+// little "903" car number plate
+const plateTex = canvasTex(128, 64, (g, w, h) => {
+  g.fillStyle = '#efe9da'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#555'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6);
+  g.fillStyle = '#1f2430'; g.font = 'bold 40px Helvetica, Arial, sans-serif'; g.textAlign = 'center';
+  g.fillText('903', w / 2, 46);
+});
+
+// electronic info display (redrawn every few seconds)
+const displayTex = canvasTex(1024, 136, () => {});
+function drawDisplay(phase) {
+  const { g, c } = displayTex.userData, w = c.width, h = c.height;
+  g.fillStyle = '#04060a'; g.fillRect(0, 0, w, h);
+  for (let p = 0; p < 2; p++) {
+    const x0 = 8 + p * (w / 2), pw = w / 2 - 16;
+    g.fillStyle = '#0a1838'; g.fillRect(x0, 8, pw, h - 16);
+    g.strokeStyle = '#1e5ad0'; g.lineWidth = 4; g.strokeRect(x0 + 2, 10, pw - 4, h - 20);
+  }
+  g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.font = `bold 34px ${JP}`;
+  g.fillText(phase ? 'Next' : 'つぎは', 34, h / 2);
+  g.fillStyle = '#ffd21f'; g.font = `bold 62px ${JP}`;
+  g.fillText(phase ? 'Arashiyama' : '嵐山', phase ? 140 : 170, h / 2 + 2);
+  const d = new Date();
+  g.fillStyle = '#ffd21f'; g.font = 'bold 60px Helvetica, Arial, sans-serif';
+  g.fillText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, w / 2 + 36, h / 2 + 2);
+  g.fillStyle = '#ffffff';
+  for (let i = 0; i < 4; i++) g.fillRect(w / 2 + 250 + i * 58, h / 2 - 22 + (i % 2) * 8, 44, 12);
+  g.font = `bold 28px ${JP}`; g.fillText(phase ? 'Local' : '各駅停車', w / 2 + 250, h / 2 + 28);
+  displayTex.needsUpdate = true;
+}
+
+// analog clock face (redrawn every second)
+const clockTex = canvasTex(256, 256, () => {});
+function drawClock() {
+  const { g } = clockTex.userData, r = 128;
+  g.fillStyle = '#f2f0e9'; g.fillRect(0, 0, 256, 256);
+  g.save(); g.translate(r, r);
+  g.strokeStyle = '#222'; g.lineCap = 'round';
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2; g.lineWidth = i % 3 ? 4 : 8;
+    g.beginPath(); g.moveTo(Math.sin(a) * 100, -Math.cos(a) * 100); g.lineTo(Math.sin(a) * 116, -Math.cos(a) * 116); g.stroke();
+  }
+  const d = new Date(), hr = d.getHours() % 12 + d.getMinutes() / 60, mn = d.getMinutes() + d.getSeconds() / 60;
+  const hand = (a, len, wdt, col) => { g.strokeStyle = col; g.lineWidth = wdt; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a) * len, -Math.cos(a) * len); g.stroke(); };
+  hand(hr / 12 * Math.PI * 2, 60, 10, '#1a1a1a');
+  hand(mn / 60 * Math.PI * 2, 92, 7, '#1a1a1a');
+  hand(d.getSeconds() / 60 * Math.PI * 2, 98, 3, '#c8262a');
+  g.restore();
+  clockTex.needsUpdate = true;
+}
+drawDisplay(0); drawClock();
+
+/* =====================================================================
+   CABIN (fixed in place; uses "baked" shading so the sun never lights it)
+   ===================================================================== */
+const C = CONFIG.colors;
+const cabin = new THREE.Group();
+scene.add(cabin);
+cabin.scale.z = CONFIG.cabinLength;   // shorter car = front windows feel closer
+const cabinMats = [];           // every cabin material, so we can dim them together
+const matCache = new Map();
+
+function cmat(hex, { map = null, mul = 1 } = {}) {
+  const key = hex + '|' + (map ? map.uuid : '') + '|' + mul;
+  if (matCache.has(key)) return matCache.get(key);
+  const m = new THREE.MeshBasicMaterial({ color: hex, vertexColors: true, map });
+  m.userData.base = m.color.clone().multiplyScalar(mul);
+  cabinMats.push(m); matCache.set(key, m);
+  return m;
+}
+
+// fake lighting: faces pointing up and higher parts of the car are brighter
+function bake(geo, yOff = 0) {
+  const n = geo.attributes.normal, p = geo.attributes.position;
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const ny = n.getY(i), nz = n.getZ(i);
+    const wy = Math.min(1, Math.max(0, (p.getY(i) + yOff) / 2.3));
+    const s = (0.74 + 0.2 * ny + 0.08 * nz) * (0.72 + 0.28 * wy);
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = s;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+function part(geo, mat, x, y, z, parent = cabin) {
+  bake(geo, y);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z); parent.add(m);
+  return m;
+}
+function boxAt(x0, x1, y0, y1, z0, z1, mat, parent = cabin) {
+  const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
+  return part(g, mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, parent);
+}
+function rod(a, b, r, mat, parent = cabin) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const g = new THREE.CylinderGeometry(r, r, dir.length(), 10, 1);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.normalize()));
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  return part(g, mat, mid.x, mid.y, mid.z, parent);
+}
+function tube(points, r, mat) {
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, r, 8, false);
+  return part(g, mat, 0, 0, 0);
+}
+function rrect(path, x, y, w, h, r) {
+  path.moveTo(x + r, y); path.lineTo(x + w - r, y); path.quadraticCurveTo(x + w, y, x + w, y + r);
+  path.lineTo(x + w, y + h - r); path.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  path.lineTo(x + r, y + h); path.quadraticCurveTo(x, y + h, x, y + h - r);
+  path.lineTo(x, y + r); path.quadraticCurveTo(x, y, x + r, y);
+}
+
+const W = 1.2, CH = 2.3, ZB = 1.5, ZK = -8.0, ZF = -9.6;   // half width, ceiling, back, bulkhead, windshield
+const mCream = cmat(C.cream), mGreige = cmat(C.greige), mChar = cmat(C.charcoal), mGrey = cmat(C.grey);
+const mMetal = cmat(C.stainless, { map: metalTex }), mDoor = cmat(C.door);
+const mSeat = cmat(0xffffff, { map: seatTex }), mDarkSeat = cmat(C.darkSeat);
+
+/* ---- floor and ceiling ---- */
+{
+  const fg = new THREE.PlaneGeometry(2.4, ZB - ZF); fg.rotateX(-Math.PI / 2);
+  part(fg, cmat(C.floor), 0, 0, (ZB + ZF) / 2);
+  const cg = new THREE.PlaneGeometry(1.72, ZB - ZF); cg.rotateX(Math.PI / 2);
+  part(cg, cmat(C.ceiling, { map: ribTex }), 0, CH, (ZB + ZF) / 2);
+}
+
+/* ---- fluorescent tubes + the glow they throw on the ceiling ---- */
+const tubeMat = new THREE.MeshBasicMaterial(); tubeMat.color.setRGB(3.2, 3.2, 3.45);
+const ceilGlowMat = new THREE.MeshBasicMaterial({ map: tubeGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+ceilGlowMat.color.setRGB(0.22, 0.22, 0.24);
+for (const sx of [-1, 1]) {
+  const t = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 8.4), tubeMat);
+  t.position.set(sx * 0.62, 2.265, -3.4); cabin.add(t);
+  boxAt(sx * 0.62 - 0.1, sx * 0.62 + 0.1, 2.282, 2.298, 0.9, -7.7, mGrey);
+  const gg = new THREE.PlaneGeometry(0.8, 8.8); gg.rotateX(Math.PI / 2);
+  const gm = new THREE.Mesh(gg, ceilGlowMat); gm.position.set(sx * 0.62, 2.296, -3.4); cabin.add(gm);
+}
+
+/* ---- side walls, doors, windows, coves, posters ---- */
+const doorShape = (() => {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(1.4, 0); s.lineTo(1.4, 2.0); s.lineTo(0, 2.0); s.lineTo(0, 0);
+  for (const cx of [0.35, 1.05]) { const h = new THREE.Path(); rrect(h, cx - 0.21, 0.92, 0.42, 0.95, 0.09); s.holes.push(h); }
+  return s;
+})();
+const gasketShape = (cx) => {
+  const s = new THREE.Shape(); rrect(s, cx - 0.235, 0.895, 0.47, 1.0, 0.11);
+  const h = new THREE.Path(); rrect(h, cx - 0.21, 0.92, 0.42, 0.95, 0.09); s.holes.push(h);
+  return s;
+};
+const posterTex = [makePoster(0), makePoster(1)];
+
+for (const sx of [-1, 1]) {
+  const x0 = sx < 0 ? -W - 0.04 : W, x1 = x0 + 0.04;
+  const gx0 = sx < 0 ? -W - 0.005 : W - 0.015, gx1 = gx0 + 0.02;   // window gaskets sit slightly proud
+  boxAt(x0, x1, 0, 2.05, ZB, -1.1, mCream);                      // wall behind the door
+
+  // sliding door with two tall rounded windows
+  const rot = sx < 0 ? Math.PI / 2 : -Math.PI / 2, dz = sx < 0 ? -1.1 : -2.5;
+  const dg = new THREE.ShapeGeometry(doorShape, 8); dg.rotateY(rot);
+  part(dg, mDoor, sx * (W - 0.002), 0, dz);
+  for (const cx of [0.35, 1.05]) {
+    const rg = new THREE.ShapeGeometry(gasketShape(cx), 8); rg.rotateY(rot);
+    part(rg, mChar, sx * (W - 0.006), 0, dz);
+  }
+  boxAt(sx * (W - 0.012), sx * (W - 0.004), 0, 2.0, -1.79, -1.81, mChar);   // seam between door leaves
+  boxAt(x0, x1, 2.0, 2.05, -1.1, -2.5, mCream);
+
+  boxAt(x0, x1, 0, 2.05, -2.5, -3.0, mCream);                    // pier
+  boxAt(x0, x1, 0, 0.95, -3.0, -6.6, mCream);                    // below side windows
+  boxAt(x0, x1, 1.85, 2.05, -3.0, -6.6, mCream);                 // above side windows
+  boxAt(x0, x1, 0.95, 1.85, -4.76, -4.84, mGrey);                // window mullion
+  boxAt(gx0, gx1, 0.93, 0.97, -3.0, -6.6, mChar);
+  boxAt(gx0, gx1, 1.83, 1.87, -3.0, -6.6, mChar);
+  boxAt(x0, x1, 0, 2.05, -6.6, ZK, mCream);                      // pier by bulkhead
+  boxAt(x0, x1, 0, 0.95, ZK, ZF, mGreige);                       // cab side
+  boxAt(x0, x1, 1.9, 2.05, ZK, ZF, mGreige);
+  boxAt(x0, x1, 0.95, 1.9, ZK, ZK - 0.15, mGreige);
+
+  // sloped cove between wall and ceiling
+  const cg = new THREE.BoxGeometry(0.44, 0.02, ZB - ZF);
+  const ang = Math.atan2(0.25, 0.35); cg.rotateZ(sx < 0 ? ang : -ang);
+  part(cg, cmat(C.greige), sx * 1.025, 2.175, (ZB + ZF) / 2);
+
+  // slanted route-map poster above the door
+  const grp = new THREE.Group();
+  const p = V3(sx * 1.1, 2.17, -1.8);
+  grp.position.copy(p); cabin.add(grp);
+  grp.lookAt(p.x - sx, p.y - 0.6, p.z);
+  part(new THREE.PlaneGeometry(1.34, 0.34), mGreige, 0, 0, -0.006, grp);
+  part(new THREE.PlaneGeometry(1.24, 0.27), cmat(0xffffff, { map: posterTex[sx < 0 ? 0 : 1] }), 0, 0, 0, grp);
+}
+
+/* ---- front bulkhead (passenger side of the cab) ---- */
+boxAt(-W, -0.35, 0, 0.8, ZK, ZK - 0.05, mCream);
+boxAt(0.35, W, 0, 0.8, ZK, ZK - 0.05, mCream);
+boxAt(-W, W, 1.95, CH, ZK, ZK - 0.05, mCream);
+boxAt(-W, -1.14, 0.8, 1.95, ZK, ZK - 0.05, mCream);
+boxAt(1.14, W, 0.8, 1.95, ZK, ZK - 0.05, mCream);
+boxAt(-0.80, -0.77, 0.8, 1.95, ZK, ZK - 0.04, mGrey);          // slim mullions
+boxAt(0.77, 0.80, 0.8, 1.95, ZK, ZK - 0.04, mGrey);
+boxAt(-0.35, -0.29, 0, 1.95, ZK + 0.01, ZK - 0.05, mGreige);    // cab door frame
+boxAt(0.29, 0.35, 0, 1.95, ZK + 0.01, ZK - 0.05, mGreige);
+boxAt(-0.29, 0.29, 0, 0.8, ZK - 0.01, ZK - 0.04, mGreige);     // cab door lower panel
+boxAt(-0.29, 0.29, 1.8, 1.95, ZK - 0.01, ZK - 0.04, mGreige);   // cab door top rail
+for (const [a, b] of [[-W, -0.35], [0.35, W], [-0.29, 0.29]]) {
+  boxAt(a, b, 0.78, 0.82, ZK + 0.012, ZK - 0.012, mChar);       // window sills
+}
+// waist-height handrail across the right window
+rod(V3(0.38, 0.98, ZK + 0.08), V3(1.16, 0.98, ZK + 0.08), 0.016, mMetal);
+rod(V3(0.42, 0.98, ZK + 0.08), V3(0.42, 0.98, ZK), 0.01, mMetal);
+rod(V3(1.12, 0.98, ZK + 0.08), V3(1.12, 0.98, ZK), 0.01, mMetal);
+
+// blue/black information display
+boxAt(-0.78, 0.78, 1.98, 2.24, ZK + 0.04, ZK, mChar);
+const displayMat = new THREE.MeshBasicMaterial({ map: displayTex }); displayMat.color.setRGB(1.5, 1.5, 1.5);
+const displayMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.2), displayMat);
+displayMesh.position.set(0, 2.11, ZK + 0.045); cabin.add(displayMesh);
+
+// round analog clock
+part(new THREE.CircleGeometry(0.085, 32), cmat(0xffffff, { map: clockTex, mul: 1.15 }), 0.98, 2.12, ZK + 0.01);
+part(new THREE.RingGeometry(0.085, 0.098, 32), mChar, 0.98, 2.12, ZK + 0.011);
+
+// car number plate
+part(new THREE.PlaneGeometry(0.15, 0.07), cmat(0xffffff, { map: plateTex }), 0, 1.875, ZK + 0.012);
+
+/* ---- windshield wall at the very front ---- */
+const mDash = cmat(0x8f897e);
+boxAt(-W, W, 0, 0.75, ZF, ZF - 0.05, mDash);
+boxAt(-W, W, 2.05, CH, ZF, ZF - 0.05, mDash);
+boxAt(-0.17, -0.12, 0.75, 2.05, ZF + 0.01, ZF - 0.05, mChar);
+boxAt(-W, -1.15, 0.75, 2.05, ZF, ZF - 0.05, mChar);
+boxAt(1.15, W, 0.75, 2.05, ZF, ZF - 0.05, mChar);
+boxAt(-W, W, 0.73, 0.77, ZF + 0.01, ZF - 0.05, mChar);
+boxAt(-1.15, -0.2, 0.62, 0.78, ZF + 0.42, ZF, cmat(0x2a2b2d));    // driver's console
+for (const [x, a] of [[-0.6, 0.5], [0.5, -0.5]]) {               // wiper arms
+  const wg = new THREE.BoxGeometry(0.014, 0.7, 0.01); wg.rotateZ(a);
+  part(wg, mChar, x, 1.12, ZF + 0.03);
+}
+
+/* ---- fare / equipment box in front of the driver ---- */
+boxAt(-0.83, -0.41, 0, 1.05, -7.58, -7.98, cmat(C.beige));
+boxAt(-0.84, -0.40, 1.05, 1.1, -7.57, -7.99, cmat(C.signalYellow, { mul: 1.6 }));
+part(new THREE.PlaneGeometry(0.34, 0.14), cmat(0xffffff, { map: fareSignTex }), -0.62, 0.82, -7.574);
+{
+  const mon = new THREE.Group(); mon.position.set(-0.62, 1.19, -7.8); mon.rotation.x = -0.3; cabin.add(mon);
+  boxAt(-0.11, 0.11, -0.075, 0.075, -0.025, 0.025, mChar, mon);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.15, 0.28) }));
+  scr.position.z = 0.027; mon.add(scr);
+}
+
+/* ---- poles and overhead grab rails ---- */
+for (const [x, z] of [[-0.98, -7.75], [0.98, -7.75], [-1.06, -0.95], [-1.06, -2.65], [1.06, -0.95], [1.06, -2.65]]) {
+  rod(V3(x, 0, z), V3(x, CH, z), 0.019, mMetal);
+}
+for (const sx of [-1, 1]) {
+  rod(V3(sx * 0.72, 1.97, 1.2), V3(sx * 0.72, 1.97, -7.7), 0.015, mMetal);
+  for (let z = 0.6; z > -7.7; z -= 2.2) rod(V3(sx * 0.72, 1.97, z), V3(sx * 0.8, 2.25, z), 0.009, mMetal);
+}
+
+/* ---- hanging straps (instanced so they can swing cheaply) ---- */
+const strapSpots = [];
+for (const sx of [-1, 1]) for (let z = -1.1; z > -7.5; z -= 0.75) strapSpots.push([sx * 0.72, z]);
+const strapGeo = new THREE.BoxGeometry(0.03, 0.2, 0.008); strapGeo.translate(0, -0.1, 0); bake(strapGeo, 1.9);
+const ringGeo = new THREE.TorusGeometry(0.065, 0.01, 6, 20); ringGeo.rotateY(Math.PI / 2); ringGeo.translate(0, -0.265, 0); bake(ringGeo, 1.7);
+const straps = new THREE.InstancedMesh(strapGeo, cmat(0x3a3f4a), strapSpots.length);
+const rings = new THREE.InstancedMesh(ringGeo, cmat(0xeae6da), strapSpots.length);
+straps.frustumCulled = rings.frustumCulled = false;
+cabin.add(straps, rings);
+
+/* ---- seats ---- */
+function seatBack(x, z, top, w, h, d, mat) {
+  const r = Math.min(0.08, d / 2 - 0.005);
+  return part(new RoundedBoxGeometry(w, h, d, 4, r), mat, x, top - h / 2, z);
+}
+// big blurry foreground pair, bottom right
+seatBack(0.53, -0.8, 1.36, 0.44, 0.72, 0.28, mSeat);
+seatBack(0.99, -0.8, 1.36, 0.44, 0.72, 0.28, mSeat);
+tube([V3(0.33, 1.32, -0.7), V3(0.34, 1.44, -0.72), V3(0.48, 1.48, -0.72), V3(0.64, 1.43, -0.72), V3(0.68, 1.33, -0.7)], 0.013, mMetal);
+// dark seat edge and fare machine top, bottom left
+seatBack(-0.62, -0.85, 1.3, 0.7, 0.72, 0.28, mDarkSeat);
+boxAt(-1.0, -0.66, 0, 1.0, -2.1, -2.5, cmat(C.beige));
+boxAt(-0.94, -0.72, 1.001, 1.005, -2.2, -2.4, mChar);
+// rows further up the car on the right
+for (const z of [-3.2, -4.4, -5.6]) {
+  seatBack(0.53, z, 1.02, 0.42, 0.5, 0.16, mSeat);
+  seatBack(0.97, z, 1.02, 0.42, 0.5, 0.16, mSeat);
+  tube([V3(0.33, 0.97, z + 0.07), V3(0.34, 1.08, z + 0.08), V3(0.5, 1.11, z + 0.08), V3(0.66, 1.06, z + 0.07)], 0.013, mMetal);
+}
+// long bench along the left wall
+boxAt(-W, -0.75, 0.38, 0.48, -2.7, -7.4, mSeat);
+boxAt(-W, -1.1, 0.48, 0.92, -2.7, -7.4, mSeat);
+
+/* ---- the driver, seen from behind ---- */
+const driver = new THREE.Group();
+driver.position.set(-0.72, 0, -8.9); driver.rotation.y = 0.35; cabin.add(driver);
+const mShirt = cmat(0xeeeee8, { mul: 0.72 }), mSkin = cmat(0x8a6a55, { mul: 0.6 }), mHair = cmat(0x16171a), mCap = cmat(0x1b2030);
+boxAt(-0.24, 0.24, 0.5, 0.98, 0.2, 0.28, mChar, driver);
+{
+  const tg = new THREE.CapsuleGeometry(0.16, 0.32, 4, 10); tg.scale(1.15, 1, 0.75);
+  part(tg, mShirt, 0, 1.2, 0, driver);
+}
+const head = new THREE.Group(); head.position.set(0, 1.47, 0); driver.add(head);
+part(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 10), mSkin, 0, 0, 0, head);
+part(new THREE.SphereGeometry(0.105, 16, 12), mHair, 0, 0.11, 0, head);
+part(new THREE.CylinderGeometry(0.11, 0.112, 0.07, 16), mCap, 0, 0.19, 0, head);
+part(new THREE.BoxGeometry(0.18, 0.012, 0.09), mCap, 0, 0.165, -0.13, head);
+const arms = [];
+for (const sx of [-1, 1]) {
+  const arm = new THREE.Group(); arm.position.set(sx * 0.2, 1.33, 0); driver.add(arm);
+  rod(V3(0, 0, 0), V3(sx * 0.02, -0.18, -0.1), 0.052, mShirt, arm);
+  rod(V3(sx * 0.02, -0.18, -0.1), V3(sx * -0.01, -0.25, -0.38), 0.038, mSkin, arm);
+  arms.push(arm);
+}
+
+/* =====================================================================
+   EXTERIOR WORLD (the only thing that moves)
+   ===================================================================== */
+const world = new THREE.Group();
+world.position.y = -0.8;          // tram floor sits ~1m above the ballast
+scene.add(world);
+
+// sky dome: bright warm horizon, slightly blue overhead
+{
+  const dg = new THREE.SphereGeometry(380, 32, 16), p = dg.attributes.position;
+  const col = new Float32Array(p.count * 3);
+  const hor = new THREE.Color().setRGB(2.4, 2.35, 2.05), zen = new THREE.Color().setRGB(1.2, 1.5, 1.95), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    c.copy(hor).lerp(zen, Math.pow(Math.max(0, p.getY(i) / 380), 0.6));
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  dg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+}
+
+const hemi = new THREE.HemisphereLight(0xe6f2ff, 0x5b7d3a, 1.6);
+const sun = new THREE.DirectionalLight(0xfff1d6, CONFIG.sunStrength);
+scene.add(hemi, sun);
+const SUN_DIR = V3(-0.45, 1.0, -0.7).normalize();
+
+/* ---- track maths: the line is defined by how its heading changes ---- */
+const GAUGE = 1.067;          // Japanese narrow gauge
+const DU = 1, B = CONFIG.trackBehind, A = CONFIG.trackAhead;
+const N = Math.round((A + B) / DU) + 1, I0 = Math.round(B / DU);
+const PX = new Float32Array(N), PY = new Float32Array(N), PZ = new Float32Array(N), PH = new Float32Array(N);
+const heading = s => CONFIG.curveRight * s - CONFIG.sBend * 90 * Math.cos(s / 90) - CONFIG.sBend * 0.5 * 41 * Math.cos(s / 41);
+const curvature = s => CONFIG.curveRight + CONFIG.sBend * Math.sin(s / 90) + CONFIG.sBend * 0.5 * Math.sin(s / 41);
+const elev = s => 0.5 * Math.sin(s / 83) + 0.2 * Math.sin(s / 29);
+
+// rebuild the track centreline relative to the train (train is always at 0,0,0 facing -Z)
+function buildTrack(sT) {
+  const h0 = heading(sT), y0 = elev(sT);
+  PX[I0] = PY[I0] = PZ[I0] = PH[I0] = 0;
+  for (let i = I0 + 1; i < N; i++) {
+    const s = sT + (i - I0) * DU, m = heading(s - DU / 2) - h0;
+    PX[i] = PX[i - 1] + Math.sin(m) * DU; PZ[i] = PZ[i - 1] - Math.cos(m) * DU;
+    PH[i] = heading(s) - h0; PY[i] = elev(s) - y0;
+  }
+  for (let i = I0 - 1; i >= 0; i--) {
+    const s = sT + (i - I0) * DU, m = heading(s + DU / 2) - h0;
+    PX[i] = PX[i + 1] - Math.sin(m) * DU; PZ[i] = PZ[i + 1] + Math.cos(m) * DU;
+    PH[i] = heading(s) - h0; PY[i] = elev(s) - y0;
+  }
+}
+const F = { x: 0, y: 0, z: 0, ph: 0 };
+function at(u) {           // position + heading at distance u along the track (from the train)
+  let f = (u + B) / DU; if (f < 0) f = 0; if (f > N - 1.0001) f = N - 1.0001;
+  const i = f | 0, t = f - i;
+  F.x = PX[i] + (PX[i + 1] - PX[i]) * t; F.y = PY[i] + (PY[i + 1] - PY[i]) * t;
+  F.z = PZ[i] + (PZ[i + 1] - PZ[i]) * t; F.ph = PH[i] + (PH[i + 1] - PH[i]) * t;
+  return F;
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), YAX = V3(0, 1, 0);
+function place(mesh, i, u, lat, h, rot, sx, sy, sz) {
+  at(u);
+  _p.set(F.x + Math.cos(F.ph) * lat, F.y + h, F.z + Math.sin(F.ph) * lat);
+  _q.setFromAxisAngle(YAX, -F.ph + rot);
+  _s.set(sx, sy, sz);
+  mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+}
+
+/* ---- ground + ballast ribbon that follows the track ---- */
+const G_LAT = [-30, -2.3, -1.45, 1.45, 2.3, 30], G_Y = [-0.35, -0.3, 0, 0, -0.3, -0.35];
+const GC = G_LAT.length;
+const groundGeo = new THREE.BufferGeometry();
+{
+  const pos = new Float32Array(N * GC * 3), nor = new Float32Array(N * GC * 3), col = new Float32Array(N * GC * 3), uv = new Float32Array(N * GC * 2);
+  const dirt = new THREE.Color(0x2b3a1f), gravel = new THREE.Color(0x8a8478);
+  for (let i = 0; i < N; i++) for (let j = 0; j < GC; j++) {
+    const k = i * GC + j, c = (j === 0 || j === GC - 1 || j === 1 || j === GC - 2) ? dirt : gravel;
+    nor[k * 3 + 1] = 1; col.set([c.r, c.g, c.b], k * 3);
+    uv[k * 2] = G_LAT[j] / 1.6; uv[k * 2 + 1] = (i - I0) * DU / 1.6;
+  }
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < GC - 1; j++) {
+    const a = i * GC + j, b = a + 1, c = a + GC, d = c + 1; idx.push(a, b, c, b, d, c);
+  }
+  groundGeo.setIndex(idx);
+  groundGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  groundGeo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  groundGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  groundGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ vertexColors: true, map: gravelTex, side: THREE.DoubleSide }));
+ground.frustumCulled = false; world.add(ground);
+
+/* ---- rails: two steel ribbons with a bright polished top ---- */
+const railGeo = new THREE.BufferGeometry();
+{
+  const v = N * 2 * 6;
+  const col = new Float32Array(v * 3);
+  for (let k = 0; k < N * 2; k++) for (let q = 0; q < 6; q++) {
+    const s = q < 2 ? 1.6 : 0.32; col.set([s, s, s], (k * 6 + q) * 3);
+  }
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) for (let r = 0; r < 2; r++) for (let p = 0; p < 3; p++) {
+    const a = (i * 2 + r) * 6 + p * 2, b = a + 1, c = ((i + 1) * 2 + r) * 6 + p * 2, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  railGeo.setIndex(idx);
+  railGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v * 3), 3));
+  railGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(v * 3), 3));
+  railGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+const rails = new THREE.Mesh(railGeo, new THREE.MeshLambertMaterial({ color: 0xa8a69e, vertexColors: true, side: THREE.DoubleSide }));
+rails.frustumCulled = false; world.add(rails);
+
+/* ---- sleepers (instanced) ---- */
+const SLEEPER_GAP = 0.62, SN = Math.ceil((A + B) / SLEEPER_GAP) + 2;
+const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(2.0, 0.12, 0.24), new THREE.MeshLambertMaterial({ color: 0x40342b }), SN);
+sleepers.frustumCulled = false; world.add(sleepers);
+
+/* ---- foliage clumps + trunks (instanced, recycled forever) ---- */
+const TN = CONFIG.treeBlobs;
+const leafGeo = new THREE.IcosahedronGeometry(1, 1);
+const trees = new THREE.InstancedMesh(leafGeo, new THREE.MeshLambertMaterial({ flatShading: true }), TN);
+trees.frustumCulled = false; world.add(trees);
+const T_S = new Float32Array(TN), T_L = new Float32Array(TN), T_H = new Float32Array(TN), T_R = new Float32Array(TN);
+const T_SX = new Float32Array(TN), T_SY = new Float32Array(TN), T_SZ = new Float32Array(TN);
+const leafCols = C.leaves.map(h => new THREE.Color(h)), _c = new THREE.Color();
+
+function respawnTree(i) {
+  const kind = rand();
+  let base, lat, h;
+  if (kind < 0.55) {                  // walls of foliage on both sides
+    base = rr(1.0, 3.2);
+  } else if (kind < 0.8) {            // canopy overhead, forms the tunnel roof
+    base = rr(2.2, 4.2);
+  } else {                            // low bushes right by the line (streak past side windows)
+    base = rr(0.5, 1.3);
+  }
+  T_SX[i] = base * rr(0.9, 1.4); T_SY[i] = base * rr(0.7, 1.0); T_SZ[i] = base * rr(0.9, 1.4);
+  const ext = Math.max(T_SX[i], T_SZ[i]);
+  const side = rand() < 0.5 ? -1 : 1;
+  if (kind < 0.55) {
+    lat = side * (2.6 + ext + Math.pow(rand(), 1.6) * 9);
+    h = rr(0.2, 3 + Math.abs(lat) * 0.35);
+  } else if (kind < 0.8) {
+    lat = rr(-7, 7);
+    const clear = Math.abs(lat) - ext < 2.8;
+    h = (clear ? 5.4 + T_SY[i] : 3.4 + T_SY[i] * 0.5) + rand() * 2.5;
+  } else {
+    lat = side * (2.3 + ext * 0.8 + rand() * 1.6);
+    h = rr(-0.2, 0.3);
+  }
+  T_L[i] = lat; T_H[i] = h; T_R[i] = rand() * 6.283;
+  // colour: canopy tends darker (seen from below), sides mix lime and emerald
+  let k = Math.floor(rand() * leafCols.length);
+  if (kind >= 0.55 && kind < 0.8) k = Math.min(leafCols.length - 1, k + 1);
+  _c.copy(leafCols[k]).multiplyScalar(rr(0.85, 1.12));
+  trees.setColorAt(i, _c);
+}
+for (let i = 0; i < TN; i++) { T_S[i] = rr(-B, A); respawnTree(i); }
+
+const KN = CONFIG.trunks;
+const trunkGeo = new THREE.CylinderGeometry(0.12, 0.18, 1, 6); trunkGeo.translate(0, 0.5, 0);
+const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x3a2c22 }), KN);
+trunks.frustumCulled = false; world.add(trunks);
+const K_S = new Float32Array(KN), K_L = new Float32Array(KN), K_H = new Float32Array(KN), K_W = new Float32Array(KN);
+function respawnTrunk(i) {
+  K_L[i] = (rand() < 0.5 ? -1 : 1) * rr(3, 10); K_H[i] = rr(4, 8.5); K_W[i] = rr(0.7, 1.5);
+}
+for (let i = 0; i < KN; i++) { K_S[i] = rr(-B, A); respawnTrunk(i); }
+
+/* ---- catenary poles + overhead wires ---- */
+const POLE_GAP = 32, PN = Math.ceil((A + B) / POLE_GAP) + 2;
+const poleMat = new THREE.MeshLambertMaterial({ color: 0x85857f });
+const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.14, 1, 8).translate(0, 0.5, 0), poleMat, PN);
+const arms_ = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.08), poleMat, PN);
+poles.frustumCulled = arms_.frustumCulled = false; world.add(poles, arms_);
+const WN = Math.floor(N / 2);
+const wireGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(WN * 3), 3));
+const wire2Geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(WN * 3), 3));
+const wireMat = new THREE.LineBasicMaterial({ color: 0x1c1f1c });
+const wire = new THREE.Line(wireGeo, wireMat), wire2 = new THREE.Line(wire2Geo, wireMat);
+wire.frustumCulled = wire2.frustumCulled = false; world.add(wire, wire2);
+
+/* ---- small trackside signals ---- */
+const SIG_GAP = 95, SIGN = Math.ceil((A + B) / SIG_GAP) + 1;
+const signals = [];
+const lampGreen = new THREE.MeshBasicMaterial(); lampGreen.color.setRGB(0.3, 3.5, 0.9);
+const lampOff = new THREE.MeshLambertMaterial({ color: 0x2a1010 });
+for (let i = 0; i < SIGN; i++) {
+  const g = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6).translate(0, 1.5, 0), poleMat);
+  const headM = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.6, 0.14), new THREE.MeshLambertMaterial({ color: 0x151515 }));
+  headM.position.y = 3.2;
+  const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), lampGreen); l1.position.set(0, 3.36, 0.07);
+  const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), lampOff); l2.position.set(0, 3.06, 0.07);
+  g.add(post, headM, l1, l2); world.add(g); signals.push(g);
+}
+
+/* ---- the bright hazy glow at the far end of the tunnel ---- */
+const endGlowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+endGlowMat.color.setRGB(3.2, 3.2, 2.8);
+const endGlow = new THREE.Mesh(new THREE.PlaneGeometry(130, 80), endGlowMat);
+world.add(endGlow);
+
+/* ---- update the whole exterior for train position sT ---- */
+function updateWorld(sT) {
+  buildTrack(sT);
+
+  // ground ribbon
+  const gp = groundGeo.attributes.position.array;
+  for (let i = 0; i < N; i++) {
+    const cx = Math.cos(PH[i]), cz = Math.sin(PH[i]);
+    for (let j = 0; j < GC; j++) {
+      const k = (i * GC + j) * 3;
+      gp[k] = PX[i] + cx * G_LAT[j]; gp[k + 1] = PY[i] + G_Y[j]; gp[k + 2] = PZ[i] + cz * G_LAT[j];
+    }
+  }
+  groundGeo.attributes.position.needsUpdate = true;
+  gravelTex.offset.y = (sT / 1.6) % 1;
+
+  // rails
+  const rp = railGeo.attributes.position.array, rn = railGeo.attributes.normal.array;
+  for (let i = 0; i < N; i++) {
+    const cx = Math.cos(PH[i]), cz = Math.sin(PH[i]), x = PX[i], y = PY[i], z = PZ[i];
+    for (let r = 0; r < 2; r++) {
+      const L = r ? GAUGE / 2 : -GAUGE / 2, k0 = (i * 2 + r) * 6;
+      const verts = [[L - 0.035, 0.25, 0, 1, 0], [L + 0.035, 0.25, 0, 1, 0],
+                     [L - 0.035, 0.25, -1, 0, 0], [L - 0.035, 0.1, -1, 0, 0],
+                     [L + 0.035, 0.25, 1, 0, 0], [L + 0.035, 0.1, 1, 0, 0]];
+      for (let q = 0; q < 6; q++) {
+        const [lat, hy, nr, ny] = verts[q], k = (k0 + q) * 3;
+        rp[k] = x + cx * lat; rp[k + 1] = y + hy; rp[k + 2] = z + cz * lat;
+        rn[k] = cx * nr; rn[k + 1] = ny; rn[k + 2] = cz * nr;
+      }
+    }
+  }
+  railGeo.attributes.position.needsUpdate = true; railGeo.attributes.normal.needsUpdate = true;
+
+  // sleepers on a fixed global spacing so they stream past
+  const k0 = Math.ceil((sT - B) / SLEEPER_GAP);
+  for (let j = 0; j < SN; j++) {
+    const u = (k0 + j) * SLEEPER_GAP - sT;
+    if (u > A) place(sleepers, j, 0, 0, -50, 0, 0, 0, 0);
+    else place(sleepers, j, u, 0, 0.04, 0, 1, 1, 1);
+  }
+  sleepers.instanceMatrix.needsUpdate = true;
+
+  // foliage: anything that fell behind jumps to the far end with a new look
+  let recoloured = false;
+  for (let i = 0; i < TN; i++) {
+    if (T_S[i] < sT - B) { T_S[i] += A + B; respawnTree(i); recoloured = true; }
+    place(trees, i, T_S[i] - sT, T_L[i], T_H[i], T_R[i], T_SX[i], T_SY[i], T_SZ[i]);
+  }
+  trees.instanceMatrix.needsUpdate = true;
+  if (recoloured) trees.instanceColor.needsUpdate = true;
+
+  for (let i = 0; i < KN; i++) {
+    if (K_S[i] < sT - B) { K_S[i] += A + B; respawnTrunk(i); }
+    place(trunks, i, K_S[i] - sT, K_L[i], -0.3, 0, K_W[i], K_H[i], K_W[i]);
+  }
+  trunks.instanceMatrix.needsUpdate = true;
+
+  // catenary poles on the right, arms reaching over the line
+  const p0 = Math.ceil((sT - B) / POLE_GAP);
+  for (let j = 0; j < PN; j++) {
+    const u = (p0 + j) * POLE_GAP - sT;
+    if (u > A) { place(poles, j, 0, 0, -50, 0, 0, 0, 0); place(arms_, j, 0, 0, -50, 0, 0, 0, 0); continue; }
+    place(poles, j, u, 2.9, -0.3, 0, 1, 5.8, 1);
+    place(arms_, j, u, 1.45, 5.2, 0, 2.9, 1, 1);
+  }
+  poles.instanceMatrix.needsUpdate = true; arms_.instanceMatrix.needsUpdate = true;
+
+  // overhead wires (contact wire + sagging messenger wire)
+  const w1 = wireGeo.attributes.position.array, w2 = wire2Geo.attributes.position.array;
+  for (let k = 0; k < WN; k++) {
+    const i = k * 2, s = sT + (i - I0) * DU;
+    const sag = Math.sin(Math.PI * (((s % POLE_GAP) + POLE_GAP) % POLE_GAP) / POLE_GAP);
+    w1[k * 3] = PX[i]; w1[k * 3 + 1] = PY[i] + 4.9; w1[k * 3 + 2] = PZ[i];
+    w2[k * 3] = PX[i]; w2[k * 3 + 1] = PY[i] + 5.5 - sag * 0.3; w2[k * 3 + 2] = PZ[i];
+  }
+  wireGeo.attributes.position.needsUpdate = true; wire2Geo.attributes.position.needsUpdate = true;
+
+  // signals on the left
+  const q0 = Math.ceil((sT - B - 20) / SIG_GAP);
+  signals.forEach((g, j) => {
+    const u = (q0 + j) * SIG_GAP + 20 - sT;
+    g.visible = u < A;
+    at(u);
+    g.position.set(F.x - Math.cos(F.ph) * 2.4, F.y - 0.3, F.z - Math.sin(F.ph) * 2.4);
+    g.rotation.y = -F.ph;
+  });
+
+  // end glow sits far down the line, facing us
+  at(A - 25);
+  endGlow.position.set(F.x, F.y + 5, F.z);
+  endGlow.lookAt(camera.position);
+}
+
+/* =====================================================================
+   POST-PROCESSING: depth of field, bloom, edge streaks, vignette, grain
+   ===================================================================== */
+const FinalShader = {
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 }, uSpeed: { value: 0 },
+    uVig: { value: CONFIG.vignette }, uEdge: { value: CONFIG.edgeMotionBlur },
+    uStreak: { value: 0.05 }, uRes: { value: new THREE.Vector2(1, 1) },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime, uSpeed, uVig, uEdge, uStreak; uniform vec2 uRes;
+    varying vec2 vUv;
+    void main(){
+      vec2 uv = vUv, c = uv - 0.5;
+      // streaky zoom blur toward the left/right edges, stronger at speed
+      float edge = smoothstep(0.18, 0.5, abs(c.x));
+      vec2 dir = c * uEdge * uSpeed * edge;
+      vec3 col = vec3(0.0);
+      for (int i = 0; i < 8; i++) { col += texture2D(tDiffuse, uv - dir * (float(i) / 7.0)).rgb; }
+      col /= 8.0;
+      // faint diagonal light streaks drifting across the windshield area
+      float band = smoothstep(0.93, 1.0, sin((uv.x * 1.3 + uv.y * 0.8) * 9.0 - uTime * 0.6));
+      float mask = smoothstep(0.25, 0.45, uv.y) * smoothstep(0.85, 0.62, uv.y) * smoothstep(0.42, 0.12, abs(c.x));
+      col += band * mask * uStreak * vec3(1.0, 0.98, 0.9);
+      // vignette
+      float v = smoothstep(0.9, 0.22, length(c * vec2(1.0, 1.15)));
+      col *= mix(1.0 - uVig, 1.0, v);
+      // subtle film grain
+      float g = fract(sin(dot(uv * uRes + uTime * 60.0, vec2(12.9898, 78.233))) * 43758.5453);
+      col += (g - 0.5) * 0.015;
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+let bokeh = null;
+if (CONFIG.depthOfField) {
+  bokeh = new BokehPass(scene, camera, { focus: CONFIG.focusDistance, aperture: CONFIG.blurAmount, maxblur: CONFIG.maxBlur });
+  composer.addPass(bokeh);
+}
+if (CONFIG.bloom) {
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), CONFIG.bloomStrength, 0.6, CONFIG.bloomThreshold));
+}
+const finalPass = new ShaderPass(FinalShader);
+composer.addPass(finalPass);
+composer.addPass(new OutputPass());   // tone mapping + colour space
+
+/* =====================================================================
+   INPUT: speed slider + gentle mouse/touch parallax
+   ===================================================================== */
+const slider = document.getElementById('speed');
+slider.value = CONFIG.startSpeedKmh;
+let targetYaw = 0, targetPitch = 0, curYaw = 0, curPitch = 0, lastMove = 0;
+window.addEventListener('pointermove', e => {
+  if (e.target === slider) return;
+  const mx = e.clientX / innerWidth - 0.5, my = e.clientY / innerHeight - 0.5;
+  const d = THREE.MathUtils.degToRad(CONFIG.parallaxDegrees);
+  targetYaw = -mx * 2 * d; targetPitch = -my * 2 * d * 0.6; lastMove = performance.now();
+});
+const recenter = () => { targetYaw = targetPitch = 0; };
+document.addEventListener('pointerleave', recenter);
+window.addEventListener('pointerup', e => { if (e.pointerType === 'touch') recenter(); });
+
+/* =====================================================================
+   RESIZE
+   ===================================================================== */
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.pixelRatioCap));
+  renderer.setSize(w, h);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+  camera.aspect = aspect;
+  // keep the doors at the edges in view on narrow screens
+  const vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(38)) / aspect));
+  camera.fov = Math.min(80, Math.max(46, vfov));
+  camera.updateProjectionMatrix();
+  finalPass.uniforms.uRes.value.set(w, h);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let sT = 40, vel = CONFIG.startSpeedKmh / 3.6, prevVel = vel, time = 0;
+let nextDisplay = 4, displayPhase = 0, nextClock = 1;
+const _e = new THREE.Euler();
+
+function update(dt) {
+  time += dt;
+  const t = time;
+
+  // speed with a bit of inertia
+  const vTarget = slider.value / 3.6;
+  vel += (vTarget - vel) * Math.min(1, dt * 0.7);
+  const accel = (vel - prevVel) / Math.max(dt, 1e-4); prevVel = vel;
+  const vN = vel / (60 / 3.6);
+  sT += vel * dt;
+
+  updateWorld(sT);
+
+  // dappled light: canopy density varies along the line
+  const n = 0.5 + 0.5 * (Math.sin(sT * 0.21) * 0.5 + Math.sin(sT * 0.53 + 1.3) * 0.3 + Math.sin(sT * 1.37 + 0.4) * 0.2);
+  const dapple = 1 - CONFIG.dappleAmount * THREE.MathUtils.smoothstep(n, 0.35, 0.75) + Math.sin(t * 13) * 0.03 * vN;
+  sun.intensity = CONFIG.sunStrength * dapple;
+  hemi.intensity = 1.6 * (0.85 + 0.15 * dapple);
+  sun.position.copy(SUN_DIR).applyAxisAngle(YAX, heading(sT)).multiplyScalar(50);
+  const k = CONFIG.interiorBrightness * (0.88 + 0.12 * dapple);
+  for (const m of cabinMats) m.color.copy(m.userData.base).multiplyScalar(k);
+  finalPass.uniforms.uStreak.value = 0.05 * dapple;
+
+  // handheld sway + rail vibration + joint bumps + lean in curves
+  const sw = CONFIG.swayAmount;
+  const joint = (sT % 12.5);
+  const bump = -0.003 * Math.exp(-joint * 14) * vN;
+  const latAcc = curvature(sT) * vel * vel;
+  camera.position.set(
+    CAM_BASE.x + sw * (0.006 * Math.sin(t * 1.1) + 0.003 * Math.sin(t * 2.7)),
+    CAM_BASE.y + sw * (0.005 * Math.sin(t * 1.7) + 0.0012 * Math.sin(t * 31) * vN + bump),
+    CAM_BASE.z + sw * 0.003 * Math.sin(t * 0.8));
+
+  if (performance.now() - lastMove > 2500) recenter();   // ease back when idle
+  const ease = Math.min(1, dt * 2.5);
+  curYaw += (targetYaw - curYaw) * ease; curPitch += (targetPitch - curPitch) * ease;
+  camera.rotation.set(
+    -0.065 + curPitch + sw * 0.003 * Math.sin(t * 1.3),
+    curYaw + sw * 0.004 * Math.sin(t * 0.7),
+    sw * (0.004 * Math.sin(t * 0.9)) + latAcc * 0.003);
+
+  // straps swing back when accelerating and outward on curves
+  for (let i = 0; i < strapSpots.length; i++) {
+    const [x, z] = strapSpots[i];
+    const ax = -accel * 0.04 + 0.05 * Math.sin(t * 1.7 + i * 0.45) * vN;
+    const az = -latAcc * 0.05 + 0.03 * Math.sin(t * 1.3 + i * 0.7) * vN;
+    _m.makeRotationFromEuler(_e.set(ax, 0, az)).setPosition(x, 1.97, z);
+    straps.setMatrixAt(i, _m); rings.setMatrixAt(i, _m);
+  }
+  straps.instanceMatrix.needsUpdate = rings.instanceMatrix.needsUpdate = true;
+
+  // driver: tiny movements only
+  head.rotation.y = 0.12 * Math.sin(t * 0.23) + 0.05 * Math.sin(t * 0.71);
+  driver.rotation.z = 0.008 * Math.sin(t * 1.9) * vN;
+  arms[1].rotation.x = 0.05 * Math.sin(t * 0.4);
+  arms[0].rotation.x = 0.03 * Math.sin(t * 0.33 + 1);
+
+  // info display + clock
+  if (t > nextDisplay) { displayPhase ^= 1; drawDisplay(displayPhase); nextDisplay = t + 4; }
+  if (t > nextClock) { drawClock(); nextClock = t + 1; }
+
+  finalPass.uniforms.uTime.value = t;
+  finalPass.uniforms.uSpeed.value = vN;
+}
+
+let last = performance.now(), running = true;
+function frame(now) {
+  if (!running) return;
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt);
+  composer.render(dt);
+}
+requestAnimationFrame(frame);
+
+// pause when the tab is hidden
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) running = false;
+  else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+});
+</script>
+</body>
+</html>
