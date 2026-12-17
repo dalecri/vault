@@ -253,6 +253,37 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; min-height: 36px;
   }
+  /* Notion hub: Pages rows + Elsewhere doors */
+  .pages-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+  @media (max-width: 640px) { .pages-grid { grid-template-columns: 1fr; } }
+  a.page-row {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 16px 12px 12px; color: var(--text); text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  a.page-row:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
+  .page-glyph {
+    flex: none; width: 52px; height: 52px; border-radius: 10px;
+    background: var(--panel2); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: var(--accent2); white-space: pre; text-align: center; line-height: 1.3;
+  }
+  .page-main { flex: 1; min-width: 0; }
+  .page-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 15px; font-weight: 700; }
+  .page-desc { font-size: 11.5px; line-height: 1.55; color: var(--muted); margin-top: 2px; }
+  .page-arrow { flex: none; color: var(--accent); font-size: 16px; }
+  .elsewhere-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; text-align: left; }
+  a.door {
+    position: relative; display: block;
+    background: rgba(232, 135, 58, .06); border: 1px dashed rgba(232, 135, 58, .55);
+    border-radius: 14px; padding: 14px 16px; color: var(--text); text-decoration: none;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  a.door:hover { border-color: var(--accent); background: rgba(232, 135, 58, .12); transform: translateY(-2px); }
+  .door-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 14px; font-weight: 700; padding-right: 20px; }
+  .door-domain { font-size: 11px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+  .door-out { position: absolute; top: 10px; right: 14px; color: var(--accent); font-size: 14px; }
   /* Motion and glow pass: hero rise-in, breathing wave, scroll reveal, cursor glow + tilt */
   @media (prefers-reduced-motion: no-preference) {
     @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -289,9 +320,9 @@
 <main>
   <h1>Vault<span class="dot">.</span></h1>
 
-  <p class="sub">Design and prompts, kept for quick preview and copy. Everything here is one click from being used.</p>
+  <p class="sub">Pages, projects and doors out. Everything built, one click from being used.</p>
 
-  <div class="stats"><b>15</b> Homes<span class="sep">&middot;</span><b>60</b> Projects</div>
+  <div class="stats"><b>11</b> Pages<span class="sep">&middot;</span><b>60</b> Projects<span class="sep">&middot;</span><b>6</b> Doors Out</div>
 
 
   <div class="searchbar">
@@ -304,26 +335,32 @@
   <div class="wave" id="waveDiv" aria-hidden="true">..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........</div>
 
 
-  <nav>
-    <a href="https://heycristobal.com/vault/prompts/">Prompts</a>
-    <a href="https://heycristobal.com/ASCII-VISUAL-PROJECTS/">ASCII Projects</a>
-    <a href="https://heycristobal.com/landing-templates/">Landing Templates</a>
-    <a href="https://heycristobal.com/games/">Games</a>
-    <a href="https://heycristobal.com/voxel-applications/">Voxel Applications</a>
-    <a href="https://heycristobal.com/tools/">Tools</a>
-    <a href="https://heycristobal.com/visualizations/">Visualizations</a>
-    <a href="https://heycristobal.com/my-style-guide/">Style Guide</a>
-    <a href="https://heycristobal.com/fonts/">Fonts</a><a href="https://heycristobal.com/palettes/">Palettes</a>
-    <a href="https://heycristobal.com/vault/future-projects/">Future Projects</a>
-  </nav>
-
+  <details class="section" open>
+    <summary><span>Pages</span><span class="chev">&#9662;</span></summary>
+    <div class="pages-grid">
+      <a class="page-row" href="https://heycristobal.com/vault/prompts/"><span class="page-glyph">>_</span><span class="page-main"><span class="page-name">Prompts</span><div class="page-desc">87 prompts, search, view and copy</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/landing-templates/"><span class="page-glyph">/_\</span><span class="page-main"><span class="page-name">Landing Templates</span><div class="page-desc">26 templates on the shelf</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/games/"><span class="page-glyph">[+]</span><span class="page-main"><span class="page-name">Games</span><div class="page-desc">21 tiny browser games</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/tools/"><span class="page-glyph">*--</span><span class="page-main"><span class="page-name">Tools</span><div class="page-desc">17 tools, trackers and generators</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/ASCII-VISUAL-PROJECTS/"><span class="page-glyph">~*~</span><span class="page-main"><span class="page-name">ASCII Projects</span><div class="page-desc">18 living pictures made of characters</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/visualizations/"><span class="page-glyph">/\/\</span><span class="page-main"><span class="page-name">Visualizations</span><div class="page-desc">11 generative projects</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/voxel-applications/"><span class="page-glyph">[_]</span><span class="page-main"><span class="page-name">Voxel Applications</span><div class="page-desc">8 voxel apps</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/my-style-guide/"><span class="page-glyph">Aa</span><span class="page-main"><span class="page-name">Style Guide</span><div class="page-desc">Quiet Pixel, the house style</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/fonts/"><span class="page-glyph">Ff</span><span class="page-main"><span class="page-name">Fonts</span><div class="page-desc">12 fonts with live previews</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/palettes/"><span class="page-glyph">###</span><span class="page-main"><span class="page-name">Palettes</span><div class="page-desc">17 palettes, 131 colours</div></span><span class="page-arrow">&rarr;</span></a>
+      <a class="page-row" href="https://heycristobal.com/vault/future-projects/"><span class="page-glyph">...</span><span class="page-main"><span class="page-name">Future Projects</span><div class="page-desc">15 saved references for later</div></span><span class="page-arrow">&rarr;</span></a>
+    </div>
+  </details>
 
   <details class="section" open>
-    <summary><span>Quick Links</span><span class="chev">&#9662;</span></summary>
-    <div class="qlinks">
-      <a class="qlink" href="https://heycristobal.com/cristobal-builds/">Cristobal Builds</a>
-      <a class="qlink" href="https://itsrito.com/">itsrito</a>
-      <a class="qlink" href="https://dalecri.github.io/family-tree/">Family Tree</a>
+    <summary><span>Elsewhere</span><span class="chev">&#9662;</span></summary>
+    <div class="elsewhere-grid">
+      <a class="door" href="https://heycristobal.com/cristobal-builds/"><span class="door-out">&#8599;</span><div class="door-name">Cristobal Builds</div><div class="door-domain">heycristobal.com/cristobal-builds</div></a>
+      <a class="door" href="https://itsrito.com/"><span class="door-out">&#8599;</span><div class="door-name">itsrito</div><div class="door-domain">itsrito.com</div></a>
+      <a class="door" href="https://heycristobal.com/dalenzo/"><span class="door-out">&#8599;</span><div class="door-name">Dalenzo</div><div class="door-domain">heycristobal.com/dalenzo</div></a>
+      <a class="door" href="https://holaelena.com/"><span class="door-out">&#8599;</span><div class="door-name">Hola Elena</div><div class="door-domain">holaelena.com</div></a>
+      <a class="door" href="https://heycristobal.com/landing-templates/mark-blog/"><span class="door-out">&#8599;</span><div class="door-name">Mark's Essays</div><div class="door-domain">heycristobal.com/landing-templates/mark-blog</div></a>
+      <a class="door" href="https://dalecri.github.io/family-tree/"><span class="door-out">&#8599;</span><div class="door-name">Family Tree</div><div class="door-domain">dalecri.github.io/family-tree</div></a>
     </div>
   </details>
 
@@ -1035,8 +1072,6 @@ o0O0Oo0</div>
   var clearBtn = document.getElementById('searchClear');
   var noResults = document.getElementById('noResults');
   if (!input) return;
-  var nav = document.querySelector('nav');
-  var pills = Array.prototype.slice.call(nav.querySelectorAll('a'));
   var sections = Array.prototype.slice.call(document.querySelectorAll('details.section'));
 
   function cardText(card) {
@@ -1053,15 +1088,8 @@ o0O0Oo0</div>
     clearBtn.hidden = !q;
     var anyVisible = false;
 
-    pills.forEach(function (p) {
-      var show = !q || p.textContent.toLowerCase().indexOf(q) !== -1;
-      p.style.display = show ? '' : 'none';
-      if (show) anyVisible = true;
-    });
-    nav.style.display = pills.some(function (p) { return p.style.display !== 'none'; }) ? '' : 'none';
-
     sections.forEach(function (sec) {
-      var cards = sec.querySelectorAll('a.pcard, .prompt-card, a.qlink');
+      var cards = sec.querySelectorAll('a.pcard, a.page-row, a.door');
       var visible = 0;
       cards.forEach(function (card) {
         var show = !q || cardText(card).indexOf(q) !== -1;
