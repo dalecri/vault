@@ -252,6 +252,7 @@ button:focus-visible,input:focus-visible{outline:2px dashed rgba(200,180,140,.7)
 /* shake on wrong password */
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px) rotate(-.6deg)}40%{transform:translateX(8px) rotate(.5deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 .shake{animation:shake .45s}
+#syncTag{position:fixed;right:14px;bottom:12px;background:#f4ecd6;color:#4a4232;padding:4px 10px;border-radius:3px;font-size:15px;transform:rotate(-1.5deg);box-shadow:0 2px 8px rgba(0,0,0,.45);z-index:60;opacity:.92}
 #nocrypto{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:#f4ecd6;padding:10px 16px;border-radius:3px;display:none;font-size:20px;z-index:99}
 </style>
 </head>
@@ -325,6 +326,7 @@ button:focus-visible,input:focus-visible{outline:2px dashed rgba(200,180,140,.7)
   <button data-d="blot" title="ink blot"><svg width="18" height="18" viewBox="0 0 40 40"><path fill="#26304a" d="M20 6c5-3 9 2 10 6 5 0 8 6 5 10 3 4-1 10-6 9-1 5-8 7-11 3-5 3-11-1-10-6-5-1-6-8-2-11-2-5 4-9 8-7 1-2 4-4 6-4z"/></svg></button>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="syncTag" hidden>local only</div>
 <div id="nocrypto">This browser can't do encryption here, so the notebook won't open. Try Chrome, Edge, Firefox or Safari.</div>
 
 <script>
@@ -342,6 +344,7 @@ const CONFIG = {
   clipColours: ['#141414','#34363c','#1f2a44','#46211e','#26331f','#4a3c22'],
   storageKey: 'notebook-journal.vault.v1', // where the ENCRYPTED notebook lives in localStorage
   soundKey: 'notebook-journal.sound',      // just "on"/"off" for sounds, nothing private
+  syncApi: '/api/notebook-vault',          // encrypted-blob sync on the private shelf (Dec 17, 2026)
 };
 /* ===================================================================== */
 
@@ -383,6 +386,132 @@ async function unseal(vault, pw){   // throws if the password is wrong
 }
 const readVault = () => { try{ return JSON.parse(localStorage.getItem(CONFIG.storageKey)); }catch(e){ return null; } };
 const validVault = v => v && v.app==='notebook-journal' && typeof v.ct==='string' && typeof v.iv==='string' && typeof v.salt==='string' && Number.isFinite(v.iter);
+/* ---------- shelf sync: ciphertext only, password never leaves here ----------
+   The PC stores one encrypted blob. Same notebook on every device that
+   opens this shelf address. Verifier: PBKDF2 in a separate context, sent
+   only to prove write access; server stores its hash, never the password,
+   key, or plaintext. Offline edits stay in the local encrypted cache and
+   sync on reconnect. Conflicts are never overwritten silently. */
+let VERIFIER = null;   // memory only
+const SYNC = { enabled:false, version:null, remoteVault:null, remoteKnown:false,
+               hold:false, bothDiffer:false, imported:false, pendingNewVerifier:null,
+               state:'local', ready:null };
+function syncEnabled(){
+  const h = location.hostname;
+  return location.protocol.startsWith('http') &&
+    (h.endsWith('.ts.net') || h==='localhost' || h==='127.0.0.1' || h.startsWith('100.'));
+}
+function setSyncState(state, label){
+  SYNC.state = state;
+  const t = $('#syncTag'); if(!t) return;
+  t.hidden = false;
+  t.textContent = label || ({saved:'on the shelf \u2713', syncing:'syncing\u2026',
+    offline:'offline \u2014 saved here', conflict:'conflict \u2014 tap envelope',
+    local:'local only', ready:'synced notebook'})[state] || state;
+}
+async function deriveVerifier(pw){
+  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    {name:'PBKDF2', salt:te.encode('notebook-verifier-v1'), iterations:CONFIG.pbkdf2Iterations, hash:'SHA-256'},
+    base, 256);
+  return toB64(new Uint8Array(bits));
+}
+async function fetchRemote(){
+  if(!SYNC.enabled) return;
+  try{
+    const r = await fetch(CONFIG.syncApi, {cache:'no-store',
+      signal:AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined});
+    if(r.status===404){ SYNC.remoteKnown=true; SYNC.remoteVault=null; SYNC.version=null; }
+    else if(r.ok){ const d=await r.json(); SYNC.remoteKnown=true;
+      SYNC.remoteVault=d.vault; SYNC.version=d.version; }
+    else throw new Error('http '+r.status);
+    const local = readVault();
+    if(SYNC.remoteVault && validVault(local) && local.ct !== SYNC.remoteVault.ct){
+      SYNC.bothDiffer = true;
+      try{ localStorage.setItem('notebook-journal.local-backup.v1', JSON.stringify(local)); }catch(e){}
+    }
+    if(!S) setLabelMode();
+    setSyncState(SYNC.remoteVault ? 'ready' : 'local');
+  }catch(e){ SYNC.remoteKnown=false; setSyncState('offline'); }
+}
+const effectiveVault = () => (SYNC.enabled && SYNC.remoteVault) ? SYNC.remoteVault : readVault();
+async function pushVault(v, forceVersion){
+  if(!SYNC.enabled || SYNC.hold || !VERIFIER) { if(SYNC.enabled) setSyncState(SYNC.hold?'local':'offline'); return false; }
+  setSyncState('syncing');
+  const headers = {'Content-Type':'application/json'};
+  const ver = (forceVersion!==undefined) ? forceVersion : SYNC.version;
+  if(ver===null || ver===undefined) headers['If-None-Match']='*';
+  else headers['If-Match']='"v'+ver+'"';
+  const body = {vault:v, verifier:VERIFIER};
+  if(SYNC.pendingNewVerifier) body.newVerifier = SYNC.pendingNewVerifier;
+  try{
+    const r = await fetch(CONFIG.syncApi, {method:'PUT', headers, body:JSON.stringify(body),
+      signal:AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined});
+    if(r.status===409){ setSyncState('conflict'); showConflict(v); return false; }
+    if(!r.ok) throw new Error('http '+r.status);
+    const d = await r.json();
+    SYNC.version=d.version; SYNC.remoteVault=v; SYNC.remoteKnown=true;
+    SYNC.pendingNewVerifier=null; SYNC.bothDiffer=false;
+    setSyncState('saved'); return true;
+  }catch(e){ setSyncState('offline'); return false; }
+}
+function showConflict(myVault){
+  showSlip(`<h3>a newer copy is on the shelf</h3>
+    <p>Another device saved after this one opened. Nothing was overwritten.
+    Load the newer copy, or keep this device's pages as the notebook?</p>
+    <div class="row"><button id="cfLoad">load newer</button><button id="cfKeep">keep mine</button></div>`);
+  $('#cfKeep').onclick = async () => { closeSlip();
+    await fetchRemote(); await pushVault(myVault, SYNC.version); };
+  $('#cfLoad').onclick = async () => { closeSlip();
+    await fetchRemote();
+    const rv = SYNC.remoteVault;
+    if(rv && KEY && rv.salt===toB64(SALT)){
+      try{
+        const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:fromB64(rv.iv)}, KEY, fromB64(rv.ct));
+        S = JSON.parse(td.decode(pt)); S.pages=S.pages||{}; S.sections=S.sections||[];
+        localStorage.setItem(CONFIG.storageKey, JSON.stringify(rv));
+        pos = Math.max(single?1:0, Math.min(TOTAL, S.bookmark||1)); render();
+        setSyncState('saved'); return;
+      }catch(e){}
+    }
+    showSlip('<h3>lock and unlock again</h3><p>The newer copy uses a different password setup. Lock the notebook and unlock to load it.</p>');
+    setSyncState('conflict');
+  };
+}
+async function afterUnlockSync(){
+  if(!SYNC.enabled) return;
+  if(SYNC.bothDiffer){
+    showSlip(`<h3>two notebooks found</h3>
+      <p>This browser had its own copy and the shelf has one too. The shelf copy is open now;
+      this browser's old copy is kept as a local backup, untouched.</p>
+      <div class="row"><button id="bdExp">export old local copy</button><button id="bdOk">keep shelf copy</button></div>`);
+    $('#bdOk').onclick=()=>closeSlip();
+    $('#bdExp').onclick=()=>{ download('notebook-local-copy-'+todayKey()+'.json',
+      localStorage.getItem('notebook-journal.local-backup.v1')||'', 'application/json'); closeSlip(); };
+    return;
+  }
+  if(SYNC.remoteKnown && !SYNC.remoteVault && validVault(readVault()) && !SYNC.imported){
+    SYNC.hold = true; setSyncState('local');
+    showSlip(`<h3>put this notebook on the shelf?</h3>
+      <p>Then every device that opens the shelf sees these same pages, still encrypted,
+      still only opened by your password.</p>
+      <div class="row"><button id="mgNo">keep local</button><button id="mgYes">put it on the shelf</button></div>`);
+    $('#mgNo').onclick=()=>{ closeSlip(); setSyncState('local'); };
+    $('#mgYes').onclick=async()=>{ closeSlip(); SYNC.hold=false;
+      await pushVault(readVault(), null); };
+  }
+}
+window.addEventListener('online', async () => {
+  if(!SYNC.enabled) return;
+  const wasKnown = SYNC.remoteKnown;
+  await fetchRemote();
+  if(S && KEY && !SYNC.hold && validVault(readVault())){
+    if(SYNC.remoteKnown && !SYNC.remoteVault) await pushVault(readVault(), null);
+    else if(!wasKnown && SYNC.remoteVault && readVault().ct!==SYNC.remoteVault.ct)
+      { setSyncState('conflict'); showConflict(readVault()); }
+  }
+});
+
 
 /* ---------- autosave (debounced, always encrypted) ---------- */
 let saveTimer = null, saveChain = Promise.resolve();
@@ -395,6 +524,7 @@ function flushSave(){
     const v = await seal(snap, key, salt, iter);
     localStorage.setItem(CONFIG.storageKey, JSON.stringify(v));
     tick();
+    await pushVault(v);
   }).catch(err => console.error('save failed', err));
   return saveChain;
 }
@@ -820,7 +950,7 @@ function openEnvelope(){
     <button class="act" id="eExp">export encrypted backup (.json)</button>`:''}
     <button class="act" id="eImp">import a backup</button>
     ${unlocked?`<button class="act" id="ePlain">export plain text (NOT encrypted)</button>`:''}
-    <p class="fine">This keeps prying eyes out on this computer. It is not protection against someone who copies the file and has unlimited time. Forget the password and the pages are gone; there is no recovery.</p>`);
+    <p class="fine">Synced copy on your shelf is encrypted; the PC never sees your password or pages. Anyone on your tailnet could copy the encrypted blob and guess offline, so a decent password matters. Forget it and the pages are gone; there is no recovery.</p>`);
   $('#eSound').onclick=()=>{ localStorage.setItem(CONFIG.soundKey, soundOn()?'off':'on'); $('#eSound').textContent='sound: '+(soundOn()?'on':'off'); if(soundOn()){ ac()?.resume?.(); swish(); } };
   $('#eImp').onclick=()=>{ $('#fileIn').value=''; $('#fileIn').click(); };
   if(unlocked){
@@ -843,7 +973,9 @@ function changePassword(){
     syncVisible(); await flushSave();
     try{ await unseal(readVault(), a); }catch(e){ err.textContent='current password is wrong'; return; }
     const salt=crypto.getRandomValues(new Uint8Array(16)); const key=await deriveKey(b, salt, CONFIG.pbkdf2Iterations);
+    SYNC.pendingNewVerifier = await deriveVerifier(b);
     KEY=key; SALT=salt; ITER=CONFIG.pbkdf2Iterations; await flushSave();
+    if(SYNC.pendingNewVerifier){ VERIFIER = SYNC.pendingNewVerifier; SYNC.pendingNewVerifier=null; }
     err.textContent=''; $('#slip').innerHTML='<h3>done</h3><p>Everything is re-encrypted with the new password. Old backups still open with the old one.</p>';
   };
   $('#cpOk').onclick=go; ['#cp0','#cp1','#cp2'].forEach(s=>$(s).onkeydown=e=>{ if(e.key==='Enter') go(); });
@@ -873,6 +1005,7 @@ $('#fileIn').addEventListener('change', async e=>{
   const ok = await confirmSlip('replace this notebook?', 'The pages stored here will be overwritten by the backup. It opens with the password it was saved with.', 'replace');
   if(!ok) return;
   if(S){ await lock(true); }
+  SYNC.imported = true; SYNC.hold = false;
   localStorage.setItem(CONFIG.storageKey, JSON.stringify(v));
   setLabelMode(); showSlip('<h3>backup tucked in</h3><p>Unlock with the backup\'s password.</p>');
 });
@@ -881,7 +1014,7 @@ $('#fileIn').addEventListener('change', async e=>{
    LOCK / UNLOCK
    ===================================================================== */
 function setLabelMode(){
-  const first = !validVault(readVault());
+  const first = !validVault(effectiveVault());
   $('#labelTitle').textContent = first ? 'new notebook' : ''; $('#labelTitle').hidden = !first;
   $('#pw2').hidden = !first; $('#labelWarn').hidden = !first;
   $('#pw1').placeholder = first ? 'choose a password' : 'password';
@@ -897,7 +1030,8 @@ function snapBack(){ const e=$('#elastic'); e.style.transition=''; e.style.trans
 
 async function tryUnlock(){
   if(busy || S) return;
-  const vault = readVault(), first = !validVault(vault);
+  if(SYNC.ready) await SYNC.ready;
+  const vault = effectiveVault(), first = !validVault(vault);
   const pw = $('#pw1').value;
   if(!pw){ snapBack(); $('#pw1').focus(); return; }
   if(first && pw !== $('#pw2').value){ wrong("those don't match"); $('#pw2').focus(); return; }
@@ -906,17 +1040,20 @@ async function tryUnlock(){
     if(first){
       SALT = crypto.getRandomValues(new Uint8Array(16)); ITER = CONFIG.pbkdf2Iterations;
       KEY = await deriveKey(pw, SALT, ITER);
+      VERIFIER = await deriveVerifier(pw);
       S = { v:1, pages:{ 1: sampleEntry() }, sections:[], bookmark:1 };
       await flushSave();
     } else {
       let o; try{ o = await unseal(vault, pw); }catch(e){ busy=false; $('#label').classList.remove('thinking'); wrong('not quite'); $('#pw1').select(); return; }
       KEY=o.key; SALT=o.salt; ITER=o.iter; S=o.data; S.pages=S.pages||{}; S.sections=S.sections||[];
+      VERIFIER = await deriveVerifier(pw);
     }
   } finally { $('#label').classList.remove('thinking'); }
   $('#pw1').value=''; $('#pw2').value=''; $('#pw1').blur();
   pos = Math.max(single?1:0, Math.min(TOTAL, S.bookmark||1));
   busy = false;
   await openAnimation();
+  afterUnlockSync();
 }
 function sampleEntry(){
   const d=makeDate();
@@ -964,7 +1101,7 @@ async function lock(instant=false){
     cl.remove();
   }
   // wipe everything private from memory and the page
-  S=null; KEY=null; SALT=null; pendingCaret=null;
+  S=null; KEY=null; SALT=null; VERIFIER=null; pendingCaret=null;
   for(const p of [$('#pL'),$('#pR')]){ p.querySelector('.ink').innerHTML=''; }
   $('#clipsL').innerHTML=''; $('#clipsR').innerHTML='';
   if(document.activeElement) document.activeElement.blur();
@@ -1081,6 +1218,9 @@ for(const p of [$('#pL'),$('#pR')]){
 document.execCommand('defaultParagraphSeparator', false, 'div');
 $('#desk').classList.add('hide-open');
 layout(); setLabelMode();
+SYNC.enabled = syncEnabled();
+if(SYNC.enabled){ setSyncState('syncing'); SYNC.ready = fetchRemote(); }
+else setSyncState('local');
 if(!(window.crypto && crypto.subtle)){ $('#nocrypto').style.display='block'; }
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(()=>{ measureBaseline(); if(S) render(); });
 measureBaseline();
