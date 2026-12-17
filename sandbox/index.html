@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>Sandbox — Cristobal D'Alessio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+  :root{--bg:#171221;--panel:#241B31;--panel2:#1E1826;--line:#3A3247;--text:#EDE7F2;--muted:#9B8FA8;--faint:#5C5170;--chip:#B7AACE;--accent:#E8873A;--accent2:#F2C94C;--wave:#7FB8D9}
+  @font-face{font-family:'Alpha Lyrae';src:url('../assets/fonts/AlphaLyrae-Medium.woff2') format('woff2'),url('../assets/fonts/AlphaLyrae-Medium.woff') format('woff');font-weight:400 700;font-display:swap}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Space Mono",ui-monospace,Menlo,monospace;min-height:100vh;padding:56px 20px 48px;display:flex;flex-direction:column;align-items:center}
+  main{width:100%;max-width:880px;text-align:center}
+  h1{font-family:'Alpha Lyrae','Space Mono',monospace;font-size:clamp(48px,10vw,88px);font-weight:700;line-height:1.05}
+  h1 .dot{color:var(--accent)}
+  .sub{color:var(--muted);font-size:clamp(15px,2.2vw,19px);line-height:1.7;max-width:52ch;margin:26px auto 0}
+  .stats{margin-top:30px;font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .stats b{color:var(--accent2)}
+  .wave{color:var(--wave);opacity:.55;font-size:15px;letter-spacing:.1em;margin:44px 0 30px;white-space:nowrap;overflow:hidden;user-select:none}
+  nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+  nav a{font-family:'Alpha Lyrae','Space Mono',monospace;padding:13px 26px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--chip);text-decoration:none;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+  nav a:hover{border-color:var(--accent);color:var(--text)}
+  .sec-label{margin:56px 0 18px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);text-align:left}
+  .grid{display:grid;gap:14px;text-align:left;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+  a.pcard{display:flex;flex-direction:column;background:var(--panel);border:1px dashed var(--line);border-radius:16px;overflow:hidden;color:var(--text);text-decoration:none;transition:border-color .15s,transform .15s}
+  a.pcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .pcard .art{background:var(--panel2);padding:20px 16px 16px;text-align:center;font-size:17px;line-height:1.45;white-space:pre;user-select:none;border-bottom:1px dashed var(--line);color:var(--accent)}
+  .pcard .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
+  .pcard .name{font-family:'Alpha Lyrae','Space Mono',monospace;font-size:15px;font-weight:700}
+  .card-desc{font-size:11.5px;line-height:1.55;color:var(--muted);margin-top:5px}
+  .meta{margin-top:auto;padding-top:8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+  .go{color:var(--accent)}
+  .empty{border:1px dashed var(--line);border-radius:16px;padding:36px 24px;color:var(--muted);line-height:1.7;font-size:14px;background:var(--panel2)}
+  .empty .art{color:var(--wave);white-space:pre;font-size:17px;line-height:1.45;margin-bottom:16px}
+  footer{color:var(--faint);font-size:12px;margin-top:48px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sandbox<span class="dot">.</span></h1>
+  <p class="sub">Throwaway experiments live here. Rough, unfinished, allowed to be bad. The good games stay in Games, these are just for playing around.</p>
+  <div class="stats"><b>0</b> Experiments</div>
+  <nav>
+    <a href="../">&larr; Vault</a>
+    <a href="https://heycristobal.com/games/">Games</a>
+  </nav>
+  <div class="wave" aria-hidden="true">..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........</div>
+
+  <div class="sec-label">Experiments</div>
+  <!-- Add throwaway games here as pcard links. Promote to Games only when one earns it. -->
+  <div class="empty">
+    <div class="art"> . . .
+[_____]
+  \_/</div>
+    Nothing in the sandbox yet.<br>
+    First experiment lands here, no polish required.
+  </div>
+
+  <footer>Experimental corner of the vault. Nothing here is finished, on purpose.</footer>
+</main>
+</body>
+</html>
