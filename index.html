@@ -284,6 +284,17 @@
   .door-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 14px; font-weight: 700; padding-right: 20px; }
   .door-domain { font-size: 11px; color: var(--muted); margin-top: 4px; word-break: break-all; }
   .door-out { position: absolute; top: 10px; right: 14px; color: var(--accent); font-size: 14px; }
+  /* Bookmarks: compact icon tiles */
+  .bookmarks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+  a.bookmark {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 6px 12px; color: var(--chip); text-decoration: none;
+    font-size: 11px; letter-spacing: .04em; text-align: center;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  a.bookmark:hover { border-color: var(--accent); color: var(--text); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
+  a.bookmark img { width: 32px; height: 32px; border-radius: 8px; }
   /* Motion and glow pass: hero rise-in, breathing wave, scroll reveal, cursor glow + tilt */
   @media (prefers-reduced-motion: no-preference) {
     @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -334,6 +345,22 @@
 
   <div class="wave" id="waveDiv" aria-hidden="true">..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........</div>
 
+
+  <details class="section" open>
+    <summary><span>Bookmarks</span><span class="chev">&#9662;</span></summary>
+    <div class="bookmarks-grid">
+      <a class="bookmark" href="https://photos.google.com/"><img src="assets/bookmarks/google-photos.jpg" alt="" width="32" height="32" loading="lazy">Google Photos</a>
+      <a class="bookmark" href="https://mail.google.com/"><img src="assets/bookmarks/gmail.ico" alt="" width="32" height="32" loading="lazy">Gmail</a>
+      <a class="bookmark" href="https://drive.google.com/"><img src="assets/bookmarks/google-drive.png" alt="" width="32" height="32" loading="lazy">Drive</a>
+      <a class="bookmark" href="https://calendar.google.com/"><img src="assets/bookmarks/google-calendar.ico" alt="" width="32" height="32" loading="lazy">Calendar</a>
+      <a class="bookmark" href="https://www.youtube.com/"><img src="assets/bookmarks/youtube.png" alt="" width="32" height="32" loading="lazy">YouTube</a>
+      <a class="bookmark" href="http://100.83.86.70:8096/"><img src="assets/bookmarks/jellyfin.png" alt="" width="32" height="32" loading="lazy">Jellyfin</a>
+      <a class="bookmark" href="https://github.com/dalecri"><img src="assets/bookmarks/github.png" alt="" width="32" height="32" loading="lazy">GitHub</a>
+      <a class="bookmark" href="https://app.notion.com/"><img src="assets/bookmarks/notion.png" alt="" width="32" height="32" loading="lazy">Notion</a>
+      <a class="bookmark" href="https://chatgpt.com/"><img src="assets/bookmarks/chatgpt.png" alt="" width="32" height="32" loading="lazy">ChatGPT</a>
+      <a class="bookmark" href="https://claude.ai/"><img src="assets/bookmarks/claude.png" alt="" width="32" height="32" loading="lazy">Claude</a>
+    </div>
+  </details>
 
   <details class="section" open>
     <summary><span>Pages</span><span class="chev">&#9662;</span></summary>
@@ -1089,7 +1116,7 @@ o0O0Oo0</div>
     var anyVisible = false;
 
     sections.forEach(function (sec) {
-      var cards = sec.querySelectorAll('a.pcard, a.page-row, a.door');
+      var cards = sec.querySelectorAll('a.pcard, a.page-row, a.door, a.bookmark');
       var visible = 0;
       cards.forEach(function (card) {
         var show = !q || cardText(card).indexOf(q) !== -1;
