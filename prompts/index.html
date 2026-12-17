@@ -1240,6 +1240,8 @@ pmCopy.addEventListener('click', function () {
     });
     noResults.hidden = visible !== 0;
   }
+  var preset = new URLSearchParams(window.location.search).get('q');
+  if (preset) { input.value = preset; apply(); }
   input.addEventListener('input', apply);
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { input.value = ''; apply(); }
