@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>Music — Cristobal D'Alessio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+  :root {
+    --bg: #171221; --panel: #241B31; --panel2: #1E1826; --line: #3A3247;
+    --text: #EDE7F2; --muted: #9B8FA8; --faint: #5C5170; --chip: #B7AACE;
+    --accent: #E8873A; --accent2: #F2C94C; --wave: #7FB8D9; --soft: #C9BCDD;
+  }
+  @font-face {
+    font-family: 'Alpha Lyrae';
+    src: url('../assets/fonts/AlphaLyrae-Medium.woff2') format('woff2'),
+         url('../assets/fonts/AlphaLyrae-Medium.woff') format('woff');
+    font-weight: 400 700; font-display: swap;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Space Mono", ui-monospace, Menlo, monospace;
+    min-height: 100vh; padding: 56px 20px 48px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  main { width: 100%; max-width: 880px; text-align: center; position: relative; z-index: 1; }
+  h1 {
+    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
+    font-size: clamp(48px, 10vw, 88px); font-weight: 700;
+    letter-spacing: -0.01em; line-height: 1.05;
+  }
+  h1 .dot { color: var(--accent); }
+  .sub {
+    color: var(--muted); font-size: clamp(15px, 2.2vw, 19px);
+    line-height: 1.7; max-width: 52ch; margin: 26px auto 0;
+  }
+  .stats {
+    margin-top: 30px; font-size: 14px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .stats b { color: var(--accent2); font-weight: 700; }
+  .stats .sep { margin: 0 14px; color: var(--faint); }
+  .wave {
+    color: var(--wave); opacity: .55; font-size: 15px; letter-spacing: .1em;
+    margin: 44px 0 30px; white-space: nowrap; overflow: hidden; user-select: none;
+  }
+  nav {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px;
+  }
+  nav a {
+    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
+    display: inline-block; padding: 13px 26px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel);
+    color: var(--chip); text-decoration: none;
+    font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease;
+  }
+  nav a:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+  .qlinks {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-start;
+  }
+  .qlinks a {
+    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
+    display: inline-block; padding: 13px 26px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel);
+    color: var(--chip); text-decoration: none;
+    font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease;
+  }
+  .qlinks a:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+  .sec-label {
+    margin: 56px 0 18px; font-size: 12px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--muted); text-align: left;
+  }
+  .band-label {
+    margin: 34px 0 14px; font-size: 11px; letter-spacing: 0.22em;
+    text-transform: uppercase; color: var(--accent); text-align: left;
+  }
+  .band-label.first { margin-top: 2px; }
+  .grid {
+    display: grid; gap: 14px; text-align: left;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+  a.pcard {
+    display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; overflow: hidden; color: var(--text); text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  a.pcard:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .pcard .art {
+    background: var(--panel2); padding: 20px 16px 16px; text-align: center;
+    font-size: 17px; line-height: 1.45; white-space: pre; user-select: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .pcard .body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; }
+  .pcard .name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 15px; font-weight: 700; }
+  .pcard .meta {
+    margin-top: auto; padding-top: 8px; font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .pcard .go { color: var(--accent); letter-spacing: 0; font-size: 13px; }
+  .c-emergent { color: #A8CCB3; }
+  .c-math { color: var(--wave); }
+  .c-ambient { color: #B9A7DD; }
+  .c-toys { color: var(--accent); }
+  .c-apps { color: var(--accent2); }
+  .c-pink { color: #E85C8A; }
+  details.section { text-align: left; margin-top: 56px; }
+  details.section > summary {
+    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
+    list-style: none; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center;
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 18px; user-select: none;
+  }
+  details.section > summary::-webkit-details-marker { display: none; }
+  details.section > summary .chev { transition: transform .15s ease; color: var(--accent); }
+  details.section:not([open]) > summary .chev { transform: rotate(-90deg); }
+  details.section:not([open]) > summary { margin-bottom: 0; }
+  .prompt {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .prompt-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .prompt-name { font-size: 13px; font-weight: 700; }
+  .copy {
+    font-family: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    background: none; border: 1px solid var(--line); border-radius: 999px;
+    color: var(--chip); padding: 6px 16px; cursor: pointer;
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .copy:hover { border-color: var(--accent); color: var(--text); }
+  .p-actions .copy { display: inline-flex; align-items: center; justify-content: center; }
+  .copy svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .copy .ic-check, .copy .ic-eyeoff { display: none; }
+  .copy.done { border-color: var(--accent); color: var(--accent); }
+  .copy.done .ic-copy { display: none; }
+  .copy.done .ic-check { display: block; }
+  .prompt pre {
+    white-space: pre-wrap; word-break: break-word;
+    font-size: 12.5px; line-height: 1.65; color: var(--soft);
+    max-height: 120px; overflow: auto;
+  }
+  .pgrid {
+    display: grid; gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .prompt-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 12px; height: 100%;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .prompt-card .p-art {
+    height: 58px; flex: none; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; line-height: 1.4; white-space: pre; user-select: none;
+  }
+  .prompt-card .p-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .prompt-card .copy { width: 100%; }
+  .prompt-card .p-desc {
+    font-size: 11px; line-height: 1.55; color: var(--muted); margin-bottom: 10px;
+    display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
+    overflow: hidden; min-height: 51px;
+  }
+  /* Prompt cards run double width (two grid tracks + the gap) so their
+     descriptions read in full; only where the grid has 2+ columns. */
+  @media (min-width: 420px) {
+    .prompt-card { grid-column: span 2; }
+  }
+  /* On desktop the prompt grid runs 6 tracks instead, so the double-width
+     cards sit three to a row and rows fill evenly. Kicks in wherever the
+     base auto-fill would otherwise give 5 tracks (container 790px and up,
+     i.e. an 830px viewport with the body's side padding). */
+  @media (min-width: 830px) {
+    .pgrid { grid-template-columns: repeat(6, 1fr); }
+  }
+  .prompt-card .p-actions { display: flex; gap: 8px; width: 100%; margin-top: auto; }
+  .prompt-card .p-actions .copy { flex: 1; width: auto; }
+  body.modal-open { overflow: hidden; }
+  .pmodal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(10, 6, 18, .72);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .pmodal-backdrop[hidden] { display: none; }
+  .pmodal {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    width: min(720px, 100%); height: min(620px, 88vh);
+    display: flex; flex-direction: column;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
+    padding: 18px;
+  }
+  .pmodal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .pmodal-title {
+    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
+    font-size: 17px; font-weight: 700; text-align: left;
+  }
+  .pmodal-actions { display: flex; gap: 8px; flex: none; }
+  .pmodal-actions .copy { display: inline-flex; align-items: center; justify-content: center; }
+  .pmodal-text {
+    font-family: inherit; font-size: 13.5px; line-height: 1.7; color: var(--soft);
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; width: 100%; flex: 1; min-height: 0;
+    resize: none; outline: none; white-space: pre-wrap;
+  }
+  .pmodal-text:focus { border-color: var(--accent); }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes pmodalIn { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+    .pmodal { animation: pmodalIn .18s ease both; }
+  }
+  #auroraBg {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 0; opacity: .5; pointer-events: none;
+  }
+  .searchbar { display: flex; justify-content: center; margin: 26px 0 20px; }
+  .search-wrap { position: relative; width: min(420px, 100%); }
+  #vaultSearch {
+    width: 100%; padding: 12px 42px 12px 20px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    font-family: "Space Mono", ui-monospace, Menlo, monospace; font-size: 14px;
+    outline: none; transition: border-color .15s ease;
+  }
+  #vaultSearch::placeholder { color: var(--muted); }
+  #vaultSearch:focus { border-color: var(--accent); }
+  #vaultSearch::-webkit-search-cancel-button { display: none; }
+  #searchClear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--line);
+    background: none; color: var(--chip); font-size: 16px; line-height: 1; cursor: pointer;
+  }
+  #searchClear:hover { border-color: var(--accent); color: var(--text); }
+  .no-results { color: var(--muted); font-size: 14px; margin-top: 40px; }
+  .notion-link {
+    position: fixed; top: 14px; right: 14px; z-index: 6;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); opacity: .75;
+    transition: opacity .15s ease, color .15s ease;
+  }
+  .notion-link:hover { opacity: 1; color: var(--text); }
+  .pcard .card-desc {
+    font-size: 11.5px; line-height: 1.55; color: var(--muted); margin-top: 5px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; min-height: 36px;
+  }
+  /* Notion hub: Pages rows + Elsewhere doors */
+  .pages-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+  @media (max-width: 640px) { .pages-grid { grid-template-columns: 1fr; } }
+  a.page-row {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 16px 12px 12px; color: var(--text); text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  a.page-row:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
+  .page-glyph {
+    flex: none; width: 52px; height: 52px; border-radius: 10px;
+    background: var(--panel2); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: var(--accent2); white-space: pre; text-align: center; line-height: 1.3;
+  }
+  .page-main { flex: 1; min-width: 0; }
+  .page-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 15px; font-weight: 700; }
+  .page-desc { font-size: 11.5px; line-height: 1.55; color: var(--muted); margin-top: 2px; }
+  .page-arrow { flex: none; color: var(--accent); font-size: 16px; }
+  .elsewhere-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; text-align: left; }
+  a.door {
+    position: relative; display: block;
+    background: rgba(232, 135, 58, .06); border: 1px dashed rgba(232, 135, 58, .55);
+    border-radius: 14px; padding: 14px 16px; color: var(--text); text-decoration: none;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  a.door:hover { border-color: var(--accent); background: rgba(232, 135, 58, .12); transform: translateY(-2px); }
+  .door-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 14px; font-weight: 700; padding-right: 20px; }
+  .door-domain { font-size: 11px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+  .door-out { position: absolute; top: 10px; right: 14px; color: var(--accent); font-size: 14px; }
+  /* Bookmarks: compact icon tiles */
+  .bookmarks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+  a.bookmark {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 6px 12px; color: var(--chip); text-decoration: none;
+    font-size: 11px; letter-spacing: .04em; text-align: center;
+    transition: border-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  a.bookmark:hover { border-color: var(--accent); color: var(--text); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
+  a.bookmark img { width: 32px; height: 32px; border-radius: 8px; }
+  /* Search index results panel */
+  .sresults {
+    max-width: 560px; margin: 14px auto 0; text-align: left;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 8px; max-height: 420px; overflow-y: auto;
+  }
+  .sresults-head { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); padding: 8px 10px 6px; }
+  a.sresult {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 13.5px;
+  }
+  a.sresult:hover, a.sresult.first { background: var(--panel2); }
+  .sresult-title { flex: 1; min-width: 0; }
+  .sresult-source {
+    flex: none; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
+  }
+  /* Motion and glow pass: hero rise-in, breathing wave, scroll reveal, cursor glow + tilt */
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    main > h1 { animation: rise .7s ease both; }
+    .sub { animation: rise .7s ease .08s both; }
+    .stats { animation: rise .7s ease .16s both; }
+    .searchbar { animation: rise .7s ease .24s both; }
+    nav { animation: rise .7s ease .32s both; }
+    @keyframes waveBreathe { 0%, 100% { opacity: .45; } 50% { opacity: .8; } }
+    .wave { animation: waveBreathe 7s ease-in-out infinite; }
+    @keyframes dotPulse { 0%, 100% { text-shadow: 0 0 0 rgba(232, 135, 58, 0); } 50% { text-shadow: 0 0 14px rgba(232, 135, 58, .55); } }
+    h1 .dot { animation: dotPulse 3.2s ease-in-out infinite; }
+    .rv { opacity: 0; transform: translateY(14px); }
+    .rv.in { opacity: 1; transform: none; transition: opacity .6s ease, transform .6s ease; }
+  }
+  a.pcard { position: relative; }
+  a.pcard::before {
+    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(162, 77, 255, .14), transparent 65%);
+    opacity: 0; transition: opacity .25s ease;
+  }
+  a.pcard:hover::before { opacity: 1; }
+  a.pcard:hover { box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
+  .prompt-card { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+  .prompt-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
+  nav a:hover, .qlinks a:hover { box-shadow: 0 0 18px rgba(232, 135, 58, .18); }
+  details.section > summary:hover { color: var(--text); }
+  footer { color: var(--faint); font-size: 12px; margin-top: 48px; }
+</style>
+</head>
+<body>
+<canvas id="auroraBg" aria-hidden="true"></canvas>
+<main>
+  <h1>Music<span class="dot">.</span></h1>
+
+  <p class="sub">Sequencers and grooveboxes. Grids that write Strudel, pads that bounce, loops that drift.</p>
+
+  <div class="stats"><b>6</b> Music Apps<span class="sep">&middot;</span>Strudel<span class="sep">&middot;</span>Groovebox</div>
+
+  <div class="wave" id="waveDiv" aria-hidden="true">..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........</div>
+
+  <nav>
+    <a href="https://heycristobal.com/vault/">Vault</a>
+    <a href="https://heycristobal.com/vault/prompts/">Prompts</a>
+    <a href="https://heycristobal.com/games/">Games</a>
+    <a href="https://heycristobal.com/tools/">Tools</a>
+  </nav>
+
+  <details class="section" open>
+    <summary><span>All Music Apps</span><span class="chev">&#9662;</span></summary>
+  <div class="grid">
+    <a class="pcard" href="https://heycristobal.com/Loop-Forge/">
+      <div class="art" style="color:#E8873A">[##][##]
+[##][  ]</div>
+      <div class="body"><div class="name">Loop Forge</div>
+      <p class="card-desc">A grid that writes Strudel music code. 16 steps, 9 layers, Dream mode, MP3 export.</p>
+      <div class="meta"><span>Sequencer</span><span class="go">Play &rarr;</span></div></div>
+    </a>
+    <a class="pcard" href="https://heycristobal.com/Loop-Forge/gbx-16/">
+      <div class="art" style="color:#3AA6A0">[o][o][o]
+[o][ ][o]</div>
+      <div class="body"><div class="name">GBX-16</div>
+      <p class="card-desc">A touch-first pad groovebox with genre starters and a key lock. Built for iPad.</p>
+      <div class="meta"><span>Groovebox</span><span class="go">Play &rarr;</span></div></div>
+    </a>
+    <a class="pcard" href="https://heycristobal.com/strudelator/">
+      <div class="art" style="color:#F2C94C">[#][ ][#]
+[ ][#][ ]</div>
+      <div class="body"><div class="name">Loop Forge Lite</div>
+      <p class="card-desc">A groovebox grid that writes live Strudel code as you tap. The smaller sibling.</p>
+      <div class="meta"><span>Sequencer</span><span class="go">Play &rarr;</span></div></div>
+    </a>
+    <a class="pcard" href="https://heycristobal.com/tools/dreamloop/">
+      <div class="art" style="color:#A24DFF">~ ~ ~ ~
+ . o . </div>
+      <div class="body"><div class="name">DREAMLOOP</div>
+      <p class="card-desc">A dreamy Strudel step sequencer: extended chords, haze, swing, and a seeded drift melody.</p>
+      <div class="meta"><span>Sequencer</span><span class="go">Play &rarr;</span></div></div>
+    </a>
+    <a class="pcard" href="https://heycristobal.com/tools/hypergrid/">
+      <div class="art" style="color:#E85C8A">[>][>][ ]
+[ ][>][>]</div>
+      <div class="body"><div class="name">HYPERGRID</div>
+      <p class="card-desc">A clip-launching groovebox for sketching hyperpop loops live.</p>
+      <div class="meta"><span>Groovebox</span><span class="go">Play &rarr;</span></div></div>
+    </a>
+    <a class="pcard" href="https://heycristobal.com/tools/hypergrid-v2/">
+      <div class="art" style="color:#7FB8D9">[>][ ][>]
+[>][>][ ]</div>
+      <div class="body"><div class="name">HYPERGRID v2</div>
+      <p class="card-desc">Second build of the clip groovebox, kept for side-by-side testing.</p>
+      <div class="meta"><span>Groovebox</span><span class="go">Play &rarr;</span></div></div>
+    </a>
+  </div>
+  </details>
+
+  <footer>New loops land here first.</footer>
+</main>
+<script>
+(function () {
+  var el = document.getElementById('waveDiv');
+  if (!el) return;
+  var frames = ['..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........',
+                '.....~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~.....~~~~~.....'];
+  var i = 0;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(function () { i = 1 - i; el.textContent = frames[i]; }, 1600);
+})();
+</script>
+<script>
+// ASCII Aurora "Violet Storm" backdrop, adapted from Cris's ASCII-Aurora piece.
+(function () {
+  var canvas = document.getElementById('auroraBg');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d', { alpha: false });
+  var CW = 11, CH = 16;
+  var FONT = '13px "Space Mono", ui-monospace, Menlo, Consolas, monospace';
+  var GLYPHS = ' .\u00B7:;+*#';
+  var PAL = { low: '#2E1060', mid: '#A24DFF', high: '#F4D2FF', edge: '#FF4FC8' };
+  var BG = [23, 18, 33];
+  var skyCss = 'rgb(' + BG[0] + ',' + BG[1] + ',' + BG[2] + ')';
+  var STAR_COLOR = '#CFE0FF';
+  var LV = 24, EV = 4, NB = LV * EV;
+  var STORM = 1.5;
+  var layers = [
+    { base: .10, depth: .58, f1: .021, f2: .083, speed:  .045, inten: 1.00, seed: 11.3, p0: 0 },
+    { base: .20, depth: .48, f1: .033, f2: .061, speed: -.032, inten: .82,  seed: 47.9, p0: 3 },
+    { base: .30, depth: .42, f1: .017, f2: .104, speed:  .060, inten: .66,  seed: 91.1, p0: 7 }
+  ];
+
+  function hash(x, y) {
+    var h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  function noise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y);
+    var xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function smooth(a, b, x) { var t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+  function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  var W, H, cols, rows, ox, oy, grid, edge, stars = [], lut = [], hazeColor = '#171221';
+  var buckets = [];
+  for (var k = 0; k < NB; k++) buckets.push([]);
+
+  function buildColors() {
+    var low = hexRgb(PAL.low), mid = hexRgb(PAL.mid), high = hexRgb(PAL.high), ed = hexRgb(PAL.edge);
+    for (var lv = 0; lv < LV; lv++) {
+      var b = (lv + 0.5) / LV;
+      var base = b < 0.45 ? mix(low, mid, smooth(0.06, 0.45, b)) : mix(mid, high, smooth(0.45, 1, b));
+      var alpha = (0.35 + 0.65 * Math.min(1, b * 1.4)).toFixed(3);
+      for (var e = 0; e < EV; e++) {
+        var c = mix(base, ed, (e / (EV - 1)) * 0.85);
+        lut[lv * EV + e] = 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + alpha + ')';
+      }
+    }
+    var hz = mix(BG, mid, 0.07 + 0.03 * STORM);
+    hazeColor = 'rgb(' + (hz[0] | 0) + ',' + (hz[1] | 0) + ',' + (hz[2] | 0) + ')';
+  }
+
+  function makeStars() {
+    var rnd = mulberry32(20261027);
+    stars = [];
+    for (var i = 0; i < 200; i++) {
+      var c = Math.floor(rnd() * cols), r = Math.floor(rnd() * Math.max(1, rows - 2));
+      var b = rnd();
+      var ch = b > 0.985 ? '\u2726' : b > 0.9 ? '*' : b > 0.65 ? '+' : '.';
+      stars.push({ c: c, r: r, ch: ch, a: 0.3 + 0.7 * b, sp: 0.4 + rnd() * 1.2, ph: rnd() * Math.PI * 2 });
+    }
+  }
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+    cols = Math.max(12, Math.floor(W / CW));
+    rows = Math.max(12, Math.floor(H / CH));
+    ox = (W - cols * CW) / 2;
+    oy = H - rows * CH;
+    grid = new Float32Array(cols * rows);
+    edge = new Float32Array(cols * rows);
+    makeStars();
+  }
+
+  function curtainTop(L, xs, t) {
+    var ph = L.p0 + t * L.speed;
+    return rows * (
+      L.base
+      + 0.05 * Math.sin(xs * L.f1 + ph)
+      + 0.03 * Math.sin(xs * L.f2 - ph * 1.7 + L.seed)
+      + 0.012 * Math.sin(xs * 0.15 + t * 0.7 + L.seed)
+      + 0.09 * (noise(xs * 0.045 + L.seed, ph * 0.6) - 0.5)
+    );
+  }
+
+  function computeAurora(t) {
+    grid.fill(0); edge.fill(0);
+    var sb = 0.45 + 0.4 * STORM;
+    var rc = Math.min(0.6, 0.18 + 0.12 * STORM);
+    var thr = 0.22 - 0.05 * STORM;
+    for (var li = 0; li < layers.length; li++) {
+      var L = layers[li];
+      var depthR = L.depth * rows;
+      for (var c = 0; c < cols; c++) {
+        var m = noise(c * 0.028 + L.seed * 3, t * 0.05 + L.seed);
+        var mask = smooth(thr, thr + 0.45, m);
+        if (mask < 0.01) continue;
+        var n1 = noise(c * 0.35, t * 0.6 + L.seed);
+        var n2 = noise(c * 0.9 + 13.7, t * 1.1 + L.seed);
+        var ray = (1 - rc) + rc * (0.7 * n1 + 0.3 * n2);
+        var amp = L.inten * sb * ray * mask;
+        if (amp < 0.02) continue;
+        var y0 = Math.max(0.5, curtainTop(L, c, t));
+        for (var r = Math.max(0, Math.floor(y0) - 1); r < rows; r++) {
+          var d = r + 0.5 - y0;
+          if (d < -0.6) continue;
+          var fall = 1 - d / depthR;
+          if (fall <= 0) break;
+          var rise = clamp01((d + 0.6) / 1.8);
+          var b = amp * rise * fall * Math.sqrt(fall);
+          if (b > 1) b = 1;
+          var i = r * cols + c;
+          if (b > grid[i]) {
+            grid[i] = b;
+            edge[i] = d < 2.6 ? 1 - Math.max(0, d) / 2.6 : 0;
+          }
+        }
+      }
+    }
+  }
+
+  function cx(c) { return ox + c * CW + CW / 2; }
+  function cy(r) { return oy + (r + 1) * CH - 4; }
+
+  function render(t, twT, steady) {
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, skyCss);
+    bg.addColorStop(0.72, skyCss);
+    bg.addColorStop(1, hazeColor);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    computeAurora(t);
+    ctx.font = FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+
+    ctx.fillStyle = STAR_COLOR;
+    for (var s = 0; s < stars.length; s++) {
+      var st = stars[s];
+      var g = grid[st.r * cols + st.c];
+      if (g > 0.16) continue;
+      var a = steady ? st.a * 0.85 : st.a * (0.55 + 0.45 * Math.sin(twT * st.sp + st.ph));
+      a *= 1 - g / 0.16;
+      if (a <= 0.01) continue;
+      ctx.globalAlpha = a * 0.7;
+      ctx.fillText(st.ch, cx(st.c), cy(st.r));
+    }
+    ctx.globalAlpha = 1;
+
+    for (var k = 0; k < NB; k++) buckets[k].length = 0;
+    for (var r = 0; r < rows; r++) {
+      var base = r * cols;
+      for (var c = 0; c < cols; c++) {
+        var b = grid[base + c];
+        if (b < 0.06) continue;
+        var gi = 1 + Math.min(6, ((b - 0.06) / 0.94 * 7) | 0);
+        var lv = Math.min(LV - 1, (b * LV) | 0);
+        var e = edge[base + c];
+        var ei = e > 0 ? Math.min(EV - 1, Math.ceil(e * (EV - 1))) : 0;
+        buckets[lv * EV + ei].push(c, r, gi);
+      }
+    }
+    for (var k2 = 0; k2 < NB; k2++) {
+      var bk = buckets[k2];
+      if (!bk.length) continue;
+      ctx.fillStyle = lut[k2];
+      for (var i = 0; i < bk.length; i += 3) ctx.fillText(GLYPHS[bk[i + 2]], cx(bk[i]), cy(bk[i + 1]));
+    }
+  }
+
+  buildColors();
+  resize();
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) {
+    render(37, 0, true);
+    window.addEventListener('resize', function () { resize(); render(37, 0, true); });
+    return;
+  }
+
+  var simT = 0, twT = 0, last = 0, lastRender = 0, rafId = 0;
+  function frame(ts) {
+    rafId = requestAnimationFrame(frame);
+    if (!last) last = ts;
+    var dt = (ts - last) / 1000;
+    last = ts;
+    if (dt > 0.25) dt = 0.25;
+    simT += dt; twT += dt;
+    if (ts - lastRender < 33) return;
+    lastRender = ts;
+    render(simT, twT, false);
+  }
+  rafId = requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; last = 0; }
+    else if (!rafId) { rafId = requestAnimationFrame(frame); }
+  });
+  var rzT;
+  window.addEventListener('resize', function () {
+    clearTimeout(rzT);
+    rzT = setTimeout(resize, 150);
+  });
+})();
+</script>
+</body>
+</html>
