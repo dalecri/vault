@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>glimmo · pack opener</title>
+<style>
+/* ===================================================================
+   GLIMMO PACK OPENER
+   One file. No libraries. Drag across the top of the pack to tear it.
+   Main knobs live at the top of the script tag (KNOBS, FLAVOURS, CARDS).
+   =================================================================== */
+
+:root{
+  --ink:#2b2340;        /* main dark text colour */
+  --bg-center:#fffaf1;  /* background, middle */
+  --bg-mid:#fbf5ea;
+  --bg-edge:#eee2cf;    /* background, edges */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  background:radial-gradient(120% 90% at 50% 42%, var(--bg-center) 0%, var(--bg-mid) 45%, var(--bg-edge) 100%);
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Arial Rounded MT Bold",system-ui,sans-serif;
+  color:var(--ink);
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:none;               /* stops iPad from scrolling while you tear */
+}
+/* soft vignette around the edges */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:7;
+  background:radial-gradient(ellipse at center, transparent 58%, rgba(120,85,45,.15) 100%)}
+
+/* ---------- PACK ---------- */
+#stage{position:fixed;inset:0;z-index:3}
+#shadow{position:absolute;left:50%;top:50%;width:250px;height:34px;margin:-17px 0 0 -125px;border-radius:50%;
+  background:radial-gradient(closest-side, rgba(70,45,20,.34), rgba(70,45,20,0));filter:blur(5px);pointer-events:none}
+#pack{position:absolute;left:50%;top:50%;width:330px;height:475px;margin:-237.5px 0 0 -165px;
+  cursor:grab;outline:none;touch-action:none;will-change:transform}
+#pack:active{cursor:grabbing}
+#pack:focus-visible{outline:3px dashed rgba(43,35,64,.35);outline-offset:14px;border-radius:20px}
+#pack text{font-family:inherit}
+.layer{position:absolute;inset:0;pointer-events:none}
+.layer svg{display:block;width:100%;height:100%;overflow:visible}
+#flapWrap{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(40,20,10,.25))}
+
+/* mascot: breathing idle, squish while straining, blinking eyes */
+.mascot-b{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.965)}}
+#pack.strain .mascot-b{animation:strain .14s linear infinite alternate}
+@keyframes strain{from{transform:scale(1.06,.93)}to{transform:scale(.97,1.04)}}
+.face-strain{display:none}
+#pack.strain .face-strain{display:inline}
+#pack.strain .face-normal{display:none}
+#pack.strain .sweat{animation:sweat .5s ease-in-out infinite alternate}
+@keyframes sweat{from{transform:translateY(0)}to{transform:translateY(3px)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.tw{transform-box:fill-box;transform-origin:center;animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25;transform:scale(.55)}50%{opacity:1;transform:scale(1)}}
+/* shine band that sweeps across the foil every few seconds */
+.sweep{animation:sweep 5.5s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes sweep{0%{transform:translateX(0)}35%,100%{transform:translateX(620px)}}
+
+/* ---------- FX CANVAS (ribbon, confetti, flash) ---------- */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
+/* ---------- CARDS ---------- */
+#cards{position:fixed;inset:0;z-index:4;pointer-events:none}
+.card{position:absolute;left:0;top:0;pointer-events:auto;opacity:0;transition:opacity .2s;cursor:pointer;
+  perspective:900px;-webkit-perspective:900px}
+.card.in{opacity:1}
+.card.gone{opacity:0;transition:opacity .45s}
+.card.hov{z-index:20}
+.lift,.flip{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.side{position:absolute;inset:0;border-radius:.85em;overflow:hidden;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  box-shadow:0 .55em 1.1em rgba(70,40,15,.22),0 .12em .3em rgba(70,40,15,.2);transition:box-shadow .4s ease}
+.card.hov .side{box-shadow:0 1.6em 2.4em rgba(70,40,15,.26),0 .3em .6em rgba(70,40,15,.18)}
+.back{transform:rotateY(180deg)}
+
+/* card back: flavour coloured, patterned, logo in the middle */
+.back{display:grid;place-items:center;color:#fff;border:.36em solid #fff;
+  background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.1) 0 .4em,transparent .4em .8em),
+    linear-gradient(150deg,var(--fa,#ff86c9),var(--fb,#f2459e) 55%,var(--fc,#b01d70))}
+.back::before{content:"";position:absolute;inset:.45em;border:2px dashed rgba(255,255,255,.5);border-radius:.5em}
+.back b{font-weight:900;font-size:1.8em;letter-spacing:-.04em;text-shadow:0 .08em 0 rgba(0,0,0,.2)}
+
+.frame{position:absolute;inset:0;border-radius:.85em;padding:.36em;overflow:hidden;background:var(--frame)}
+.face{position:relative;height:100%;border-radius:.55em;overflow:hidden;display:flex;flex-direction:column;background:var(--panel);color:var(--txt)}
+.art{position:relative;height:65%;margin:.3em .3em 0;border-radius:.45em;overflow:hidden;background:var(--artbg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.info{flex:1;display:flex;flex-direction:column;gap:.22em;padding:.4em .55em .45em}
+.name{font-weight:900;font-size:1.02em;line-height:1.05;letter-spacing:-.01em}
+.pill{align-self:flex-start;font-size:.5em;font-weight:800;padding:.22em .8em;border-radius:99em;background:var(--pill);color:#fff;text-transform:uppercase;letter-spacing:.1em}
+.divider{height:1px;margin-top:auto;background:currentColor;opacity:.2}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:.48em;font-weight:800;letter-spacing:.02em}
+.meta span:first-child{opacity:.6}
+/* glare that follows your pointer + a sweep band, both fade in on hover */
+.sheen{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:var(--glare,0);
+  background:radial-gradient(circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.55),rgba(255,255,255,0) 45%),
+    linear-gradient(110deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.35) 48%,rgba(255,255,255,0) 60%);
+  background-size:100% 100%,260% 100%;background-position:0 0,var(--sw,130%) 0}
+.front::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 28%)}
+/* sparkle grain */
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:overlay;
+  background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 .6px,transparent 1px),radial-gradient(circle,rgba(255,255,255,.7) 0 .5px,transparent 1px);
+  background-size:7px 7px,11px 13px;background-position:0 0,3px 5px}
+
+/* rarity: Common = pastel matte */
+.r-common{--frame:linear-gradient(155deg,var(--c1),var(--c2));--panel:#fffaf3;--txt:#2b2340;--pill:var(--c3);
+  --artbg:radial-gradient(circle at 50% 38%,#fff 0%,var(--c1) 78%)}
+.r-common .grain{opacity:.1}
+/* rarity: Rare = dark prismatic */
+.r-rare{--frame:conic-gradient(from 210deg,#6ff3ff,#b591ff,#ff8fd9,#ffe58c,#82ffbd,#6ff3ff);
+  --panel:linear-gradient(170deg,#211f3d,#121126);--txt:#eef0ff;--pill:var(--c3);
+  --artbg:radial-gradient(circle at 50% 35%,#433f80,#15142c 80%)}
+.prism{position:absolute;inset:0;mix-blend-mode:screen;background-size:220% 220%;animation:shift 5s ease-in-out infinite alternate;
+  background-image:linear-gradient(115deg,transparent 18%,rgba(120,240,255,.28) 34%,rgba(255,140,220,.28) 50%,rgba(255,240,140,.22) 62%,transparent 80%)}
+.r-rare .rar{background:linear-gradient(90deg,#7ff3ff,#ff9be0,#ffe68f);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* rarity: Holo rare = rainbow starfield */
+.r-holo{--frame:linear-gradient(135deg,#fff,#d8dcf2 35%,#fff 55%,#c9cfe9 80%,#fff);--panel:#fbfbff;--txt:#2b2340;--pill:var(--c3);--artbg:#c9b8ff}
+.holo{position:absolute;inset:0;background:linear-gradient(125deg,#ff9fd6,#ffd773,#98ffa8,#80dcff,#c8a0ff,#ff9fd6);background-size:300% 300%;animation:shift 6s linear infinite alternate}
+.stars{position:absolute;inset:0;opacity:.85;animation:twinkle 2.6s ease-in-out infinite alternate;
+  background-image:radial-gradient(circle,#fff 0 1.3px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.85) 0 .8px,transparent 1.3px);
+  background-size:23px 21px,13px 15px;background-position:0 0,6px 9px}
+.r-holo .grain{opacity:.5}
+.r-holo .rar{background:linear-gradient(90deg,#ff6fbf,#ffb347,#4fd18b,#4fb3ff,#a06bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* rarity: Ultra rare = gold sunburst */
+.r-ultra{--frame:linear-gradient(140deg,#fff3c4,#f3c443 28%,#b7850f 50%,#ffe28a 70%,#c99a1f);--panel:#fff8e4;--txt:#4a3207;--pill:#b7850f;--artbg:#ffe7a0}
+.burst{position:absolute;left:-50%;top:-50%;width:200%;height:200%;animation:spin 40s linear infinite;
+  background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(255,255,255,0) 32%),repeating-conic-gradient(from 0deg,#fff2c2 0 9deg,#ffd35a 9deg 18deg)}
+.r-ultra .rar{color:#a8740a}
+@keyframes shift{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes twinkle{from{opacity:.45}to{opacity:.95}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- BUTTONS ---------- */
+#again{position:fixed;left:50%;bottom:max(5vh,24px);z-index:6;border:0;border-radius:999px;cursor:pointer;
+  padding:16px 30px;white-space:nowrap;background:#fff;color:var(--ink);font-family:inherit;font-weight:800;font-size:17px;letter-spacing:.01em;
+  box-shadow:0 10px 24px rgba(80,50,20,.18),0 2px 4px rgba(80,50,20,.12);
+  opacity:0;pointer-events:none;transform:translate(-50%,30px) scale(.9);
+  transition:transform .55s cubic-bezier(.3,1.7,.5,1),opacity .3s,box-shadow .3s}
+#again.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+@media (hover:hover){#again.show:hover{transform:translate(-50%,-3px) scale(1.04);box-shadow:0 14px 30px rgba(80,50,20,.22),0 2px 4px rgba(80,50,20,.12)}}
+#again.show:active{transform:translate(-50%,2px) scale(.95);transition-duration:.1s}
+#mute{position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;z-index:6;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;
+  background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 6px 16px rgba(80,50,20,.15);
+  transition:transform .4s cubic-bezier(.3,1.8,.5,1)}
+#mute:active{transform:scale(.88);transition-duration:.1s}
+#mute svg{width:22px;height:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion: reduce){
+  .tw,.burst,.holo,.prism,.stars,.sweep,.mascot-b,.eyes,#pack.strain .mascot-b,#pack.strain .sweat{animation:none}
+  #again,#mute,.side{transition:none}
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="shadow"></div>
+  <div id="pack" role="button" tabindex="0" aria-label="Card pack. Drag across the top to tear it open, or press Enter.">
+    <div class="layer" id="bodyLayer"></div>
+    <div id="flapWrap"><div class="layer" id="flapLayer"></div></div>
+  </div>
+</div>
+<div id="cards" aria-label="Your cards"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<button id="again" type="button">Open another pack</button>
+<button id="mute" type="button" aria-label="Mute sound" aria-pressed="false"></button>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<script>
+/* ===================================================================
+   KNOBS: change these to tune the feel
+   =================================================================== */
+const KNOBS = {
+  completeAt: 0.5,      // how far you must tear (0 to 1) before letting go finishes it
+  bobAmount: 6,         // idle float height in px
+  bobSpeed: 1.6,        // idle float speed
+  peelAngle: 28,        // how far the torn flap lifts (degrees)
+  tearSmooth: 500,      // how tightly the tear chases your finger (higher = tighter)
+  ribbonWidth: 30,      // rainbow ribbon thickness
+  ribbonWave: 18,       // rainbow ribbon wiggle size
+  confettiCount: 140,   // confetti pieces in the burst
+  cardStagger: 70,      // ms between each card flying out
+  cardArc: 800,         // how high cards pop up before landing
+  cardStiffness: 170,   // card spring: higher = snappier
+  cardDamping: 13,      // card spring: lower = more wobble/overshoot
+  flipDelay: 0.42,      // seconds after a card leaves the pack before it flips face up
+  cardTilt: 2,          // alternating card tilt (degrees)
+  hoverTilt: 16,        // 3D tilt when you hover a card (degrees)
+  idleFloat: 2.5,       // gentle card float after landing (px)
+  cardRowWidth: 0.95,   // card row width as a share of the screen
+  volume: 0.55          // master volume 0 to 1
+};
+
+/* Pack colours. a = light, b = main, c = dark */
+const FLAVOURS = [
+  {name:'Cobalt',    a:'#5a86ff', b:'#2348e0', c:'#122a99'},
+  {name:'Ember',     a:'#ff8a4a', b:'#f04a1e', c:'#a8250b'},
+  {name:'Bubblegum', a:'#ff86c9', b:'#f2459e', c:'#b01d70'},
+  {name:'Grape',     a:'#ad7cff', b:'#7b3ef0', c:'#4b1ca8'}
+];
+
+/* The 5 demo cards (shuffled every pack). c1 light, c2 mid, c3 dark */
+const CARDS = [
+  {name:'Mochi Puff', type:'Cloud',  no:7,   rarity:'common', kind:'cloud', mouth:'w',    c1:'#ffe3ef', c2:'#ffb3d1', c3:'#e2709f'},
+  {name:'Sproutling', type:'Leaf',   no:23,  rarity:'common', kind:'leaf',  mouth:'open', c1:'#e2f8cd', c2:'#9fe07c', c3:'#4fa63f'},
+  {name:'Bubbloo',    type:'Water',  no:41,  rarity:'rare',   kind:'water', mouth:'o',    c1:'#d3f3ff', c2:'#6fcfff', c3:'#2c7fe0'},
+  {name:'Embercub',   type:'Fire',   no:78,  rarity:'holo',   kind:'fire',  mouth:'open', c1:'#ffe7c2', c2:'#ffa45c', c3:'#e2541f'},
+  {name:'Starbun',    type:'Cosmic', no:120, rarity:'ultra',  kind:'bunny', mouth:'w',    c1:'#f0e4ff', c2:'#b994ff', c3:'#6f43d8'}
+];
+const RARITY_LABEL = {common:'● Common', rare:'◆ Rare', holo:'✦ Holo rare', ultra:'★ Ultra rare'};
+
+/* ===================================================================
+   SETUP
+   =================================================================== */
+const PW = 330, PH = 475;   // pack size in its own units
+const TY = 50;              // where the tear line sits (px from top)
+const $ = s => document.querySelector(s);
+const packEl = $('#pack'), bodyL = $('#bodyLayer'), flapW = $('#flapWrap'), flapL = $('#flapLayer');
+const shadowEl = $('#shadow'), cardsEl = $('#cards'), againBtn = $('#again'), muteBtn = $('#mute'), live = $('#live');
+const cvs = $('#fx'), ctx = cvs.getContext('2d');
+
+let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => reduced = e.matches); } catch(e){}
+
+const rand = (a,b) => a + Math.random()*(b-a);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const spring = v => ({v, vel:0, t:v});
+/* one spring step (split into small steps so it never explodes) */
+function stepSpring(s, k, d, dt){
+  const n = Math.ceil(dt/(1/120)), h = dt/n;
+  for (let i=0;i<n;i++){ s.vel += (-k*(s.v - s.t) - d*s.vel)*h; s.v += s.vel*h; }
+}
+/* smooth wobble, used for the pack shake (less jittery than random) */
+const wobble = t => Math.sin(t*37)*.5 + Math.sin(t*61+1.3)*.3 + Math.sin(t*23+2)*.2;
+
+let W = innerWidth, H = innerHeight, S = 1;
+let state = 'idle';          // idle | tearing | settling | auto | popping | opened
+let progress = 0, pTarget = 0, pVel = 0, lastDrawnP = -1, popT = 0;
+const vis = spring(0);       // the tear you SEE, smoothly chasing "progress"
+const lean = spring(0);      // pack lean from how fast you drag
+const squash = spring(0);    // squash/stretch on pop
+let dragV = 0, lastMoveX = 0, lastMoveT = 0;
+let flavour = null, jag = [], buildCount = 0;
+let dragging = false, dragTop = false, moved = false, downX = 0, downY = 0, lastTearSound = 0;
+let time = 0, last = performance.now();
+const pack = {dx:0, dy:0, rot:0, sx:1, sy:1};
+const entry = spring(0); let landed = true;
+let exitT = 0, exitStart = -1, exitS = 1, exitY = 0;
+const flap = {active:false, x:0, y:0, vx:0, vy:0, r:0, vr:0, a:1};
+const ribbon = {on:false, len:spring(0), alpha:0, sx:0, sy:0};
+let particles = [], rings = [], cards = [], uid = 0;
+let edgeEls = [];
+
+function resize(){
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cvs.width = W*dpr; cvs.height = H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  S = Math.min(1, (W*0.74)/PW, (H*0.7)/PH);   // pack scale so it fits small screens
+  if (cards.length) applyLayout();
+}
+addEventListener('resize', resize);
+
+/* ===================================================================
+   SOUND (all synthesized, no files)
+   =================================================================== */
+let actx = null, master = null, noiseBuf = null, muted = false;
+try { muted = localStorage.getItem('glimmo-muted') === '1'; } catch(e){}
+
+function ensureAudio(){
+  try{
+    if (!actx){
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      actx = new AC();
+      master = actx.createGain(); master.gain.value = muted ? 0 : KNOBS.volume; master.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+  }catch(e){}
+}
+function noiseBurst(dur, freq, q, vol, when=0){
+  if (!actx || muted) return;
+  const t = actx.currentTime + when;
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+0.005); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  s.connect(f); f.connect(g); g.connect(master);
+  s.start(t, Math.random()*0.5); s.stop(t+dur+0.03);
+}
+function tone(type, f0, f1, dur, vol, when=0){
+  if (!actx || muted) return;
+  const t = actx.currentTime + when;
+  const o = actx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t+dur);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.03);
+}
+const sfx = {
+  tear(i){ noiseBurst(rand(.04,.08), rand(1800,5200), .7, .06 + .3*i); if (Math.random()<.35) noiseBurst(.02, 7000, 1.5, .05); },
+  creak(){ tone('triangle',220,140,.12,.12); noiseBurst(.1,900,1.2,.12); },
+  pop(){ tone('sine',640,110,.28,.55); noiseBurst(.12,1400,.6,.35); tone('triangle',1200,2400,.12,.12,.04); },
+  confetti(){ for (let i=0;i<14;i++){ const f=rand(1500,3600); tone('triangle',f,f*1.03,.09,.06,i*.045+Math.random()*.03); } tone('sine',880,1760,.4,.08,.05); },
+  card(i){ noiseBurst(.09,2200+i*300,.9,.09); tone('sine',300+i*40,520+i*60,.1,.07); },
+  flip(i){ tone('sine',520+i*90,880+i*110,.12,.14); noiseBurst(.05,3500,1,.05); },
+  shine(r){
+    const notes = r==='ultra' ? [1047,1319,1568,2093] : r==='holo' ? [988,1245,1480] : [880,1175];
+    notes.forEach((f,j) => tone('triangle', f, f*1.01, .35, .09, j*.07));
+  },
+  thump(){ tone('sine',170,70,.16,.22); noiseBurst(.06,400,.8,.1); },
+  click(){ tone('sine',900,500,.08,.14); }
+};
+
+const ICON_ON  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function paintMute(){
+  muteBtn.innerHTML = muted ? ICON_OFF : ICON_ON;
+  muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+}
+muteBtn.addEventListener('click', () => {
+  muted = !muted; ensureAudio();
+  if (master) master.gain.value = muted ? 0 : KNOBS.volume;
+  try { localStorage.setItem('glimmo-muted', muted ? '1' : '0'); } catch(e){}
+  paintMute(); if (!muted) sfx.click();
+});
+paintMute();
+
+/* ===================================================================
+   PACK ART (SVG, drawn twice: once for the body, once for the flap)
+   =================================================================== */
+function makeJag(){
+  const pts = [], n = 40;
+  for (let i=0;i<=n;i++){
+    const x = i/n*PW;
+    const y = TY + (i%2 ? 1 : -1)*rand(1.5,5) + rand(-1,1);
+    pts.push({x:+x.toFixed(1), y:+y.toFixed(1)});
+  }
+  return pts;
+}
+function jy(x){
+  const i = Math.min(jag.length-2, Math.floor(x/PW*(jag.length-1)));
+  const a = jag[i], b = jag[i+1];
+  return a.y + (b.y-a.y)*((x-a.x)/((b.x-a.x)||1));
+}
+function outlineD(){
+  const t = 8, st = 6;
+  let d = `M0 ${t}`;
+  for (let x=0,i=0; x<=PW; x+=st, i++) d += ` L${x} ${i%2 ? 0 : t}`;
+  d += ` L${PW} ${PH-t}`;
+  for (let x=PW,i=0; x>=0; x-=st, i++) d += ` L${x} ${i%2 ? PH : PH-t}`;
+  return d + ' Z';
+}
+function miniStar(x, y, s, delay){
+  const c = s*.2;
+  return `<path class="tw" style="animation-delay:${delay}s" fill="#fff" d="M${x} ${y-s} Q${x+c} ${y-c} ${x+s} ${y} Q${x+c} ${y+c} ${x} ${y+s} Q${x-c} ${y+c} ${x-s} ${y} Q${x-c} ${y-c} ${x} ${y-s}Z"/>`;
+}
+function packSVG(f, k){
+  const id = s => `${s}-${k}${buildCount}`;
+  const ol = outlineD();
+  const star = 'M0 -80 Q22 -22 80 0 Q22 22 0 80 Q-22 22 -80 0 Q-22 -22 0 -80Z';
+  const ink = '#2b2340';
+  return `<svg viewBox="0 0 ${PW} ${PH}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <linearGradient id="${id('foil')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f.a}"/><stop offset=".55" stop-color="${f.b}"/><stop offset="1" stop-color="${f.c}"/></linearGradient>
+  <linearGradient id="${id('pillow')}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".1" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
+  <linearGradient id="${id('gloss')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="${id('shine')}" cx=".22" cy=".12" r=".65"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${id('irid')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6f3"/><stop offset=".35" stop-color="#cbb9ff"/><stop offset=".65" stop-color="#9ef3ff"/><stop offset="1" stop-color="#fff1a8"/></linearGradient>
+  <radialGradient id="${id('puff')}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#6a4cff" stop-opacity=".3"/></radialGradient>
+  <pattern id="${id('ridge')}" width="5" height="10" patternUnits="userSpaceOnUse"><rect width="2" height="10" fill="#000" opacity=".17"/><rect x="2" width="1" height="10" fill="#fff" opacity=".2"/></pattern>
+  <clipPath id="${id('clip')}"><path d="${ol}"/></clipPath>
+</defs>
+<g clip-path="url(#${id('clip')})">
+  <rect width="${PW}" height="${PH}" fill="url(#${id('foil')})"/>
+  <rect width="${PW}" height="${PH}" fill="url(#${id('shine')})"/>
+  <path d="M-40 270 L150 -20 L215 -20 L25 270Z" fill="url(#${id('gloss')})" opacity=".5"/>
+  <path d="M195 475 L360 225 L360 285 L232 475Z" fill="url(#${id('gloss')})" opacity=".35"/>
+  <path class="sweep" d="M-140 -20 L-80 -20 L-200 500 L-260 500Z" fill="url(#${id('gloss')})" opacity=".6"/>
+  <rect width="${PW}" height="${PH}" fill="url(#${id('pillow')})"/>
+  <rect width="${PW}" height="32" fill="url(#${id('ridge')})"/>
+  <rect y="32" width="${PW}" height="2" fill="#000" opacity=".18"/><rect y="34" width="${PW}" height="1.5" fill="#fff" opacity=".28"/>
+  <rect y="${PH-32}" width="${PW}" height="32" fill="url(#${id('ridge')})"/>
+  <rect y="${PH-34}" width="${PW}" height="2" fill="#000" opacity=".18"/><rect y="${PH-35.5}" width="${PW}" height="1.5" fill="#fff" opacity=".28"/>
+  <line x1="10" y1="${TY}" x2="${PW-10}" y2="${TY}" stroke="#fff" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round" opacity=".75"/>
+
+  <text x="18" y="74" font-size="11" font-weight="800" letter-spacing="2" fill="#fff">TEAR HERE →</text>
+  <text x="${PW-18}" y="74" text-anchor="end" font-size="11" font-weight="800" letter-spacing="2" fill="#fff" opacity=".9">${f.name.toUpperCase()}</text>
+
+  <text x="${PW/2}" y="166" text-anchor="middle" font-size="70" font-weight="900" letter-spacing="-2" fill="${f.c}" opacity=".45">glimmo</text>
+  <text x="${PW/2}" y="160" text-anchor="middle" font-size="70" font-weight="900" letter-spacing="-2" fill="#fff">glimmo</text>
+
+  <g transform="translate(${PW/2} 290)"><g class="mascot-b">
+    <ellipse cx="0" cy="100" rx="58" ry="9" fill="#000" opacity=".2"/>
+    <path d="${star}" fill="url(#${id('irid')})" stroke="url(#${id('irid')})" stroke-width="22" stroke-linejoin="round"/>
+    <path d="${star}" fill="url(#${id('puff')})" stroke="url(#${id('puff')})" stroke-width="22" stroke-linejoin="round"/>
+    <ellipse cx="-12" cy="-58" rx="5" ry="14" transform="rotate(20 -12 -58)" fill="#fff" opacity=".8"/>
+    <circle cx="-4" cy="-76" r="3" fill="#fff"/>
+    <ellipse cx="-56" cy="-10" rx="10" ry="4" fill="#fff" opacity=".6"/>
+    <g class="face-normal">
+      <g class="eyes">
+        <ellipse cx="-17" cy="-4" rx="6" ry="8" fill="${ink}"/><ellipse cx="17" cy="-4" rx="6" ry="8" fill="${ink}"/>
+        <circle cx="-15" cy="-7.5" r="2.4" fill="#fff"/><circle cx="19" cy="-7.5" r="2.4" fill="#fff"/>
+      </g>
+      <path d="M-7 8 Q-3.5 13 0 9 Q3.5 13 7 8" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g class="face-strain">
+      <polyline points="-25,-11 -13,-4 -25,3" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="25,-11 13,-4 25,3" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-10 12 q2.5 -4 5 0 t5 0 t5 0 t5 0" stroke="${ink}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <path class="sweat" d="M40 -50 Q48 -38 40 -32 Q32 -38 40 -50Z" fill="#9fe2ff" stroke="#fff" stroke-width="2"/>
+    </g>
+    <ellipse cx="-30" cy="10" rx="8" ry="4.5" fill="#ff7fae" opacity=".6"/><ellipse cx="30" cy="10" rx="8" ry="4.5" fill="#ff7fae" opacity=".6"/>
+  </g>
+    ${miniStar(-112,-62,9,0)}${miniStar(108,-78,7,.6)}${miniStar(118,40,10,1.1)}${miniStar(-104,58,6,.3)}${miniStar(-70,-108,5,.9)}
+  </g>
+
+  <text x="20" y="${PH-48}" font-size="15" font-weight="800" fill="#fff">Card pack</text>
+  <text x="${PW-20}" y="${PH-48}" text-anchor="end" font-size="15" font-weight="800" fill="#fff" opacity=".9">5 cards</text>
+
+  <polyline class="torn-shade" points="" transform="translate(0 3)" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="3" stroke-linejoin="round"/>
+  <polyline class="torn" points="" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="${ol}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/>
+</svg>`;
+}
+
+/* Builds a fresh pack with a random flavour (never the same twice in a row) */
+function buildPack(){
+  let f; do { f = FLAVOURS[Math.floor(Math.random()*FLAVOURS.length)]; } while (FLAVOURS.length>1 && f === flavour);
+  flavour = f; buildCount++;
+  jag = makeJag();
+  bodyL.innerHTML = packSVG(f, 'b');
+  flapL.innerHTML = packSVG(f, 'f');
+  edgeEls = [...packEl.querySelectorAll('.torn, .torn-shade')];
+  progress = 0; pVel = 0; lastDrawnP = -1;
+  vis.v = vis.t = vis.vel = 0; lean.v = lean.t = lean.vel = 0; squash.v = squash.t = squash.vel = 0;
+  flap.active = false; flapW.style.opacity = 1;
+  exitT = 0; exitStart = -1;
+  ribbon.on = false;
+  packEl.style.visibility = 'visible'; shadowEl.style.visibility = 'visible';
+  packEl.style.pointerEvents = 'auto';
+  packEl.classList.remove('strain');
+  entry.v = reduced ? 0 : -(H*0.6 + 300); entry.vel = 0; entry.t = 0; landed = reduced;
+  state = 'idle';
+  setTear(0);
+}
+
+/* Cuts the pack into "body" and "flap" along the jagged tear line */
+function setTear(p){
+  const tx = p*PW, ty = jy(tx);
+  const pts = jag.filter(q => q.x < tx);
+  let b = `${tx}px 0px, ${PW}px 0px, ${PW}px ${PH}px, 0px ${PH}px`;
+  for (const q of pts) b += `, ${q.x}px ${q.y}px`;
+  b += `, ${tx}px ${ty}px`;
+  bodyL.style.webkitClipPath = bodyL.style.clipPath = `polygon(${b})`;
+
+  let fl = `0px 0px, ${tx}px 0px, ${tx}px ${ty}px`;
+  for (let i=pts.length-1;i>=0;i--) fl += `, ${pts[i].x}px ${pts[i].y}px`;
+  flapL.style.webkitClipPath = flapL.style.clipPath = `polygon(${fl})`;
+
+  const line = pts.map(q => q.x+','+q.y).join(' ') + ` ${tx},${ty}`;
+  edgeEls.forEach(el => el.setAttribute('points', p > 0.001 ? line : ''));
+
+  if (!flap.active){
+    flapW.style.display = p > 0.001 ? '' : 'none';
+    // peel eases in: curls up faster at the start, then flattens out
+    const peel = Math.sin(Math.min(1, p*1.6)*Math.PI/2);
+    flapW.style.transformOrigin = `${tx}px ${TY}px`;
+    flapW.style.transform = `translateY(${-p*8}px) rotate(${peel*KNOBS.peelAngle}deg)`;
+  }
+}
+
+/* pack-space <-> screen-space helpers */
+function toScreen(lx, ly){
+  const cx = W/2 + pack.dx, cy = H/2 + pack.dy;
+  const ax = (lx-PW/2)*S*pack.sx*exitS, ay = (ly-PH/2)*S*pack.sy*exitS;
+  const a = pack.rot*Math.PI/180;
+  return {x: cx + ax*Math.cos(a) - ay*Math.sin(a), y: cy + ax*Math.sin(a) + ay*Math.cos(a)};
+}
+function toLocal(x, y){
+  const vx = x - (W/2 + pack.dx), vy = y - (H/2 + pack.dy);
+  const a = -pack.rot*Math.PI/180;
+  const rx = vx*Math.cos(a) - vy*Math.sin(a), ry = vx*Math.sin(a) + vy*Math.cos(a);
+  return {x: rx/(S*pack.sx*exitS) + PW/2, y: ry/(S*pack.sy*exitS) + PH/2};
+}
+
+/* ===================================================================
+   INPUT: drag to tear, tap or Enter to auto-tear
+   =================================================================== */
+packEl.addEventListener('pointerdown', e => {
+  if (state !== 'idle') return;
+  ensureAudio();
+  const l = toLocal(e.clientX, e.clientY);
+  dragging = true; moved = false; downX = e.clientX; downY = e.clientY;
+  lastMoveX = e.clientX; lastMoveT = performance.now(); dragV = 0;
+  dragTop = l.y < PH*0.42;     // only the top part of the pack starts a tear
+  try { packEl.setPointerCapture(e.pointerId); } catch(_){}
+});
+addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const now = performance.now();
+  const v = (e.clientX - lastMoveX)/Math.max(8, now - lastMoveT)*1000;
+  dragV = dragV*0.6 + v*0.4; lastMoveX = e.clientX; lastMoveT = now;
+  if (Math.hypot(e.clientX-downX, e.clientY-downY) > 6) moved = true;
+  if (!dragTop || !moved) return;
+  const l = toLocal(e.clientX, e.clientY);
+  const np = clamp(l.x/PW, 0, 1);
+  if (np > progress){
+    const dp = np - progress; progress = np;
+    if (state !== 'tearing'){ state = 'tearing'; packEl.classList.add('strain'); ribbon.on = true; }
+    tearSound(dp);
+  }
+});
+function endDrag(cancelled){
+  if (!dragging) return;
+  dragging = false;
+  if (!moved && !cancelled && state === 'idle'){ autoTear(); return; }
+  if (state === 'tearing'){ state = 'settling'; pTarget = progress >= KNOBS.completeAt ? 1 : 0; pVel = 0; }
+}
+addEventListener('pointerup', () => endDrag(false));
+addEventListener('pointercancel', () => endDrag(true));
+packEl.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && state === 'idle'){ e.preventDefault(); ensureAudio(); autoTear(); }
+});
+function autoTear(){ state = 'auto'; packEl.classList.add('strain'); ribbon.on = true; }
+function tearSound(dp){
+  const now = performance.now();
+  if (now - lastTearSound > 28){ lastTearSound = now; sfx.tear(clamp(dp*40, 0, 1)); }
+}
+
+/* ===================================================================
+   OPENING SEQUENCE
+   =================================================================== */
+/* tiny squeeze before the pop, so the pop has something to release */
+function startPop(){
+  state = 'popping'; popT = 0;
+  squash.t = 0.06;
+  sfx.creak();
+}
+function complete(){
+  state = 'opened'; progress = 1; vis.v = 1; setTear(1);
+  packEl.classList.remove('strain');
+  packEl.style.pointerEvents = 'none';
+  squash.t = 0; squash.vel = -3.4;            // snap back with a stretch
+  sfx.pop(); setTimeout(sfx.confetti, 60);
+  try { navigator.vibrate && navigator.vibrate(14); } catch(e){}
+
+  const tp = toScreen(PW/2, TY + 30);
+  if (!reduced){
+    rings.push({x:tp.x, y:tp.y, t:0, max:Math.max(W,H)*0.55, col:'255,255,255', delay:0});
+    rings.push({x:tp.x, y:tp.y, t:0, max:Math.max(W,H)*0.4, col:hexRGB(flavour.a), delay:.06});
+  }
+  burst(tp.x, tp.y);
+  rainFromTop();
+
+  // flap flings off up-left with a spin
+  flap.active = true;
+  flapW.style.transformOrigin = `${PW}px ${TY}px`;
+  flap.x = 0; flap.y = -8; flap.r = KNOBS.peelAngle; flap.a = 1;
+  flap.vx = reduced ? 0 : -380; flap.vy = reduced ? 0 : -680; flap.vr = reduced ? 0 : 340;
+
+  ribbon.len.t = Math.hypot(W,H)*2.2;
+  exitStart = time + (reduced ? 0 : 0.28);
+  setTimeout(dealCards, reduced ? 0 : 170);
+}
+function hexRGB(h){ const n = parseInt(h.slice(1),16); return `${n>>16&255},${n>>8&255},${n&255}`; }
+
+/* ---- confetti, scraps, sparks ---- */
+function confettiColours(){ return [flavour.a, flavour.b, '#ffd84d', '#7fe3ff', '#ff8fcf', '#a9ff8f', '#ffffff', '#c9a6ff']; }
+function addP(o){ particles.push(Object.assign({life:0, seed:rand(0,9), z:1, drag:1.6, air:2.2}, o)); }
+function burst(x, y){
+  const cols = confettiColours(), shapes = ['dot','rect','spark'];
+  const n = reduced ? 30 : KNOBS.confettiCount;
+  for (let i=0;i<n;i++){
+    const a = -Math.PI/2 + rand(-.65,.65)*Math.PI, sp = rand(300, 1050), z = rand(.6,1.3);
+    addP({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, g:rand(700,1000)*z, r:rand(0,6.28), vr:rand(-10,10),
+      size:rand(4,9)*z, z, shape:shapes[i%3], col:cols[i%cols.length], max:rand(2,3)});
+  }
+  if (!reduced){
+    for (let i=0;i<10;i++){
+      const poly = []; const m = 4+Math.floor(rand(0,3));
+      for (let j=0;j<m;j++){ const aa=j/m*6.28, rr=rand(5,12); poly.push([Math.cos(aa)*rr, Math.sin(aa)*rr]); }
+      addP({x:x+rand(-60,60), y, vx:rand(-520,520), vy:rand(-850,-300), g:950, r:rand(0,6.28), vr:rand(-14,14),
+        size:1, shape:'scrap', poly, col:i%2 ? flavour.b : '#ffffff', max:rand(1.4,2.2)});
+    }
+  }
+}
+function rainFromTop(){
+  if (reduced) return;
+  const cols = confettiColours(), shapes = ['dot','rect','spark'];
+  for (let i=0;i<60;i++){
+    const z = rand(.6,1.3);
+    addP({x:rand(0,W), y:rand(-160,-10), vx:rand(-40,40), vy:rand(40,160), g:rand(500,800)*z, r:rand(0,6.28), vr:rand(-8,8),
+      size:rand(4,9)*z, z, shape:shapes[i%3], col:cols[i%cols.length], max:rand(2.4,3)});
+  }
+}
+/* little sparks flying off the tear point while you rip */
+function tearSparks(amount){
+  if (reduced || amount <= 0) return;
+  const p = toScreen(vis.v*PW, TY);
+  const n = Math.min(4, Math.ceil(amount*260));
+  for (let i=0;i<n;i++){
+    addP({x:p.x, y:p.y, vx:rand(-60,260), vy:rand(-380,-120), g:500, r:0, vr:rand(-6,6),
+      size:rand(3,6), shape:'spark', col:['#fff','#ffe98a',flavour.a][i%3], max:rand(.45,.8), air:1.5});
+  }
+}
+/* sparkle pop when a shiny card flips face up */
+function rarityBurst(x, y, r){
+  if (r === 'common') return;
+  const cols = r==='ultra' ? ['#ffe27a','#fff6c8','#f3b72a','#fff']
+             : r==='holo'  ? ['#ff9fd6','#ffd773','#98ffa8','#80dcff','#c8a0ff']
+             : ['#7ff3ff','#ff9be0','#ffe68f','#fff'];
+  const n = reduced ? 6 : (r==='ultra' ? 28 : r==='holo' ? 22 : 14);
+  for (let i=0;i<n;i++){
+    const a = i/n*6.283 + rand(-.2,.2), sp = rand(180,420);
+    addP({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, g:180, r:rand(0,6), vr:rand(-6,6),
+      size:rand(4,8), shape:'spark', col:cols[i%cols.length], max:rand(.7,1.1), drag:2.6, air:2.6});
+  }
+  if (!reduced) rings.push({x, y, t:0, max:110, col:r==='ultra' ? '255,220,120' : '255,255,255', delay:0, small:true});
+}
+
+/* ===================================================================
+   CARDS
+   =================================================================== */
+function faceSVG(cx, cy, mouth){
+  const ink = '#2b2340';
+  const m = mouth === 'open' ? `<path d="M-6.5 5 Q0 16 6.5 5Z" fill="#7a2a45"/>`
+          : mouth === 'o'    ? `<ellipse cx="0" cy="8" rx="3.5" ry="4.2" fill="#7a2a45"/>`
+          : `<path d="M-7 6 Q-3.5 11 0 7 Q3.5 11 7 6" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<g transform="translate(${cx} ${cy})">
+    <g class="eyes" style="animation-delay:${rand(0,4).toFixed(2)}s">
+      <ellipse cx="-17" cy="-4" rx="5.5" ry="7.5" fill="${ink}"/><ellipse cx="17" cy="-4" rx="5.5" ry="7.5" fill="${ink}"/>
+      <circle cx="-15.5" cy="-7" r="2.2" fill="#fff"/><circle cx="18.5" cy="-7" r="2.2" fill="#fff"/>
+    </g>
+    <ellipse cx="-29" cy="8" rx="7" ry="4" fill="#ff7fae" opacity=".6"/><ellipse cx="29" cy="8" rx="7" ry="4" fill="#ff7fae" opacity=".6"/>
+    ${m}</g>`;
+}
+function mascotSVG(d){
+  const u = 'm' + (uid++), F = `fill="url(#${u})"`;
+  let defs = `<radialGradient id="${u}" cx="78" cy="72" r="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${d.c1}"/><stop offset=".7" stop-color="${d.c2}"/><stop offset="1" stop-color="${d.c3}"/></radialGradient>`;
+  let shapes = '', extra = '', fy = 116, gx = 72, gy = 92;
+  switch (d.kind){
+    case 'cloud':
+      shapes = `<circle cx="60" cy="124" r="30" ${F}/><circle cx="140" cy="124" r="30" ${F}/><circle cx="78" cy="92" r="30" ${F}/><circle cx="122" cy="90" r="34" ${F}/><circle cx="100" cy="118" r="46" ${F}/>`;
+      fy = 120; gy = 84; break;
+    case 'leaf':
+      shapes = `<path d="M100 66 Q98 50 104 40" stroke="#3f8a3a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M104 42 Q124 20 144 33 Q128 53 104 42Z" fill="#6fd36a"/><path d="M102 44 Q84 24 64 35 Q80 53 102 44Z" fill="#8ee37f"/>
+        <circle cx="100" cy="114" r="52" ${F}/>`;
+      break;
+    case 'water':
+      shapes = `<path d="M100 44 C122 76 152 96 152 124 A52 46 0 0 1 48 124 C48 96 78 76 100 44Z" ${F}/>`;
+      extra = `<circle cx="158" cy="68" r="9" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="2"/><circle cx="170" cy="94" r="5" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="1.5"/><circle cx="38" cy="82" r="6" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="1.5"/>`;
+      fy = 124; gx = 76; gy = 100; break;
+    case 'fire':
+      defs += `<linearGradient id="${u}f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff6a2a"/><stop offset="1" stop-color="#ffe15c"/></linearGradient>`;
+      shapes = `<path d="M100 28 C112 48 128 52 122 72 C132 66 134 58 132 52 C146 70 140 88 128 94 L72 94 C60 88 56 70 70 56 C70 64 74 70 80 72 C76 54 92 46 100 28Z" fill="url(#${u}f)"/>
+        <path d="M58 92 L66 66 L84 82Z" ${F} stroke-linejoin="round"/><path d="M142 92 L134 66 L116 82Z" ${F} stroke-linejoin="round"/>
+        <ellipse cx="100" cy="118" rx="56" ry="48" ${F}/>`;
+      fy = 120; gy = 96; break;
+    case 'bunny':
+      shapes = `<ellipse cx="76" cy="54" rx="14" ry="38" transform="rotate(-14 76 54)" ${F}/><ellipse cx="124" cy="54" rx="14" ry="38" transform="rotate(14 124 54)" ${F}/>
+        <ellipse cx="76" cy="58" rx="6" ry="24" transform="rotate(-14 76 58)" fill="#ffb3dc" opacity=".8"/><ellipse cx="124" cy="58" rx="6" ry="24" transform="rotate(14 124 58)" fill="#ffb3dc" opacity=".8"/>
+        <circle cx="100" cy="118" r="50" ${F}/>`;
+      extra = `<path d="M100 78 L103 86 L111 86 L105 91 L107 99 L100 94 L93 99 L95 91 L89 86 L97 86Z" fill="#ffe066" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M30 40 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z" fill="#fff"/><path d="M168 130 l1.5 4.5 4.5 1.5 -4.5 1.5 -1.5 4.5 -1.5 -4.5 -4.5 -1.5 4.5 -1.5Z" fill="#fff"/>`;
+      fy = 122; gy = 100; break;
+  }
+  const gloss = `<ellipse cx="${gx}" cy="${gy}" rx="9" ry="17" transform="rotate(35 ${gx} ${gy})" fill="#fff" opacity=".7"/><circle cx="${gx+13}" cy="${gy-12}" r="3.6" fill="#fff" opacity=".9"/>`;
+  return `<svg viewBox="0 0 200 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>${defs}</defs>
+    <ellipse cx="100" cy="168" rx="50" ry="7" fill="#000" opacity=".18"/>${shapes}${extra}${gloss}${faceSVG(100, fy, d.mouth)}</svg>`;
+}
+function makeCard(d){
+  const el = document.createElement('div');
+  el.className = `card r-${d.rarity}`;
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', `${d.name}, ${d.type} type, number ${d.no} of 120, ${RARITY_LABEL[d.rarity].slice(2)}`);
+  el.style.setProperty('--c1', d.c1); el.style.setProperty('--c2', d.c2); el.style.setProperty('--c3', d.c3);
+  const layers = d.rarity === 'ultra' ? '<div class="burst"></div>'
+               : d.rarity === 'holo'  ? '<div class="holo"></div><div class="stars"></div>'
+               : d.rarity === 'rare'  ? '<div class="prism"></div>' : '';
+  el.innerHTML = `<div class="lift"><div class="flip">
+    <div class="side front"><div class="frame"><div class="face">
+      <div class="art">${layers}${mascotSVG(d)}</div>
+      <div class="info">
+        <div class="name">${d.name}</div>
+        <span class="pill">${d.type}</span>
+        <div class="divider"></div>
+        <div class="meta"><span>No. ${String(d.no).padStart(3,'0')}/120</span><span class="rar">${RARITY_LABEL[d.rarity]}</span></div>
+      </div></div></div>
+      <div class="sheen"></div><div class="grain"></div>
+    </div>
+    <div class="side back"><b>glimmo</b></div>
+  </div></div>`;
+  return el;
+}
+/* hover / tap: 3D tilt toward the pointer + glare follows it */
+function wireHover(c){
+  const el = c.el;
+  c.lift = el.querySelector('.lift'); c.flipEl = el.querySelector('.flip');
+  el.addEventListener('pointermove', e => {
+    if (!c.revealed || reduced) return;
+    const b = el.getBoundingClientRect();
+    const rx = clamp((e.clientX-b.left)/b.width, 0, 1), ry = clamp((e.clientY-b.top)/b.height, 0, 1);
+    c.tiltX.t = (0.5-ry)*KNOBS.hoverTilt; c.tiltY.t = (rx-0.5)*KNOBS.hoverTilt*1.1;
+    el.style.setProperty('--mx', (rx*100).toFixed(1)+'%'); el.style.setProperty('--my', (ry*100).toFixed(1)+'%');
+    el.style.setProperty('--sw', (130 - rx*160).toFixed(1)+'%');
+    if (e.pointerType === 'mouse'){ c.hov.t = 1; el.classList.add('hov'); }
+  });
+  el.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse') return;
+    c.hov.t = 0; c.tiltX.t = 0; c.tiltY.t = 0; el.classList.remove('hov');
+  });
+  el.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || !c.revealed) return;
+    c.locked = !c.locked;
+    c.hov.t = c.locked ? 1 : 0; el.classList.toggle('hov', c.locked);
+    if (!c.locked){ c.tiltX.t = 0; c.tiltY.t = 0; }
+  });
+}
+/* Works out where each card sits: one row on wide screens, 3 + 2 on narrow */
+function computeLayout(){
+  const gap = Math.max(10, W*0.014);
+  let w = Math.min((W*KNOBS.cardRowWidth - gap*4)/5, 230, (H*0.6)*63/88);
+  const slots = [];
+  if (w >= 118){
+    const total = 5*w + 4*gap, x0 = (W-total)/2 + w/2;
+    for (let i=0;i<5;i++) slots.push({x:x0 + i*(w+gap), y:H*0.46});
+  } else {
+    w = Math.min((W*0.95 - gap*2)/3, ((H*0.7 - gap)/2)*63/88, 200);
+    const h = w*88/63, cy = H*0.45;
+    [[0,3],[1,2]].forEach(([r,n]) => {
+      const total = n*w + (n-1)*gap, x0 = (W-total)/2 + w/2;
+      for (let i=0;i<n;i++) slots.push({x:x0 + i*(w+gap), y:cy + (r ? 1 : -1)*(h+gap)/2});
+    });
+  }
+  return {w, slots};
+}
+function applyLayout(){
+  const {w, slots} = computeLayout();
+  cards.forEach((c, i) => {
+    if (c.leaving) return;
+    c.w = w;
+    c.el.style.width = w+'px'; c.el.style.height = (w*88/63)+'px'; c.el.style.fontSize = (w/10)+'px';
+    c.tx = slots[i].x; c.ty = slots[i].y;
+    if (c.released){ c.x.t = c.tx; c.y.t = c.ty; }
+  });
+}
+function dealCards(){
+  cardsEl.style.setProperty('--fa', flavour.a); cardsEl.style.setProperty('--fb', flavour.b); cardsEl.style.setProperty('--fc', flavour.c);
+  const deck = [...CARDS].sort(() => Math.random() - .5);
+  const c = toScreen(PW/2, TY + 60);   // cards come out of the torn opening
+  const fresh = deck.map((d, i) => {
+    const el = makeCard(d); cardsEl.appendChild(el);
+    const delay = (reduced ? 0 : 0.06) + i*KNOBS.cardStagger/1000;
+    const card = {el, d, i, x:spring(c.x), y:spring(c.y), s:spring(.3), r:spring(rand(-30,30)),
+      flip:spring(reduced ? 0 : 180), hov:spring(0), tiltX:spring(0), tiltY:spring(0),
+      delay, flipAt: delay + KNOBS.flipDelay + i*0.05, t:0, released:false, flipped:false, revealed:reduced,
+      locked:false, leaving:false, w:100, tx:0, ty:0};
+    wireHover(card);
+    return card;
+  });
+  cards = cards.concat(fresh);
+  applyLayout();
+  const lastFlip = reduced ? 0.1 : fresh[4].flipAt + 0.5;
+  setTimeout(() => againBtn.classList.add('show'), lastFlip*1000);
+  live.textContent = 'Pack opened. You got: ' + deck.map(d => `${d.name}, ${RARITY_LABEL[d.rarity].slice(2)}`).join('; ') + '.';
+}
+function updateCards(dt){
+  const k = reduced ? 400 : KNOBS.cardStiffness, d = reduced ? 40 : KNOBS.cardDamping;
+  for (const c of cards){
+    c.t += dt;
+    if (!c.released && c.t >= c.delay){
+      c.released = true; c.el.classList.add('in');
+      c.x.t = c.tx; c.y.t = c.ty; c.s.t = 1; c.r.t = (c.i%2 ? 1 : -1)*KNOBS.cardTilt;
+      if (reduced){ c.x.v = c.tx; c.y.v = c.ty; c.s.v = 1; c.r.v = c.r.t; }
+      else { c.y.vel = -KNOBS.cardArc*rand(.85,1.15)*Math.min(1.2, H/800); c.r.vel = rand(-200,200); }
+      sfx.card(c.i);
+    }
+    if (!c.released) continue;
+    if (!c.flipped && !reduced && c.t >= c.flipAt){ c.flipped = true; c.flip.t = 0; sfx.flip(c.i); }
+
+    stepSpring(c.x, k, d, dt); stepSpring(c.y, k, d, dt); stepSpring(c.s, k, d, dt); stepSpring(c.r, k, d, dt);
+    stepSpring(c.flip, 150, 15, dt);
+    stepSpring(c.hov, 260, 20, dt); stepSpring(c.tiltX, 220, 18, dt); stepSpring(c.tiltY, 220, 18, dt);
+
+    if (!c.revealed && c.flip.v < 90){
+      c.revealed = true;
+      rarityBurst(c.x.v, c.y.v, c.d.rarity);
+      if (c.d.rarity !== 'common') sfx.shine(c.d.rarity);
+    }
+
+    // after landing, each card floats gently, out of sync with its neighbours
+    const settle = clamp((c.t - c.flipAt - 0.4)/0.6, 0, 1);
+    const fl = reduced || c.leaving ? 0 : Math.sin(time*1.3 + c.i*1.1)*KNOBS.idleFloat*settle*(1-c.hov.v);
+    const flipPop = 1 + Math.sin(clamp(c.flip.v,0,180)/180*Math.PI)*0.08;   // tiny swell mid-flip
+    c.el.style.transform = `translate(${c.x.v}px,${c.y.v + fl}px) translate(-50%,-50%) rotate(${c.r.v*(1-c.hov.v)}deg) scale(${c.s.v*flipPop})`;
+    c.lift.style.transform = `translateY(${-c.w*0.09*c.hov.v}px) scale(${1+0.07*c.hov.v}) rotateX(${c.tiltX.v}deg) rotateY(${c.tiltY.v}deg)`;
+    c.flipEl.style.transform = `rotateY(${c.flip.v}deg)`;
+    c.el.style.setProperty('--glare', clamp(c.hov.v, 0, 1).toFixed(3));
+  }
+}
+
+/* ---- reset ---- */
+againBtn.addEventListener('click', () => {
+  ensureAudio(); sfx.click();
+  againBtn.classList.remove('show');
+  const old = cards.filter(c => !c.leaving);
+  old.forEach((c, i) => {
+    setTimeout(() => {
+      c.leaving = true; c.released = true; c.hov.t = 0; c.tiltX.t = 0; c.tiltY.t = 0;
+      c.y.t = c.ty + H*0.8; c.y.vel = reduced ? 0 : -500; c.r.t = c.r.v + (i%2 ? 25 : -25);
+      c.el.classList.add('gone');
+    }, reduced ? 0 : i*45);
+  });
+  setTimeout(() => { old.forEach(c => c.el.remove()); cards = cards.filter(c => !old.includes(c)); }, 700);
+  setTimeout(() => { buildPack(); packEl.focus({preventScroll:true}); }, reduced ? 0 : 320);
+  live.textContent = '';
+});
+
+/* ===================================================================
+   FRAME LOOP
+   =================================================================== */
+function updatePack(dt){
+  const before = vis.v;
+
+  if (state === 'settling'){
+    pVel += (-260*(progress - pTarget) - 24*pVel)*dt;
+    progress = clamp(progress + pVel*dt, 0, 1);
+    if (pTarget === 0 && progress <= 0.002 && vis.v <= 0.004){ progress = 0; state = 'idle'; packEl.classList.remove('strain'); ribbon.on = false; }
+  } else if (state === 'auto'){
+    progress = Math.min(1, progress + dt*(reduced ? 8 : 1.3)*(0.5 + progress));
+  }
+
+  // the visible tear chases the real one with a soft spring
+  vis.t = progress;
+  if (reduced) vis.v = progress; else stepSpring(vis, KNOBS.tearSmooth, 2*Math.sqrt(KNOBS.tearSmooth)*0.95, dt);
+  vis.v = clamp(vis.v, 0, 1);
+  const dv = vis.v - before;
+  if (dv > 0 && (state === 'settling' || state === 'auto')) tearSound(dv);
+  if (dv > 0.0005) tearSparks(dv);
+
+  if ((state === 'settling' && pTarget === 1) || state === 'auto'){
+    if (progress >= 0.995 && vis.v >= 0.975) reduced ? complete() : startPop();
+  }
+  if (state === 'popping'){ popT += dt; if (popT >= 0.11) complete(); }
+
+  // entrance drop + landing thump
+  stepSpring(entry, 140, 15, dt);
+  if (!landed && entry.v > -3 && entry.vel > 150){ landed = true; sfx.thump(); }
+
+  // body falls away after opening
+  if (exitStart >= 0 && time >= exitStart) exitT = Math.min(1, (time - exitStart)/0.6);
+  exitS = 1 - 0.1*exitT; exitY = exitT*exitT*240;
+
+  // lean into the drag direction
+  if (!dragging) dragV *= Math.pow(0.02, dt);
+  lean.t = state === 'tearing' ? clamp(dragV*0.004, -4, 4) : 0;
+  stepSpring(lean, 120, 14, dt);
+  stepSpring(squash, 300, 13, dt);
+
+  const idle = state === 'idle';
+  const active = state === 'tearing' || state === 'settling' || state === 'auto' || state === 'popping';
+  const bob = reduced ? 0 : Math.sin(time*KNOBS.bobSpeed)*KNOBS.bobAmount*(idle ? 1 : 0.15);
+  const sway = reduced ? 0 : Math.sin(time*1.1)*1.2*(idle ? 1 : 0);
+  const shake = active && !reduced ? wobble(time)*1.5*Math.min(1, vis.v*3) * (state === 'popping' ? 2 : 1) : 0;
+  const stretch = reduced ? 0 : clamp(entry.vel*0.00022, -0.07, 0.1);   // stretch while falling, squash on bounce
+
+  pack.rot = sway - vis.v*5*(1-exitT) + lean.v + shake*0.6 + exitT*12;
+  pack.dx = shake;
+  pack.dy = bob + entry.v + exitY;
+  pack.sx = (1 + vis.v*0.025*(1-exitT)) * (1 + squash.v) * (1 - stretch*0.6);
+  pack.sy = (1 - vis.v*0.02*(1-exitT)) * (1 - squash.v*1.3) * (1 + stretch);
+
+  packEl.style.transform = `translate(${pack.dx}px,${pack.dy}px) rotate(${pack.rot}deg) scale(${S*pack.sx*exitS},${S*pack.sy*exitS})`;
+  packEl.style.opacity = 1 - Math.pow(exitT, 1.6);
+
+  const lift = Math.max(0, -entry.v)/400;
+  shadowEl.style.transform = `translateY(${PH/2*S + 16}px) scale(${S*(1 - bob*0.015)*(1+squash.v)/(1+lift)}, ${S})`;
+  shadowEl.style.opacity = (1 - exitT)/(1+lift);
+
+  if (exitT >= 1){ packEl.style.visibility = 'hidden'; shadowEl.style.visibility = 'hidden'; }
+
+  if (!flap.active && Math.abs(vis.v - lastDrawnP) > 0.0005){ setTear(vis.v); lastDrawnP = vis.v; }
+
+  // flap fling
+  if (flap.active){
+    flap.vy += 1600*dt; flap.x += flap.vx*dt; flap.y += flap.vy*dt; flap.r += flap.vr*dt; flap.vr *= Math.pow(0.4, dt);
+    flap.a = Math.max(0, flap.a - dt*1.2);
+    flapW.style.transform = `translate(${flap.x}px,${flap.y}px) rotate(${flap.r}deg)`;
+    flapW.style.opacity = flap.a;
+  }
+}
+
+function drawRibbon(dt){
+  if (!ribbon.on || reduced) return;
+  if (state === 'opened'){
+    ribbon.alpha -= dt*1.7;
+    if (ribbon.alpha <= 0){ ribbon.on = false; ribbon.len.v = ribbon.len.t = 0; return; }
+  } else {
+    const s = toScreen(vis.v*PW, TY);
+    ribbon.sx = s.x; ribbon.sy = s.y;
+    ribbon.len.t = vis.v*Math.hypot(W, H)*1.05;
+    ribbon.alpha = Math.min(1, vis.v*8);
+  }
+  stepSpring(ribbon.len, state === 'opened' ? 60 : 140, state === 'opened' ? 6 : 20, dt);
+  const len = ribbon.len.v;
+  if (len < 2) return;
+  const ang = -0.72, dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+  const whip = state === 'opened' ? 1 + (1 - ribbon.alpha)*1.6 : 1;   // ribbon flails as it leaves
+  const grow = 0.6 + 0.4*Math.min(1, vis.v*2);
+  const N = 70, pts = [];
+  for (let i=0;i<=N;i++){
+    const d = i/N*len;
+    const amp = KNOBS.ribbonWave*Math.min(1, d/160)*whip;
+    const off = Math.sin(d*0.022 - time*5)*amp;
+    pts.push({x:ribbon.sx + dx*d + nx*off, y:ribbon.sy + dy*d + ny*off,
+      w:KNOBS.ribbonWidth*(0.25 + 0.75*Math.min(1, d/140))*grow, h:(i/N*300 + time*90)%360});
+  }
+  ctx.lineCap = 'round';
+  for (let pass=0; pass<3; pass++){
+    for (let i=0;i<N;i++){
+      const a = pts[i], b = pts[i+1];
+      ctx.beginPath();
+      if (pass === 2){
+        ctx.moveTo(a.x - nx*a.w*.22, a.y - ny*a.w*.22); ctx.lineTo(b.x - nx*b.w*.22, b.y - ny*b.w*.22);
+        ctx.strokeStyle = `rgba(255,255,255,${.5*ribbon.alpha})`; ctx.lineWidth = a.w*.2;
+      } else {
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = `hsla(${a.h},95%,${pass ? 62 : 70}%,${(pass ? 1 : .2)*ribbon.alpha})`;
+        ctx.lineWidth = pass ? a.w : a.w*2.3;
+      }
+      ctx.stroke();
+    }
+  }
+  // soft glow where the ribbon leaves the pack
+  const g = ctx.createRadialGradient(ribbon.sx, ribbon.sy, 0, ribbon.sx, ribbon.sy, 46);
+  g.addColorStop(0, `rgba(255,255,255,${.7*ribbon.alpha})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ribbon.sx, ribbon.sy, 46, 0, 6.283); ctx.fill();
+}
+function drawRings(dt){
+  for (let i=rings.length-1;i>=0;i--){
+    const r = rings[i];
+    if (r.delay > 0){ r.delay -= dt; continue; }
+    r.t += dt/(r.small ? 0.45 : 0.6);
+    if (r.t >= 1){ rings.splice(i,1); continue; }
+    const e = 1 - Math.pow(1 - r.t, 3), fade = 1 - r.t;
+    const rad = 12 + e*r.max;
+    if (!r.small){
+      const g = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, 60 + e*140);
+      g.addColorStop(0, `rgba(255,255,255,${.75*fade*fade})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(r.x, r.y, 60 + e*140, 0, 6.283); ctx.fill();
+    }
+    ctx.strokeStyle = `rgba(${r.col},${.85*fade})`;
+    ctx.lineWidth = (r.small ? 5 : 12)*fade + 1;
+    ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, 6.283); ctx.stroke();
+  }
+}
+function sparkPath(s){
+  const c = s*.18;
+  ctx.beginPath(); ctx.moveTo(0,-s);
+  ctx.quadraticCurveTo(c,-c,s,0); ctx.quadraticCurveTo(c,c,0,s); ctx.quadraticCurveTo(-c,c,-s,0); ctx.quadraticCurveTo(-c,-c,0,-s);
+  ctx.fill();
+}
+function drawParticles(dt){
+  for (let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.life += dt;
+    if (p.life > p.max || p.y > H + 60){ particles.splice(i,1); continue; }
+    p.vx -= p.vx*p.drag*dt; p.vy += p.g*dt; p.vy -= p.vy*p.air*dt;
+    p.x += p.vx*dt + Math.sin(p.life*7 + p.seed)*30*p.z*dt; p.y += p.vy*dt; p.r += p.vr*dt;
+    let a = clamp((p.max - p.life)/0.7, 0, 1);
+    if (p.shape === 'spark') a *= 0.65 + 0.35*Math.sin(p.life*14 + p.seed);   // twinkle
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.col;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+    if (p.shape === 'dot'){ ctx.beginPath(); ctx.arc(0,0,p.size/2,0,6.283); ctx.fill(); }
+    else if (p.shape === 'rect'){ ctx.scale(1, Math.cos(p.life*10 + p.seed)); ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2); }
+    else if (p.shape === 'spark'){ sparkPath(p.size*.8); }
+    else { ctx.beginPath(); p.poly.forEach((q,j) => j ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function loop(now){
+  const dt = Math.min(0.033, (now - last)/1000); last = now; time += dt;
+  updatePack(dt);
+  updateCards(dt);
+  ctx.clearRect(0, 0, W, H);
+  drawRings(dt);
+  drawRibbon(dt);
+  drawParticles(dt);
+  requestAnimationFrame(loop);
+}
+
+/* ---- go ---- */
+resize();
+buildPack();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
