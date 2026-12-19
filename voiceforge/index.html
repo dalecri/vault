@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>VoiceForge — Cristobal D'Alessio</title>
+<meta name="description" content="VoiceForge: beatbox, hum or sing, and turn your voice into beats and instruments, layer by layer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+  :root{--bg:#171221;--panel:#241B31;--line:#3A3247;--text:#EDE7F2;--muted:#9B8FA8;--faint:#5C5170;--accent:#E8873A;--accent2:#F2C94C;--wave:#7FB8D9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Space Mono",ui-monospace,Menlo,monospace;min-height:100vh;padding:56px 20px 48px;display:flex;flex-direction:column;align-items:center}
+  main{width:100%;max-width:760px}
+  .back{color:var(--muted);text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .back:hover{color:var(--text)}
+  h1{font-size:clamp(44px,9vw,76px);line-height:1.05;margin-top:28px;text-align:center}
+  h1 .dot{color:var(--accent)}
+  .art{text-align:center;color:var(--wave);white-space:pre;line-height:1.5;margin:30px 0 6px;font-size:17px}
+  .sub{color:var(--muted);font-size:16px;line-height:1.75;max-width:56ch;margin:22px auto 0;text-align:center}
+  .status{text-align:center;margin-top:22px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent2)}
+  .wave{color:var(--wave);opacity:.55;font-size:15px;letter-spacing:.1em;margin:38px 0 30px;white-space:nowrap;overflow:hidden;text-align:center}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 28px;margin-bottom:18px}
+  h2{font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);margin-bottom:16px}
+  ul{list-style:none}
+  li{color:var(--muted);line-height:1.7;padding:6px 0 6px 22px;position:relative}
+  li::before{content:"~";position:absolute;left:2px;color:var(--accent)}
+  li b{color:var(--text);font-weight:700}
+  details summary{cursor:pointer;color:var(--text);font-size:15px;letter-spacing:.18em;text-transform:uppercase}
+  details summary:hover{color:var(--accent2)}
+  pre{white-space:pre-wrap;word-break:break-word;color:var(--muted);font:inherit;font-size:13.5px;line-height:1.75;margin-top:18px}
+  button{font:inherit;font-size:13px;letter-spacing:.14em;text-transform:uppercase;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:11px 22px;cursor:pointer;margin-top:18px}
+  button:hover{border-color:var(--accent)}
+  footer{color:var(--faint);font-size:12px;margin-top:36px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">&larr; Vault</a>
+  <h1>VoiceForge<span class="dot">.</span></h1>
+  <div class="art">  ~o~  ~o~
+ [___][___]</div>
+  <p class="sub">Beatbox, hum or sing into the mic. VoiceForge transcribes your voice into beats and instruments, quantized and in key, so you build a song layer by layer: drums, bass, lead, chords.</p>
+  <div class="status">In the forge &middot; Dec 19, 2026</div>
+  <div class="wave">..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........</div>
+
+  <section>
+    <h2>How it will work</h2>
+    <ul>
+      <li><b>Record</b> a take against a metronome, default 140 BPM in F minor.</li>
+      <li><b>Analyze:</b> onset detection splits hits, pitch detection reads melody.</li>
+      <li><b>Classify</b> each hit: kick, snare, hat, or a pitched bass/lead note.</li>
+      <li><b>Quantize</b> to a 16-step grid and snap notes to the chosen key.</li>
+      <li><b>Layer</b> drums, bass, lead and chords, swapping hyperpop instruments per layer: 808, supersaw, FM bell, pluck.</li>
+      <li><b>Export</b> a WAV mix and a MIDI file for FL Studio or Koala.</li>
+    </ul>
+  </section>
+
+  <section>
+    <details>
+      <summary>The build prompt</summary>
+      <pre id="prompt">Build me a single-file web app called VoiceForge: it transcribes my voice into music. I beatbox, hum, or sing into the mic, and it turns that into beats and instruments I can build a song from, layer by layer.
+
+Core loop:
+1. Record a take (mic input, Web Audio API). Show live waveform and a count-in/metronome at a set BPM (default 140, key F minor).
+2. Analyze the take: onset detection splits hits; pitch detection (autocorrelation/YIN) reads melody notes.
+3. Classify each hit: kick (low thump), snare/clap (noise burst), hat (high short noise), or pitched note (bass/lead). Use simple spectral features: energy, zero-crossing rate, spectral centroid, dominant frequency.
+4. Quantize hits to a 16-step grid (1 bar, expandable to 2/4 bars). Snap pitched notes to the chosen key/scale.
+5. Play back with synthesized instruments (Web Audio oscillators/noise, no external samples): kick, snare, hat, 808 bass, supersaw lead, FM bell, pluck. Hyperpop-leaning presets.
+6. Layers: drums, bass, lead, chords. Record a new layer while others loop. Mute/solo/delete per layer. Swap instrument per layer after recording.
+7. Edit: tap steps in the grid to toggle hits, drag notes to change pitch. Undo.
+8. Export: WAV of the mix, and MIDI file of all layers.
+
+Design: playful, fast, phone/iPad friendly, big record button, no account, works offline after load. Dark UI, one accent color, pixel-type accent for numbers/BPM. No taglines or helper text clutter; if a screen needs explaining, fix the layout.
+
+Tech: single HTML file, vanilla JS, Web Audio API, MediaRecorder/getUserMedia with graceful permission handling. Keep latency low; analysis can run after recording stops (not real-time) for v1.
+
+Deliverable: the complete HTML file, plus a short note on how classification thresholds work so I can tune them.</pre>
+      <button id="copyBtn" type="button">Copy prompt</button>
+    </details>
+  </section>
+
+  <footer>VoiceForge is a prompt-stage project. The app lands here when it is built.</footer>
+</main>
+<script>
+document.getElementById('copyBtn').addEventListener('click', function () {
+  var btn = this;
+  navigator.clipboard.writeText(document.getElementById('prompt').textContent).then(function () {
+    btn.textContent = 'Copied';
+    setTimeout(function () { btn.textContent = 'Copy prompt'; }, 1600);
+  });
+});
+</script>
+</body>
+</html>
