@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0e">
+<title>Sky Above</title>
+<!--
+  SKY ABOVE: a tiny LED flight wall for your desktop.
+  One file, no accounts, no build step. Open it in Chrome, Edge, Safari or Firefox.
+
+  Quick map of this file:
+    1. CSS (look of the card, buttons, settings sheet)
+    2. HTML (the LED screen, toolbar, settings + details sheets)
+    3. JS  -> "EASY KNOBS" block at the very top is the stuff you'll want to tweak
+-->
+<style>
+  /* ---------- Card colours (UI around the LED screen) ---------- */
+  :root{
+    --bg:#0b0b0e;        /* page behind the widget */
+    --panel:#141418;     /* widget card */
+    --edge:#26262d;      /* card border */
+    --ink:#f4e7cf;       /* main text */
+    --muted:#8a7a66;     /* soft text */
+    --amber:#ffb547;
+    --mint:#8dffb9;
+    --glow:3px;          /* LED glow blur. Bigger = dreamier */
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.35 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{min-height:100vh;display:flex;padding:12px;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+
+  /* The widget card */
+  .widget{position:relative;margin:auto;width:min(560px,100%);background:var(--panel);border:1px solid var(--edge);
+    border-radius:22px;padding:12px 12px 8px;box-shadow:0 1px 0 #2c2c34 inset,0 18px 40px -18px #000}
+  .inner{width:100%;margin:0 auto}
+
+  /* The LED screen: 3 stacked canvases (dark dot grid, lit dots, glow) */
+  .screen{position:relative;width:100%;aspect-ratio:160/102;border-radius:14px;background:#070707;overflow:hidden;
+    box-shadow:inset 0 0 0 1px #1d1d22,inset 0 3px 14px #000}
+  .screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+  #glowC{filter:blur(var(--glow)) saturate(1.3);opacity:.9;mix-blend-mode:screen}
+  .screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
+
+  /* Toolbar under the screen */
+  .bar{display:flex;align-items:center;gap:6px;padding:8px 2px 0}
+  .grow{flex:1}
+  .btn{appearance:none;-webkit-appearance:none;border:1px solid #2a2a31;background:#1b1b20;color:var(--muted);
+    height:28px;min-width:28px;padding:0 9px;border-radius:9px;cursor:pointer;
+    font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;display:inline-grid;place-items:center}
+  .btn:hover{color:var(--ink);border-color:#3a3a44}
+  .btn.on{color:var(--amber)}
+  .btn svg{width:13px;height:13px;fill:currentColor;shape-rendering:crispEdges}
+  .btn.main{background:#2a2117;border-color:#4a3622;color:var(--amber);height:32px;padding:0 14px}
+
+  /* "Can't reach live data" note */
+  .banner{margin-top:8px;padding:8px 10px;border-radius:10px;background:#1e1713;border:1px solid #3d2c20;color:#ffd9a8;font-size:12px}
+  .banner .top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .banner summary{cursor:pointer;color:var(--muted);margin-top:6px}
+  .banner ol{margin:6px 0 0;padding-left:18px}
+  .banner li{margin:3px 0}
+  .banner small{display:block;margin-top:6px;color:var(--muted)}
+  code{font:11px ui-monospace,Menlo,Consolas,monospace;background:#0d0d10;padding:1px 4px;border-radius:4px;color:var(--mint);
+    -webkit-user-select:text;user-select:text}
+
+  /* Settings + details sheets (slide over the widget) */
+  .sheet{position:absolute;inset:0;background:rgba(14,14,17,.97);border-radius:22px;padding:14px 16px;overflow:auto;z-index:5;
+    -webkit-user-select:text;user-select:text}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .head h2{font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:var(--amber);margin:0;text-transform:uppercase}
+  .field{display:grid;gap:4px;margin:8px 0;font-size:12px;color:var(--muted)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  input[type=number],input[type=text],select{width:100%;background:#0d0d10;border:1px solid #2a2a31;color:var(--ink);
+    border-radius:9px;padding:7px 9px;font:13px ui-monospace,Menlo,Consolas,monospace}
+  input[type=range]{width:100%;accent-color:var(--amber)}
+  input[type=checkbox]{width:18px;height:18px;accent-color:var(--amber)}
+  .seg{display:flex;background:#0d0d10;border:1px solid #2a2a31;border-radius:9px;padding:2px}
+  .seg button{flex:1;appearance:none;border:0;background:transparent;color:var(--muted);padding:6px;border-radius:7px;cursor:pointer;font:600 12px system-ui,sans-serif}
+  .seg button.on{background:#26262d;color:var(--amber)}
+  .msg{font-size:12px;color:#ff9a9a;min-height:1em}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+  dl.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:13px}
+  dl.kv dt{color:var(--muted)}
+  dl.kv dd{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .links{display:flex;gap:8px;margin-top:12px}
+  .links a{color:var(--amber);font-size:12px;text-decoration:none;border:1px solid #3a2c1e;border-radius:8px;padding:5px 9px}
+  .muted{color:var(--muted)}
+
+  /* Fullscreen (real fullscreen, or a CSS fallback if the browser says no) */
+  .widget.fs{position:fixed;inset:0;z-index:10;width:auto;max-width:none;border-radius:0;border:0;
+    display:flex;align-items:center;justify-content:center;background:var(--bg)}
+  .widget.fs .inner{width:min(calc(100vw - 32px),calc((100vh - 70px) * 1.5686))}
+  .widget.fs .sheet{border-radius:0}
+</style>
+</head>
+<body>
+
+<div class="widget" id="widget">
+  <div class="inner">
+    <div class="screen" id="screen" role="img" aria-label="Live flights near home">
+      <canvas id="gridC"></canvas>
+      <canvas id="ledC"></canvas>
+      <canvas id="glowC"></canvas>
+    </div>
+
+    <div class="banner" id="banner" hidden>
+      <div class="top"><b>Live feed unreachable. Showing demo planes.</b><button class="btn" id="bRetry">RETRY</button></div>
+      <details>
+        <summary>How to fix</summary>
+        <ol>
+          <li>Check your internet connection.</li>
+          <li>Pick another data source in settings (gear icon).</li>
+          <li>If this opened inside an app preview or a locked-down browser, open the file directly in Chrome, Edge, Safari or Firefox.</li>
+          <li>Still blocked? Serve it locally. In the file's folder run <code>python3 -m http.server</code>, then open <code>http://localhost:8000/sky-above.html</code></li>
+        </ol>
+        <small id="bErr"></small>
+      </details>
+    </div>
+
+    <div class="bar">
+      <button class="btn" id="bUnits" title="Units (U)">MET</button>
+      <span class="grow"></span>
+      <button class="btn" id="bSound" title="Sound"></button>
+      <button class="btn" id="bFs" title="Fullscreen (F)">
+        <svg viewBox="0 0 9 9"><path d="M0 0h3v1H1v2H0zM6 0h3v3H8V1H6zM0 6h1v2h2v1H0zM8 6h1v3H6V8h2z"/></svg>
+      </button>
+      <button class="btn" id="bSet" title="Settings">
+        <svg viewBox="0 0 9 9" fill-rule="evenodd"><path d="M3 0h3v1h1v1h1v1h1v3H8v1H7v1H6v1H3V8H2V7H1V6H0V3h1V2h1V1h1zM3 3h3v3H3z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings sheet -->
+  <div class="sheet" id="settings" hidden>
+    <div class="head"><h2>Settings</h2><button class="btn" data-close>✕</button></div>
+    <div class="grid2">
+      <label class="field">Latitude<input id="sLat" type="number" step="0.0001" inputmode="decimal"></label>
+      <label class="field">Longitude<input id="sLon" type="number" step="0.0001" inputmode="decimal"></label>
+    </div>
+    <div class="row">
+      <label class="field" style="flex:1">Name<input id="sLabel" type="text" maxlength="12"></label>
+      <button class="btn" id="sGeo" style="margin-top:14px">USE MY LOCATION</button>
+    </div>
+    <label class="field"><span class="row"><span>Radius</span><span id="sRadOut"></span></span>
+      <input id="sRad" type="range" min="5" max="250" step="5"></label>
+    <div class="field">Units
+      <div class="seg" id="sUnits"><button data-v="metric">Metric</button><button data-v="imperial">Imperial</button></div>
+    </div>
+    <label class="field">Data source
+      <select id="sSrc">
+        <option value="auto">Auto (best available)</option>
+        <option value="adsblol">adsb.lol</option>
+        <option value="airplaneslive">airplanes.live</option>
+        <option value="adsbfi">adsb.fi</option>
+        <option value="demo">Demo planes</option>
+      </select>
+    </label>
+    <label class="row field">Sound when a plane enters range<input id="sSound" type="checkbox"></label>
+    <div class="msg" id="sMsg"></div>
+    <div class="actions"><button class="btn main" id="sSave">SAVE</button></div>
+  </div>
+
+  <!-- Plane details sheet -->
+  <div class="sheet" id="details" hidden>
+    <div class="head"><h2 id="dTitle">Flight</h2><button class="btn" data-close>✕</button></div>
+    <div id="dBody"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   EASY KNOBS: change these freely
+   ===================================================================== */
+const CONFIG = {
+  home: { lat: 46.29, lon: -74.77, label: 'LABELLE' }, // default home (settings override this)
+  radiusKm: 50,          // default "in range" radius
+  pollSeconds: 10,       // how often to ask for fresh planes (please keep >= 5)
+  fps: 24,               // LED redraw speed. Lower = less CPU
+  units: 'metric',       // 'metric' or 'imperial'
+  source: 'auto',        // 'auto', 'adsblol', 'airplaneslive', 'adsbfi', 'demo'
+  fallbackRetrySeconds: 30, // when live data fails, how often to retry it
+  colors: {              // LED colours
+    off:   '#1f1914',    // unlit dots (the matrix you see in the dark)
+    faint: '#3b3027',    // very dim (rings, dividers)
+    dim:   '#7a6249',    // labels
+    white: '#fff3dc',
+    amber: '#ffb547',
+    pink:  '#ff86c0',
+    cyan:  '#7fe6ff',
+    mint:  '#8dffb9',
+    red:   '#ff5a6e',
+    green: '#6dff8a',
+  },
+};
+
+/* LED matrix size in dots. The whole layout is drawn on this grid. */
+const W = 160, H = 102;
+const C = CONFIG.colors;
+
+/* =====================================================================
+   DOT-MATRIX FONT (5 wide x 7 tall). 1 = lit dot.
+   ===================================================================== */
+const FONT_SRC = {
+  'A':'01110 10001 10001 11111 10001 10001 10001','B':'11110 10001 10001 11110 10001 10001 11110',
+  'C':'01110 10001 10000 10000 10000 10001 01110','D':'11110 10001 10001 10001 10001 10001 11110',
+  'E':'11111 10000 10000 11110 10000 10000 11111','F':'11111 10000 10000 11110 10000 10000 10000',
+  'G':'01110 10001 10000 10111 10001 10001 01111','H':'10001 10001 10001 11111 10001 10001 10001',
+  'I':'01110 00100 00100 00100 00100 00100 01110','J':'00111 00010 00010 00010 00010 10010 01100',
+  'K':'10001 10010 10100 11000 10100 10010 10001','L':'10000 10000 10000 10000 10000 10000 11111',
+  'M':'10001 11011 10101 10101 10001 10001 10001','N':'10001 10001 11001 10101 10011 10001 10001',
+  'O':'01110 10001 10001 10001 10001 10001 01110','P':'11110 10001 10001 11110 10000 10000 10000',
+  'Q':'01110 10001 10001 10001 10101 10010 01101','R':'11110 10001 10001 11110 10100 10010 10001',
+  'S':'01111 10000 10000 01110 00001 00001 11110','T':'11111 00100 00100 00100 00100 00100 00100',
+  'U':'10001 10001 10001 10001 10001 10001 01110','V':'10001 10001 10001 10001 10001 01010 00100',
+  'W':'10001 10001 10001 10101 10101 10101 01010','X':'10001 10001 01010 00100 01010 10001 10001',
+  'Y':'10001 10001 10001 01010 00100 00100 00100','Z':'11111 00001 00010 00100 01000 10000 11111',
+  '0':'01110 10001 10011 10101 11001 10001 01110','1':'00100 01100 00100 00100 00100 00100 01110',
+  '2':'01110 10001 00001 00010 00100 01000 11111','3':'11111 00010 00100 00010 00001 10001 01110',
+  '4':'00010 00110 01010 10010 11111 00010 00010','5':'11111 10000 11110 00001 00001 10001 01110',
+  '6':'00110 01000 10000 11110 10001 10001 01110','7':'11111 00001 00010 00100 01000 01000 01000',
+  '8':'01110 10001 10001 01110 10001 10001 01110','9':'01110 10001 10001 01111 00001 00010 01100',
+  ' ':'00000 00000 00000 00000 00000 00000 00000','.':'00000 00000 00000 00000 00000 01100 01100',
+  ',':'00000 00000 00000 00000 01100 00100 01000','-':'00000 00000 00000 11111 00000 00000 00000',
+  '+':'00000 00100 00100 11111 00100 00100 00000','/':'00000 00001 00010 00100 01000 10000 00000',
+  ':':'00000 01100 01100 00000 01100 01100 00000','>':'01000 00100 00010 00001 00010 00100 01000',
+  '<':'00010 00100 01000 10000 01000 00100 00010','(':'00010 00100 01000 01000 01000 00100 00010',
+  ')':'01000 00100 00010 00010 00010 00100 01000','?':'01110 10001 00001 00010 00100 00000 00100',
+  '!':'00100 00100 00100 00100 00100 00000 00100',"'":'00100 00100 01000 00000 00000 00000 00000',
+  '%':'11000 11001 00010 00100 01000 10011 00011','#':'01010 01010 11111 01010 11111 01010 01010',
+  '*':'00000 00100 10101 01110 10101 00100 00000','=':'00000 00000 11111 00000 11111 00000 00000',
+  '_':'00000 00000 00000 00000 00000 00000 11111','°':'01100 10010 10010 01100 00000 00000 00000',
+  '·':'00000 00000 00000 00100 00000 00000 00000','→':'00000 00100 00010 11111 00010 00100 00000',
+  '↑':'00100 01110 10101 00100 00100 00100 00100','↓':'00100 00100 00100 00100 10101 01110 00100',
+};
+const FONT = {};
+for (const k in FONT_SRC) FONT[k] = FONT_SRC[k].split(' ');
+
+/* Pixel plane, pointing up (north). A body, W window, L/R wing lights, T tail strobe */
+const PLANE = [
+  '......A......',
+  '.....AAA.....',
+  '.....AWA.....',
+  '.....AAA.....',
+  '....AAAAA....',
+  '..AAAAAAAAA..',
+  'LAAAAAAAAAAAR',
+  '.....AAA.....',
+  '.....AAA.....',
+  '.....AAA.....',
+  '...AAAAAAA...',
+  '....AA.AA....',
+  '......T......',
+];
+
+/* =====================================================================
+   DATA SOURCES (all free, no key). Each returns aircraft near a point.
+   ===================================================================== */
+const SOURCES = {
+  adsblol:       { name: 'adsb.lol',       url: (la, lo, nm) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${nm}` },
+  airplaneslive: { name: 'airplanes.live', url: (la, lo, nm) => `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}` },
+  adsbfi:        { name: 'adsb.fi',        url: (la, lo, nm) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}` },
+};
+const ROUTE_URL = 'https://api.adsb.lol/api/0/routeset'; // best-guess routes by callsign
+
+/* Demo fleet used when live data is off or blocked */
+const DEMO_FLEET = [
+  { flight:'ACA412',  t:'A321', desc:'AIRBUS A-321',            r:'C-GJWO', op:'AIR CANADA',   route:'YUL→YVR', alt:36000, gs:465, vr:0 },
+  { flight:'JZA8771', t:'DH8D', desc:'DE HAVILLAND DASH 8-400', r:'C-GKQJ', op:'JAZZ',         route:'YUL→YVO', alt:16000, gs:285, vr:900 },
+  { flight:'WJA545',  t:'B38M', desc:'BOEING 737 MAX 8',        r:'C-FNWD', op:'WESTJET',      route:'YYC→YUL', alt:24000, gs:420, vr:-1800 },
+  { flight:'TSC612',  t:'A21N', desc:'AIRBUS A-321NEO',         r:'C-GOIE', op:'AIR TRANSAT',  route:'YUL→CUN', alt:34000, gs:455, vr:0 },
+  { flight:'AFR346',  t:'A359', desc:'AIRBUS A-350-900',        r:'F-HTYA', op:'AIR FRANCE',   route:'CDG→YUL', alt:30000, gs:470, vr:-1200 },
+  { flight:'CGHOP',   t:'C172', desc:'CESSNA 172 SKYHAWK',      r:'C-GHOP', op:'PRIVATE',      route:'LOCAL',   alt:3500,  gs:105, vr:0 },
+  { flight:'EDV5912', t:'CRJ9', desc:'BOMBARDIER CRJ-900',      r:'N912XJ', op:'ENDEAVOR AIR', route:'DTW→YUL', alt:21000, gs:390, vr:-1500 },
+];
+
+/* =====================================================================
+   SETTINGS (saved in this browser with localStorage)
+   ===================================================================== */
+const STORE = 'skyAbove.v1';
+function loadSettings() {
+  const d = { lat: CONFIG.home.lat, lon: CONFIG.home.lon, label: CONFIG.home.label, radiusKm: CONFIG.radiusKm,
+              units: CONFIG.units, sound: false, source: CONFIG.source };
+  try { return Object.assign(d, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { return d; }
+}
+function saveSettings() { try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch (e) {} }
+const settings = loadSettings();
+
+/* =====================================================================
+   APP STATE
+   ===================================================================== */
+const planes = new Map();     // hex -> plane
+const routeCache = new Map(); // callsign -> { route, plausible, t, pending }
+const state = {
+  mode: 'loading',            // 'loading' | 'live' | 'demo' | 'fallback'
+  lastPollAt: Date.now(), lastGood: null, lastLiveTry: 0, lastError: '',
+  polling: false, view: null, featuredHex: null, listRows: [], radarDots: [],
+  detailHex: null, prevInRange: null, lastBlip: 0, routePauseUntil: 0, lastDemoTick: 0,
+};
+let demo = [];
+let pollTimer = null;
+
+/* =====================================================================
+   SMALL HELPERS (maths + formatting)
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : d;
+const toR = Math.PI / 180, R_EARTH = 6371;
+const home = () => ({ lat: settings.lat, lon: settings.lon });
+const randHex = () => Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function haversine(a, b) {
+  const dLat = (b.lat - a.lat) * toR, dLon = (b.lon - a.lon) * toR;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLon / 2) ** 2;
+  return 2 * R_EARTH * Math.asin(Math.sqrt(s));
+}
+function bearing(a, b) {
+  const y = Math.sin((b.lon - a.lon) * toR) * Math.cos(b.lat * toR);
+  const x = Math.cos(a.lat * toR) * Math.sin(b.lat * toR) - Math.sin(a.lat * toR) * Math.cos(b.lat * toR) * Math.cos((b.lon - a.lon) * toR);
+  return (Math.atan2(y, x) / toR + 360) % 360;
+}
+function destination(a, brg, km) {
+  const d = km / R_EARTH, t = brg * toR, l1 = a.lat * toR, o1 = a.lon * toR;
+  const l2 = Math.asin(Math.sin(l1) * Math.cos(d) + Math.cos(l1) * Math.sin(d) * Math.cos(t));
+  const o2 = o1 + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(l1), Math.cos(d) - Math.sin(l1) * Math.sin(l2));
+  return { lat: l2 / toR, lon: ((o2 / toR + 540) % 360) - 180 };
+}
+const compass = b => ['N','NE','E','SE','S','SW','W','NW'][Math.round(b / 45) % 8];
+const imperial = () => settings.units === 'imperial';
+const callsign = p => (p.flight || p.reg || p.hex || '').toUpperCase();
+
+function fmtAlt(ft, compact) {
+  if (ft == null) return '---';
+  if (imperial()) {
+    if (!compact) return String(Math.round(ft / 25) * 25);
+    return ft >= 18000 ? 'FL' + String(Math.round(ft / 100)).padStart(3, '0') : String(Math.round(ft / 100) * 100);
+  }
+  const m = ft * 0.3048;
+  if (!compact) return String(Math.round(m));
+  return m >= 1000 ? (m / 1000).toFixed(1) + 'KM' : Math.round(m) + 'M';
+}
+const fmtSpd = kt => kt == null ? '---' : String(Math.round(imperial() ? kt : kt * 1.852));
+const fmtHdg = t => t == null ? '---' : String(Math.round(t) % 360).padStart(3, '0') + '°';
+function fmtDist(km) {
+  const v = imperial() ? km / 1.852 : km;
+  return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + (imperial() ? 'NM' : 'KM');
+}
+function fmtVs(fpm) {
+  if (fpm == null || Math.abs(fpm) < 100) return { txt: 'LVL', col: C.white };
+  const arrow = fpm > 0 ? '↑' : '↓', col = fpm > 0 ? C.mint : C.pink;
+  const v = imperial() ? String(Math.round(Math.abs(fpm) / 50) * 50) : (Math.abs(fpm) * 0.00508).toFixed(1);
+  return { txt: arrow + v, col };
+}
+
+/* =====================================================================
+   SMOOTH MOVEMENT
+   Between polls each plane is "dead-reckoned" along its track at its speed.
+   When new data lands, the gap between where we drew it and where it really is
+   gets blended away over BLEND_MS so nothing teleports.
+   ===================================================================== */
+const BLEND_MS = 2000;
+function modelAt(m, now) {
+  const dt = clamp((now - m.t) / 1000, 0, 45);
+  let pos = { lat: m.lat, lon: m.lon };
+  if (m.track != null && m.gs) pos = destination(pos, m.track, m.gs * 1.852 * dt / 3600);
+  const alt = m.alt == null ? null : Math.max(0, m.alt + (m.vr || 0) * dt / 60);
+  return { lat: pos.lat, lon: pos.lon, alt };
+}
+function posAt(p, now) {
+  const b = modelAt(p.model, now);
+  const k = 1 - clamp((now - p.corr.t) / BLEND_MS, 0, 1);
+  return { lat: b.lat + p.corr.lat * k, lon: b.lon + p.corr.lon * k, alt: b.alt == null ? null : b.alt + p.corr.alt * k };
+}
+
+/* Turn raw API aircraft into our plane objects */
+function ingest(list, src) {
+  const now = Date.now(), seen = new Set();
+  for (const a of list) {
+    if (!a || !a.hex || typeof a.lat !== 'number' || typeof a.lon !== 'number') continue;
+    if (a.alt_baro === 'ground') continue; // skip taxiing planes and ground vehicles
+    const hex = String(a.hex).toLowerCase();
+    seen.add(hex);
+    const model = {
+      lat: a.lat, lon: a.lon,
+      alt: num(a.alt_baro, num(a.alt_geom, null)),
+      gs: num(a.gs, null),
+      track: num(a.track, num(a.true_heading, num(a.mag_heading, null))),
+      vr: num(a.baro_rate, num(a.geom_rate, 0)),
+      t: now - num(a.seen_pos, num(a.seen, 0)) * 1000,
+    };
+    let p = planes.get(hex);
+    if (!p) {
+      p = { hex, model, corr: { lat: 0, lon: 0, alt: 0, t: 0 }, hdgShown: model.track || 0, misses: 0 };
+      planes.set(hex, p);
+    } else {
+      const shown = posAt(p, now), fresh = modelAt(model, now);
+      const jump = haversine(shown, fresh);
+      p.corr = jump > 10 ? { lat: 0, lon: 0, alt: 0, t: 0 }
+        : { lat: shown.lat - fresh.lat, lon: shown.lon - fresh.lon,
+            alt: (shown.alt != null && fresh.alt != null) ? shown.alt - fresh.alt : 0, t: now };
+      p.model = model;
+    }
+    p.misses = 0;
+    Object.assign(p, {
+      flight: String(a.flight || '').trim().toUpperCase(), reg: a.r || '', type: (a.t || '').toUpperCase(),
+      desc: a.desc || '', op: a.ownOp || '', squawk: a.squawk || '', year: a.year || '', src,
+    });
+  }
+  for (const [hex, p] of planes) if (!seen.has(hex) && ++p.misses >= 2) planes.delete(hex);
+}
+
+/* Who's near? Sorted by distance from home. */
+function computeView(now) {
+  const h = home(), all = [];
+  for (const p of planes.values()) {
+    const pos = posAt(p, now);
+    all.push({ p, pos, d: haversine(h, pos), brg: bearing(h, pos) });
+  }
+  all.sort((a, b) => a.d - b.d);
+  return { inRange: all.filter(v => v.d <= settings.radiusKm), outRange: all.filter(v => v.d > settings.radiusKm) };
+}
+
+/* =====================================================================
+   FETCHING
+   ===================================================================== */
+async function fetchJSON(url, opts = {}, ms = 8000) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try {
+    const r = await fetch(url, Object.assign({ cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }, opts));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { if (timer) clearTimeout(timer); }
+}
+// Ask wider than your radius so "quiet sky" can still say how far the next plane is
+const queryNm = () => Math.min(250, Math.max(1, Math.ceil(Math.max(settings.radiusKm * 3, 150) / 1.852)));
+
+async function fetchSource(key) {
+  const url = SOURCES[key].url(settings.lat.toFixed(4), settings.lon.toFixed(4), queryNm());
+  const data = await fetchJSON(url);
+  const list = data && (data.ac || data.aircraft);
+  if (!Array.isArray(list)) throw new Error('unexpected reply');
+  return list;
+}
+
+async function poll() {
+  if (state.polling) return;
+  state.polling = true;
+  state.lastPollAt = Date.now();
+  try {
+    if (settings.source === 'demo') {
+      if (state.mode !== 'demo') { resetPlanes(); demoInit(); }
+      demoTick(); setMode('demo'); return;
+    }
+    const inFallback = state.mode === 'fallback';
+    if (!inFallback || Date.now() - state.lastLiveTry >= CONFIG.fallbackRetrySeconds * 1000) {
+      state.lastLiveTry = Date.now();
+      const keys = settings.source === 'auto'
+        ? [...new Set([state.lastGood || 'adsblol', 'adsblol', 'airplaneslive', 'adsbfi'])]
+        : [settings.source];
+      for (const k of keys) {
+        try {
+          const list = await fetchSource(k);
+          if (state.mode !== 'live') resetPlanes();
+          ingest(list, SOURCES[k].name);
+          state.lastGood = k; setMode('live');
+          lookupRoutes();
+          return;
+        } catch (e) {
+          state.lastError = `${SOURCES[k].name}: ${e.name === 'AbortError' ? 'timed out' : (e.message || e)}`;
+        }
+      }
+    }
+    // Live failed: keep the widget alive with demo planes
+    if (state.mode !== 'fallback') { resetPlanes(); demoInit(); }
+    demoTick(); setMode('fallback');
+  } finally { state.polling = false; }
+}
+
+function resetPlanes() { planes.clear(); state.prevInRange = null; }
+
+function setMode(m) {
+  state.mode = m;
+  $('banner').hidden = m !== 'fallback';
+  $('bErr').textContent = state.lastError ? 'Last error: ' + state.lastError : '';
+}
+
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => { await poll(); schedulePoll(); }, CONFIG.pollSeconds * 1000);
+}
+async function pollNow() { clearTimeout(pollTimer); await poll(); schedulePoll(); }
+
+/* Routes: ADS-B itself has no origin/destination, so we ask adsb.lol's
+   community route database by callsign. Best guess, can be wrong or missing. */
+async function lookupRoutes() {
+  if (Date.now() < state.routePauseUntil) return;
+  const v = computeView(Date.now());
+  const cands = v.inRange.slice(0, 4).concat(v.inRange.length ? [] : v.outRange.slice(0, 1));
+  const need = cands.filter(x => {
+    if (!x.p.flight) return false;
+    const c = routeCache.get(x.p.flight);
+    return !c || (!c.route && !c.pending && Date.now() - c.t > 15 * 60e3);
+  }).slice(0, 6);
+  if (!need.length) return;
+  need.forEach(x => routeCache.set(x.p.flight, { route: null, pending: true, t: Date.now() }));
+  try {
+    const res = await fetchJSON(ROUTE_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planes: need.map(x => ({ callsign: x.p.flight, lat: x.pos.lat, lng: x.pos.lon })) }),
+    });
+    const arr = Array.isArray(res) ? res : [];
+    for (const x of need) {
+      const r = arr.find(o => String(o.callsign || '').trim().toUpperCase() === x.p.flight);
+      const codes = r && (r._airport_codes_iata || r.airport_codes);
+      const route = codes && codes !== 'unknown' ? String(codes).split('-').filter(Boolean).join('→') : null;
+      routeCache.set(x.p.flight, { route, plausible: !r || (r.plausible !== false && r.plausible !== 0), t: Date.now() });
+    }
+  } catch (e) {
+    need.forEach(x => routeCache.delete(x.p.flight));
+    state.routePauseUntil = Date.now() + 5 * 60e3; // route service unhappy: back off 5 min
+  }
+}
+
+/* =====================================================================
+   DEMO PLANES (simulated, fly through your radius)
+   ===================================================================== */
+function spawn(t, initial, i) {
+  const h = home();
+  const target = destination(h, Math.random() * 360, Math.random() * settings.radiusKm * 0.6);
+  const start = destination(h, Math.random() * 360, 130 + Math.random() * 40);
+  const track = bearing(start, target), total = haversine(start, target);
+  let adv = 0;
+  if (initial) adv = i < 2 ? total - Math.random() * settings.radiusKm * 0.4 : Math.random() * (total + 60);
+  const pos = destination(start, track, adv);
+  return { t, lat: pos.lat, lon: pos.lon, track, gs: t.gs * (0.95 + Math.random() * 0.1),
+           alt: t.alt, vr: t.vr, hex: randHex(), sq: String(1000 + Math.floor(Math.random() * 6000)) };
+}
+function demoInit() { demo = DEMO_FLEET.map((t, i) => spawn(t, true, i)); state.lastDemoTick = Date.now(); }
+function demoTick() {
+  const now = Date.now(), dt = Math.min(20, (now - state.lastDemoTick) / 1000), h = home();
+  state.lastDemoTick = now;
+  demo = demo.map(d => {
+    const np = destination(d, d.track, d.gs * 1.852 * dt / 3600);
+    d.lat = np.lat; d.lon = np.lon;
+    d.alt = clamp(d.alt + d.vr * dt / 60, 2500, 41000);
+    if (d.alt <= 2500 || d.alt >= 41000) d.vr = 0;
+    if (d.t.t === 'C172') d.track = (d.track + Math.random() * 16 - 8 + 360) % 360; // wobbly little Cessna
+    return haversine(h, d) > 190 ? spawn(d.t, false, 0) : d;
+  });
+  for (const d of demo) routeCache.set(d.t.flight, { route: d.t.route, plausible: true, t: Infinity });
+  ingest(demo.map(d => ({
+    hex: d.hex, flight: d.t.flight, r: d.t.r, t: d.t.t, desc: d.t.desc, ownOp: d.t.op, squawk: d.sq,
+    lat: d.lat, lon: d.lon, alt_baro: Math.round(d.alt / 25) * 25, gs: d.gs, track: d.track, baro_rate: d.vr, seen_pos: 0,
+  })), 'demo');
+  state.lastPollAt = now;
+}
+
+/* =====================================================================
+   LED DRAWING
+   Everything is drawn into a W x H "frame buffer" of colours,
+   then each lit cell becomes a round glowing dot.
+   ===================================================================== */
+const screenEl = $('screen'), gridC = $('gridC'), ledC = $('ledC'), glowC = $('glowC');
+const gridCtx = gridC.getContext('2d'), ledCtx = ledC.getContext('2d'), glowCtx = glowC.getContext('2d');
+const fb = new Array(W * H).fill(null);
+
+function dot(x, y, c) { if (x >= 0 && y >= 0 && x < W && y < H) fb[y * W + x] = c; }
+const textW = (s, scale = 1) => String(s).length * 6 * scale - scale;
+function text(str, x, y, color, scale = 1) {
+  str = String(str).toUpperCase();
+  let cx = x;
+  for (const ch of str) {
+    const g = FONT[ch] || FONT['?'];
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
+      if (g[r][c] !== '1') continue;
+      for (let sy = 0; sy < scale; sy++) for (let sx = 0; sx < scale; sx++) dot(cx + c * scale + sx, y + r * scale + sy, color);
+    }
+    cx += 6 * scale;
+  }
+  return cx - x - scale;
+}
+const textRight = (s, xEnd, y, col) => text(s, xEnd - textW(s) + 1, y, col);
+
+function layout() {
+  const r = screenEl.getBoundingClientRect();
+  if (!r.width) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  for (const c of [gridC, ledC, glowC]) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  // Static unlit matrix (drawn once per resize)
+  const px = gridC.width / W, py = gridC.height / H, rad = Math.min(px, py) * 0.36;
+  const path = new Path2D();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const cx = (x + 0.5) * px, cy = (y + 0.5) * py;
+    path.moveTo(cx + rad, cy); path.arc(cx, cy, rad, 0, Math.PI * 2);
+  }
+  gridCtx.clearRect(0, 0, gridC.width, gridC.height);
+  gridCtx.fillStyle = C.off; gridCtx.fill(path);
+}
+
+function render() {
+  ledCtx.clearRect(0, 0, ledC.width, ledC.height);
+  const px = ledC.width / W, py = ledC.height / H, rad = Math.min(px, py) * 0.42;
+  const paths = new Map();
+  for (let i = 0; i < fb.length; i++) {
+    const c = fb[i]; if (!c) continue;
+    let p = paths.get(c); if (!p) { p = new Path2D(); paths.set(c, p); }
+    const cx = ((i % W) + 0.5) * px, cy = (((i / W) | 0) + 0.5) * py;
+    p.moveTo(cx + rad, cy); p.arc(cx, cy, rad, 0, Math.PI * 2);
+  }
+  for (const [c, p] of paths) { ledCtx.fillStyle = c; ledCtx.fill(p); }
+  glowCtx.clearRect(0, 0, glowC.width, glowC.height);
+  glowCtx.drawImage(ledC, 0, 0);
+}
+
+/* ---- Layout zones (in dots) ----
+   y 1-7   header: clock | home name | LIVE/DEMO
+   y 10    poll progress line
+   y 13-46 featured plane (left) + mini radar (right)
+   y 52-67 stats: ALT SPD HDG V/S
+   y 73-98 other planes list                                  */
+const RADAR = { x: 141, y: 30, r: 17 };
+const STAT_X = [1, 40, 88, 118];
+
+function drawHeader(now) {
+  const d = new Date(now);
+  const t = String(d.getHours()).padStart(2, '0') + (d.getSeconds() % 2 ? ' ' : ':') + String(d.getMinutes()).padStart(2, '0');
+  text(t, 1, 1, C.white);
+  const lbl = String(settings.label || '').slice(0, 12);
+  text(lbl, Math.round((W - textW(lbl)) / 2), 1, C.dim);
+  const [st, col] = state.mode === 'live' ? ['LIVE', C.mint] : state.mode === 'loading' ? ['···', C.dim] : ['DEMO', C.pink];
+  const sx = W - 1 - textW(st);
+  text(st, sx, 1, col);
+  if (state.mode !== 'live' || now % 2000 < 1000) { dot(sx - 4, 3, col); dot(sx - 3, 3, col); dot(sx - 4, 4, col); dot(sx - 3, 4, col); }
+}
+
+function drawPollBar(now) {
+  const prog = state.mode === 'loading' ? ((now / 25) % W) / W
+    : clamp((now - state.lastPollAt) / (CONFIG.pollSeconds * 1000), 0, 1);
+  for (let x = 0; x < W; x += 2) dot(x, 10, x / W <= prog ? C.dim : C.faint);
+}
+
+function divider(y) { for (let x = 0; x < W; x += 2) dot(x, y, C.faint); }
+
+function drawPlane(cx, cy, hdg, now) {
+  const blink = Math.floor(now / 600) % 2 === 0, strobe = now % 1400 < 120;
+  const th = Math.round(hdg / 10) * 10 * toR, c = Math.cos(th), s = Math.sin(th);
+  for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) {
+    const sx = Math.round(dx * c + dy * s) + 6, sy = Math.round(-dx * s + dy * c) + 6;
+    if (sx < 0 || sy < 0 || sx > 12 || sy > 12) continue;
+    const ch = PLANE[sy][sx];
+    const col = ch === 'A' ? C.amber : ch === 'W' ? C.cyan : ch === 'L' ? (blink ? C.red : C.faint)
+      : ch === 'R' ? (blink ? C.green : C.faint) : ch === 'T' ? (strobe ? C.white : C.dim) : null;
+    if (col) dot(cx + dx, cy + dy, col);
+  }
+}
+
+function routeInfo(p) {
+  const c = p.flight && routeCache.get(p.flight);
+  if (c && c.route) return { txt: c.route + (c.plausible ? '' : '?'), col: C.cyan };
+  if (c && c.pending) return { txt: 'ROUTE ···', col: C.dim };
+  return { txt: 'ROUTE ?', col: C.faint };
+}
+
+function drawFeatured(v, now) {
+  const p = v.p;
+  state.featuredHex = p.hex;
+  drawPlane(9, 22, p.hdgShown, now);
+  const emergency = ['7500', '7600', '7700'].includes(p.squawk);
+  text(callsign(p).slice(0, 8), 21, 13, emergency && now % 800 < 400 ? C.red : C.amber, 2);
+  const r = routeInfo(p);
+  text(r.txt.slice(0, 16), 21, 30, r.col);
+  let x = 1;
+  x += text((p.type || '----').slice(0, 4), x, 39, C.pink) + 7;
+  x += text(fmtDist(v.d), x, 39, C.cyan) + 7;
+  text(compass(v.brg), x, 39, C.dim);
+}
+
+function drawQuiet(view, now) {
+  text('QUIET SKY', 1, 13, C.cyan, 2);
+  const n = view.outRange[0];
+  if (n) {
+    state.featuredHex = n.p.hex;
+    let x = 1;
+    x += text('NEXT', x, 30, C.dim) + 7;
+    x += text(callsign(n.p).slice(0, 8), x, 30, C.white) + 7;
+    text((n.p.type || '').slice(0, 4), x, 30, C.pink);
+    x = 1;
+    x += text(fmtDist(n.d), x, 39, C.cyan) + 7;
+    x += text(compass(n.brg), x, 39, C.dim) + 7;
+    text(fmtAlt(n.pos.alt, true), x, 39, C.amber);
+  } else {
+    state.featuredHex = null;
+    text('NOTHING NEARBY', 1, 30, C.dim);
+  }
+  // a few twinkling stars
+  [[112, 30], [104, 41], [117, 44], [95, 33]].forEach(([sx, sy], i) => { if ((now / 700 + i * 1.7) % 4 < 2.4) dot(sx, sy, C.dim); });
+}
+
+function drawLoading(now) {
+  state.featuredHex = null;
+  text('TUNING IN', 1, 13, C.cyan, 2);
+  const n = Math.floor(now / 400) % 4;
+  text('·'.repeat(n), 1, 30, C.dim);
+}
+
+function drawRadar(view, now) {
+  const { x: cx, y: cy, r: R } = RADAR;
+  const sa = ((now / 3000) % 1) * Math.PI * 2;
+  for (let r = 2; r < R; r++) dot(Math.round(cx + Math.sin(sa) * r), Math.round(cy - Math.cos(sa) * r), C.faint);
+  for (let a = 0; a < 360; a += 6) dot(Math.round(cx + Math.sin(a * toR) * R), Math.round(cy - Math.cos(a * toR) * R), C.faint);
+  for (let a = 0; a < 360; a += 30) dot(Math.round(cx + Math.sin(a * toR) * R / 2), Math.round(cy - Math.cos(a * toR) * R / 2), C.faint);
+  dot(cx, cy - R - 1, C.dim); // north tick
+  dot(cx, cy, C.pink); dot(cx - 1, cy, C.pink); dot(cx + 1, cy, C.pink); dot(cx, cy - 1, C.pink); // home
+  state.radarDots = [];
+  const list = view.inRange, blink = now % 900 < 600;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const v = list[i], rr = (v.d / settings.radiusKm) * R, b = v.brg * toR;
+    const x = Math.round(cx + Math.sin(b) * rr), y = Math.round(cy - Math.cos(b) * rr);
+    const col = i === 0 ? (blink ? C.amber : C.white) : C.mint;
+    dot(x, y, col);
+    if (i === 0) { dot(x + 1, y, col); dot(x, y + 1, col); dot(x + 1, y + 1, col); }
+    state.radarDots.push({ x, y, hex: v.p.hex });
+  }
+}
+
+function drawStats(v) {
+  const L = imperial() ? ['ALT FT', 'SPD KT', 'HDG', 'V/S FPM'] : ['ALT M', 'SPD KPH', 'HDG', 'V/S M/S'];
+  L.forEach((l, i) => text(l, STAT_X[i], 52, C.dim));
+  if (!v) { STAT_X.forEach(x => text('--', x, 61, C.faint)); return; }
+  const p = v.p, vs = fmtVs(p.model.vr);
+  text(fmtAlt(v.pos.alt, false), STAT_X[0], 61, C.white);
+  text(fmtSpd(p.model.gs), STAT_X[1], 61, C.white);
+  text(fmtHdg(p.model.track), STAT_X[2], 61, C.white);
+  text(vs.txt, STAT_X[3], 61, vs.col);
+}
+
+function drawList(view) {
+  state.listRows = [];
+  const quiet = !view.inRange.length;
+  const rows = quiet ? view.outRange.slice(1) : view.inRange.slice(1);
+  if (state.mode === 'loading' || !rows.length) { for (let x = 4; x < W; x += 8) dot(x, 85, C.faint); return; }
+  const show = rows.length > 3 ? rows.slice(0, 2) : rows;
+  show.forEach((v, i) => {
+    const y = 73 + i * 9, p = v.p;
+    text(callsign(p).slice(0, 8), 2, y, quiet ? C.dim : C.white);
+    text((p.type || '----').slice(0, 4), 56, y, quiet ? C.faint : C.pink);
+    textRight(fmtDist(v.d), 115, y, quiet ? C.faint : C.cyan);
+    textRight(fmtAlt(v.pos.alt, true), 157, y, quiet ? C.faint : C.amber);
+    state.listRows.push({ y, hex: p.hex });
+  });
+  if (rows.length > 3) text('+' + (rows.length - 2) + ' MORE', 2, 91, C.dim);
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let lastFrame = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (t - lastFrame < 1000 / CONFIG.fps) return;
+  const dt = Math.min(0.25, (t - lastFrame) / 1000);
+  lastFrame = t;
+  frame(Date.now(), dt);
+}
+
+function frame(now, dt) {
+  // ease each plane icon toward its real heading
+  for (const p of planes.values()) {
+    const t = p.model.track; if (t == null) continue;
+    const diff = ((t - p.hdgShown + 540) % 360) - 180;
+    p.hdgShown = (p.hdgShown + diff * Math.min(1, dt * 2.5) + 360) % 360;
+  }
+  const view = computeView(now);
+  state.view = view;
+  checkArrivals(view, now);
+
+  fb.fill(null);
+  drawHeader(now);
+  drawPollBar(now);
+  if (state.mode === 'loading') drawLoading(now);
+  else if (view.inRange.length) drawFeatured(view.inRange[0], now);
+  else drawQuiet(view, now);
+  drawRadar(view, now);
+  divider(49);
+  drawStats(view.inRange[0]);
+  divider(70);
+  drawList(view);
+  render();
+}
+
+/* =====================================================================
+   SOUND (off by default): soft two-note chirp when a plane enters range
+   ===================================================================== */
+let actx = null;
+function audio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  return actx;
+}
+function blip() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  [880, 1320].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain(), s = t + i * 0.09;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.07, s + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
+    o.connect(g); g.connect(a.destination); o.start(s); o.stop(s + 0.2);
+  });
+}
+function checkArrivals(view, now) {
+  const cur = new Set(view.inRange.map(v => v.p.hex));
+  if (state.prevInRange && settings.sound && state.mode !== 'loading') {
+    for (const h of cur) if (!state.prevInRange.has(h) && now - state.lastBlip > 3000) { blip(); state.lastBlip = now; break; }
+  }
+  state.prevInRange = cur;
+}
+
+/* =====================================================================
+   CLICKS: radar dot, featured plane, or list row -> details
+   ===================================================================== */
+function hitTest(e) {
+  const r = screenEl.getBoundingClientRect();
+  const gx = (e.clientX - r.left) / r.width * W, gy = (e.clientY - r.top) / r.height * H;
+  let best = null, bd = 4;
+  for (const d of state.radarDots) { const dd = Math.hypot(d.x - gx, d.y - gy); if (dd < bd) { bd = dd; best = d.hex; } }
+  if (best) return best;
+  if (gy >= 12 && gy < 48 && gx < 122 && state.featuredHex) return state.featuredHex;
+  if (gy >= 71) for (const row of state.listRows) if (gy >= row.y - 1 && gy < row.y + 8) return row.hex;
+  return null;
+}
+screenEl.addEventListener('click', e => { const h = hitTest(e); if (h) openDetails(h); });
+screenEl.addEventListener('mousemove', e => { screenEl.style.cursor = hitTest(e) ? 'pointer' : 'default'; });
+
+/* =====================================================================
+   DETAILS SHEET
+   ===================================================================== */
+let detailTimer = null;
+function openDetails(hex) {
+  state.detailHex = hex;
+  renderDetails();
+  $('details').hidden = false;
+  clearInterval(detailTimer);
+  detailTimer = setInterval(renderDetails, 1000);
+}
+function renderDetails() {
+  const p = planes.get(state.detailHex), box = $('dBody');
+  if (!p) { box.innerHTML = '<p class="muted">Signal lost. This plane left the feed.</p>'; return; }
+  const pos = posAt(p, Date.now()), d = haversine(home(), pos), b = bearing(home(), pos);
+  const imp = imperial(), rc = p.flight && routeCache.get(p.flight);
+  const alt = pos.alt == null ? 'n/a' : imp ? Math.round(pos.alt).toLocaleString() + ' ft' : Math.round(pos.alt * 0.3048).toLocaleString() + ' m';
+  const spd = p.model.gs == null ? 'n/a' : imp ? Math.round(p.model.gs) + ' kt' : Math.round(p.model.gs * 1.852) + ' km/h';
+  const vr = p.model.vr || 0;
+  const vs = Math.abs(vr) < 100 ? 'Level' : (vr > 0 ? '+' : '-') + (imp ? Math.round(Math.abs(vr)).toLocaleString() + ' ft/min' : (Math.abs(vr) * 0.00508).toFixed(1) + ' m/s');
+  const dist = imp ? (d / 1.852).toFixed(1) + ' nm' : d.toFixed(1) + ' km';
+  $('dTitle').textContent = callsign(p);
+  const rows = [
+    ['Route', rc && rc.route ? rc.route.replace(/→/g, ' → ') + (rc.plausible ? '' : ' (unsure)') : 'Unknown'],
+    ['Aircraft', p.desc || p.type || 'Unknown'],
+    ['Type code', p.type || '-'],
+    ['Registration', p.reg || '-'],
+    ['Operator', p.op || '-'],
+    ['Altitude', alt],
+    ['Speed', spd],
+    ['Heading', p.model.track == null ? 'n/a' : Math.round(p.model.track) + '°'],
+    ['Vertical', vs],
+    ['Distance', dist + ' ' + compass(b) + ' (' + Math.round(b) + '°)'],
+    ['Position', pos.lat.toFixed(4) + ', ' + pos.lon.toFixed(4)],
+    ['Squawk', p.squawk || '-'],
+    ['ICAO hex', p.hex.toUpperCase()],
+    ['Source', p.src || '-'],
+  ];
+  let html = '<dl class="kv">' + rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
+  if (p.src !== 'demo') {
+    html += '<div class="links">' +
+      `<a href="https://globe.adsb.lol/?icao=${encodeURIComponent(p.hex)}" target="_blank" rel="noopener">Live map</a>` +
+      (p.flight ? `<a href="https://www.flightaware.com/live/flight/${encodeURIComponent(p.flight)}" target="_blank" rel="noopener">FlightAware</a>` : '') +
+      '</div>';
+  }
+  box.innerHTML = html;
+}
+
+/* =====================================================================
+   SETTINGS SHEET + TOOLBAR
+   ===================================================================== */
+let pendingUnits = settings.units;
+function radText() { const v = +$('sRad').value; $('sRadOut').textContent = v + ' km · ' + Math.round(v / 1.852) + ' nm'; }
+function segUnits(v) { pendingUnits = v; document.querySelectorAll('#sUnits button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function openSettings() {
+  $('sLat').value = settings.lat; $('sLon').value = settings.lon; $('sLabel').value = settings.label || '';
+  $('sRad').value = settings.radiusKm; radText(); segUnits(settings.units);
+  $('sSrc').value = settings.source; $('sSound').checked = !!settings.sound; $('sMsg').textContent = '';
+  $('settings').hidden = false;
+}
+$('sRad').addEventListener('input', radText);
+document.querySelectorAll('#sUnits button').forEach(b => b.addEventListener('click', () => segUnits(b.dataset.v)));
+$('sGeo').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('sMsg').textContent = 'Location not available here.'; return; }
+  $('sMsg').textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(
+    p => { $('sLat').value = p.coords.latitude.toFixed(4); $('sLon').value = p.coords.longitude.toFixed(4); $('sMsg').textContent = ''; },
+    () => { $('sMsg').textContent = 'Location blocked. Type it in instead.'; },
+    { timeout: 10000 });
+});
+$('sSave').addEventListener('click', () => {
+  const lat = parseFloat($('sLat').value), lon = parseFloat($('sLon').value);
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) { $('sMsg').textContent = 'Check latitude / longitude.'; return; }
+  const src = $('sSrc').value, rad = clamp(+$('sRad').value || CONFIG.radiusKm, 5, 250);
+  const needsRefetch = lat !== settings.lat || lon !== settings.lon || src !== settings.source || rad !== settings.radiusKm;
+  Object.assign(settings, { lat, lon, radiusKm: rad, source: src, units: pendingUnits,
+    label: $('sLabel').value.trim().toUpperCase(), sound: $('sSound').checked });
+  if (settings.sound) audio();
+  saveSettings(); syncBar();
+  $('settings').hidden = true;
+  if (needsRefetch) { resetPlanes(); state.mode = 'loading'; state.lastLiveTry = 0; setMode('loading'); pollNow(); }
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+function closeSheets() { $('settings').hidden = true; $('details').hidden = true; clearInterval(detailTimer); }
+
+const ICON_SOUND_ON  = '<svg viewBox="0 0 9 8"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 3h1v2H5zM7 1h1v6H7z"/></svg>';
+const ICON_SOUND_OFF = '<svg viewBox="0 0 9 8"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM6 3h1v2H6zM7 2h1v1H7zM5 5h1v1H5zM7 5h1v1H7z"/></svg>';
+function syncBar() {
+  $('bUnits').textContent = imperial() ? 'IMP' : 'MET';
+  $('bSound').innerHTML = settings.sound ? ICON_SOUND_ON : ICON_SOUND_OFF;
+  $('bSound').classList.toggle('on', !!settings.sound);
+}
+function toggleUnits() { settings.units = imperial() ? 'metric' : 'imperial'; saveSettings(); syncBar(); }
+$('bUnits').addEventListener('click', toggleUnits);
+$('bSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); syncBar(); if (settings.sound) blip(); });
+$('bSet').addEventListener('click', openSettings);
+$('bRetry').addEventListener('click', () => { state.lastLiveTry = 0; pollNow(); });
+
+/* Fullscreen: real fullscreen if allowed, otherwise fill the window */
+const widget = $('widget');
+function toggleFs() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document); return;
+  }
+  if (widget.classList.contains('fs')) { widget.classList.remove('fs'); return; }
+  widget.classList.add('fs');
+  const req = widget.requestFullscreen || widget.webkitRequestFullscreen;
+  if (req) { try { const r = req.call(widget); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+}
+function onFsChange() { if (!(document.fullscreenElement || document.webkitFullscreenElement)) widget.classList.remove('fs'); }
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+$('bFs').addEventListener('click', toggleFs);
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  if (e.key === 'Escape') closeSheets();
+  else if (e.key === 'f' || e.key === 'F') toggleFs();
+  else if (e.key === 'u' || e.key === 'U') toggleUnits();
+});
+
+/* Pause polling when the window is hidden, catch up when it's back */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearTimeout(pollTimer);
+  else if (Date.now() - state.lastPollAt > CONFIG.pollSeconds * 1000) pollNow();
+  else schedulePoll();
+});
+
+/* =====================================================================
+   START
+   ===================================================================== */
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(layout).observe(screenEl);
+window.addEventListener('resize', layout);
+syncBar();
+layout();
+requestAnimationFrame(loop);
+pollNow();
+</script>
+</body>
+</html>
