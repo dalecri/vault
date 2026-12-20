@@ -10,6 +10,7 @@
   One file, no accounts, no build step. Open it in Chrome, Edge, Safari or Firefox.
 
   Quick map of this file:
+    Start it with "Start Sky Above.bat" (live data needs the helper).
     1. CSS (look of the card, buttons, settings sheet)
     2. HTML (the LED screen, toolbar, settings + details sheets)
     3. JS  -> "EASY KNOBS" block at the very top is the stuff you'll want to tweak
@@ -109,14 +110,13 @@
     </div>
 
     <div class="banner" id="banner" hidden>
-      <div class="top"><b>Live feed unreachable. Showing demo planes.</b><button class="btn" id="bRetry">RETRY</button></div>
+      <div class="top"><b>Live data needs the helper. Showing demo planes.</b><button class="btn" id="bRetry">RETRY</button></div>
       <details>
         <summary>How to fix</summary>
         <ol>
-          <li>Check your internet connection.</li>
-          <li>Pick another data source in settings (gear icon).</li>
-          <li>If this opened inside an app preview or a locked-down browser, open the file directly in Chrome, Edge, Safari or Firefox.</li>
-          <li>Still blocked? Serve it locally. In the file's folder run <code>python3 -m http.server</code>, then open <code>http://localhost:8000/sky-above.html</code></li>
+          <li>Put <code>sky-above.html</code>, <code>sky-above-helper.ps1</code> and <code>Start Sky Above.bat</code> in the same folder.</li>
+          <li>Double-click <code>Start Sky Above.bat</code>. It opens this widget at <code>http://localhost:8787</code>.</li>
+          <li>Helper running but still demo? Check your internet, or pick the other source in settings.</li>
         </ol>
         <small id="bErr"></small>
       </details>
@@ -154,9 +154,8 @@
     <label class="field">Data source
       <select id="sSrc">
         <option value="auto">Auto (best available)</option>
-        <option value="adsblol">adsb.lol</option>
-        <option value="airplaneslive">airplanes.live</option>
         <option value="adsbfi">adsb.fi</option>
+        <option value="adsblol">adsb.lol (every 3 min)</option>
         <option value="demo">Demo planes</option>
       </select>
     </label>
@@ -184,7 +183,9 @@ const CONFIG = {
   pollSeconds: 10,       // how often to ask for fresh planes (please keep >= 5)
   fps: 24,               // LED redraw speed. Lower = less CPU
   units: 'metric',       // 'metric' or 'imperial'
-  source: 'auto',        // 'auto', 'adsblol', 'airplaneslive', 'adsbfi', 'demo'
+  source: 'auto',        // 'auto', 'adsbfi', 'adsblol', 'demo'
+  helper: 'http://localhost:8787', // the little helper started by "Start Sky Above.bat"
+  adsblolMinSeconds: 180,  // adsb.lol allows ~500 requests/day, so only ask it every 3 min
   fallbackRetrySeconds: 30, // when live data fails, how often to retry it
   colors: {              // LED colours
     off:   '#1f1914',    // unlit dots (the matrix you see in the dark)
@@ -260,14 +261,17 @@ const PLANE = [
 ];
 
 /* =====================================================================
-   DATA SOURCES (all free, no key). Each returns aircraft near a point.
+   DATA SOURCES (free, no key). These sites don't let web pages read them
+   directly (CORS), so we go through the local helper first, then try
+   direct in case that ever changes.
    ===================================================================== */
 const SOURCES = {
-  adsblol:       { name: 'adsb.lol',       url: (la, lo, nm) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${nm}` },
-  airplaneslive: { name: 'airplanes.live', url: (la, lo, nm) => `https://api.airplanes.live/v2/point/${la}/${lo}/${nm}` },
-  adsbfi:        { name: 'adsb.fi',        url: (la, lo, nm) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}` },
+  adsbfi:  { name: 'adsb.fi',  url: (la, lo, nm) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${nm}` },
+  adsblol: { name: 'adsb.lol', url: (la, lo, nm) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${nm}` },
 };
-const ROUTE_URL = 'https://api.adsb.lol/api/0/routeset'; // best-guess routes by callsign
+// If this page was opened through the helper, talk to it on the same address
+const HELPER = (/^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
+  ? location.origin : CONFIG.helper;
 
 /* Demo fleet used when live data is off or blocked */
 const DEMO_FLEET = [
@@ -287,7 +291,9 @@ const STORE = 'skyAbove.v1';
 function loadSettings() {
   const d = { lat: CONFIG.home.lat, lon: CONFIG.home.lon, label: CONFIG.home.label, radiusKm: CONFIG.radiusKm,
               units: CONFIG.units, sound: false, source: CONFIG.source };
-  try { return Object.assign(d, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { return d; }
+  try { Object.assign(d, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
+  if (!['auto', 'adsbfi', 'adsblol', 'demo'].includes(d.source)) d.source = 'auto'; // old saved choices
+  return d;
 }
 function saveSettings() { try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch (e) {} }
 const settings = loadSettings();
@@ -302,6 +308,7 @@ const state = {
   lastPollAt: Date.now(), lastGood: null, lastLiveTry: 0, lastError: '',
   polling: false, view: null, featuredHex: null, listRows: [], radarDots: [],
   detailHex: null, prevInRange: null, lastBlip: 0, routePauseUntil: 0, lastDemoTick: 0,
+  via: '', lolLast: 0,
 };
 let demo = [];
 let pollTimer = null;
@@ -368,7 +375,7 @@ function fmtVs(fpm) {
    ===================================================================== */
 const BLEND_MS = 2000;
 function modelAt(m, now) {
-  const dt = clamp((now - m.t) / 1000, 0, 45);
+  const dt = clamp((now - m.t) / 1000, 0, 200);
   let pos = { lat: m.lat, lon: m.lon };
   if (m.track != null && m.gs) pos = destination(pos, m.track, m.gs * 1.852 * dt / 3600);
   const alt = m.alt == null ? null : Math.max(0, m.alt + (m.vr || 0) * dt / 60);
@@ -444,11 +451,24 @@ async function fetchJSON(url, opts = {}, ms = 8000) {
 const queryNm = () => Math.min(250, Math.max(1, Math.ceil(Math.max(settings.radiusKm * 3, 150) / 1.852)));
 
 async function fetchSource(key) {
-  const url = SOURCES[key].url(settings.lat.toFixed(4), settings.lon.toFixed(4), queryNm());
-  const data = await fetchJSON(url);
-  const list = data && (data.ac || data.aircraft);
-  if (!Array.isArray(list)) throw new Error('unexpected reply');
-  return list;
+  const la = settings.lat.toFixed(4), lo = settings.lon.toFixed(4), nm = queryNm();
+  const tries = [
+    ['helper', `${HELPER}/api/aircraft?src=${key}&lat=${la}&lon=${lo}&nm=${nm}`],
+    ['direct', SOURCES[key].url(la, lo, nm)],
+  ];
+  let lastErr = null;
+  for (const [via, url] of tries) {
+    try {
+      const data = await fetchJSON(url, {}, via === 'helper' ? 9000 : 6000);
+      const list = data && (data.ac || data.aircraft);
+      if (!Array.isArray(list)) throw new Error(data && data.error ? data.error : 'unexpected reply');
+      state.via = via;
+      return list;
+    } catch (e) {
+      lastErr = new Error(`${via}: ${e.name === 'AbortError' ? 'timed out' : (e.message || e)}`);
+    }
+  }
+  throw lastErr;
 }
 
 async function poll() {
@@ -463,11 +483,15 @@ async function poll() {
     const inFallback = state.mode === 'fallback';
     if (!inFallback || Date.now() - state.lastLiveTry >= CONFIG.fallbackRetrySeconds * 1000) {
       state.lastLiveTry = Date.now();
-      const keys = settings.source === 'auto'
-        ? [...new Set([state.lastGood || 'adsblol', 'adsblol', 'airplaneslive', 'adsbfi'])]
-        : [settings.source];
+      const keys = settings.source === 'auto' ? ['adsbfi', 'adsblol'] : [settings.source];
       for (const k of keys) {
+        // adsb.lol has a daily cap: between its 3-min fetches, just keep gliding the planes
+        if (k === 'adsblol' && Date.now() - state.lolLast < CONFIG.adsblolMinSeconds * 1000) {
+          if (state.mode === 'live' && state.lastGood === 'adsblol') return;
+          continue;
+        }
         try {
+          if (k === 'adsblol') state.lolLast = Date.now();
           const list = await fetchSource(k);
           if (state.mode !== 'live') resetPlanes();
           ingest(list, SOURCES[k].name);
@@ -475,7 +499,7 @@ async function poll() {
           lookupRoutes();
           return;
         } catch (e) {
-          state.lastError = `${SOURCES[k].name}: ${e.name === 'AbortError' ? 'timed out' : (e.message || e)}`;
+          state.lastError = `${SOURCES[k].name} (${e.message || e})`;
         }
       }
     }
@@ -502,7 +526,7 @@ async function pollNow() { clearTimeout(pollTimer); await poll(); schedulePoll()
 /* Routes: ADS-B itself has no origin/destination, so we ask adsb.lol's
    community route database by callsign. Best guess, can be wrong or missing. */
 async function lookupRoutes() {
-  if (Date.now() < state.routePauseUntil) return;
+  if (state.via !== 'helper' || Date.now() < state.routePauseUntil) return; // routes need the helper
   const v = computeView(Date.now());
   const cands = v.inRange.slice(0, 4).concat(v.inRange.length ? [] : v.outRange.slice(0, 1));
   const need = cands.filter(x => {
@@ -513,7 +537,7 @@ async function lookupRoutes() {
   if (!need.length) return;
   need.forEach(x => routeCache.set(x.p.flight, { route: null, pending: true, t: Date.now() }));
   try {
-    const res = await fetchJSON(ROUTE_URL, {
+    const res = await fetchJSON(HELPER + '/api/routes', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ planes: need.map(x => ({ callsign: x.p.flight, lat: x.pos.lat, lng: x.pos.lon })) }),
     });
