@@ -43,6 +43,9 @@
   .screen{position:relative;width:100%;aspect-ratio:160/102;border-radius:14px;background:#070707;overflow:hidden;
     box-shadow:inset 0 0 0 1px #1d1d22,inset 0 3px 14px #000}
   .screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+  #globeC{display:none}
+  .screen.globe #globeC{display:block}
+  .screen.globe #gridC,.screen.globe #ledC,.screen.globe #glowC{display:none}
   #glowC{filter:blur(var(--glow)) saturate(1.3);opacity:.9;mix-blend-mode:screen}
   .screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
     background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
@@ -107,6 +110,7 @@
       <canvas id="gridC"></canvas>
       <canvas id="ledC"></canvas>
       <canvas id="glowC"></canvas>
+      <canvas id="globeC"></canvas>
     </div>
 
     <div class="banner" id="banner" hidden>
@@ -125,6 +129,9 @@
     <div class="bar">
       <button class="btn" id="bUnits" title="Units (U)">MET</button>
       <span class="grow"></span>
+      <button class="btn" id="bGlobe" title="Globe view (G)">
+        <svg viewBox="0 0 9 9" fill-rule="evenodd"><path d="M3 0h3v1h1v1h1v1h1v3H8v1H7v1H6v1H3V8H2V7H1V6H0V3h1V2h1V1h1zM4 1v7h1V1zM1 4v1h7V4z"/></svg>
+      </button>
       <button class="btn" id="bSound" title="Sound"></button>
       <button class="btn" id="bFs" title="Fullscreen (F)">
         <svg viewBox="0 0 9 9"><path d="M0 0h3v1H1v2H0zM6 0h3v3H8V1H6zM0 6h1v2h2v1H0zM8 6h1v3H6V8h2z"/></svg>
@@ -290,7 +297,7 @@ const DEMO_FLEET = [
 const STORE = 'skyAbove.v1';
 function loadSettings() {
   const d = { lat: CONFIG.home.lat, lon: CONFIG.home.lon, label: CONFIG.home.label, radiusKm: CONFIG.radiusKm,
-              units: CONFIG.units, sound: false, source: CONFIG.source };
+              units: CONFIG.units, sound: false, source: CONFIG.source, view: 'led' };
   try { Object.assign(d, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   if (!['auto', 'adsbfi', 'adsblol', 'demo'].includes(d.source)) d.source = 'auto'; // old saved choices
   return d;
@@ -618,7 +625,7 @@ function layout() {
   const r = screenEl.getBoundingClientRect();
   if (!r.width) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  for (const c of [gridC, ledC, glowC]) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  for (const c of [gridC, ledC, glowC, globeC]) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
   // Static unlit matrix (drawn once per resize)
   const px = gridC.width / W, py = gridC.height / H, rad = Math.min(px, py) * 0.36;
   const path = new Path2D();
@@ -785,6 +792,278 @@ function drawList(view) {
 }
 
 /* =====================================================================
+   GLOBE VIEW (globe button or G key)
+   A dot-matrix Earth swaying gently around home. Nearby planes are drawn
+   MAGNIFIED around home (see GLOBE.magnify) so a 50 km radius is visible
+   from space. Not to scale on purpose.
+   ===================================================================== */
+const GLOBE = {
+  magnify: 35,          // spread nearby planes out (35 = your 50 km radius looks 1750 km wide)
+  farSquash: 6,         // planes outside your radius get spread less, so they stay near home
+  dotStep: 1.1,         // degrees between globe dots. Smaller = denser (and slower)
+  tilt: 32,             // latitude the camera looks at
+  swing: 26,            // how far the globe sways left/right (degrees)
+  swingSeconds: 45,     // one full sway
+  specks: 110,          // tiny decorative specks orbiting the globe (0 = none)
+  colors: {
+    bg: '#030305', land: '#7cc04f', landDim: '#35592a', sea: '#7486d6', seaDim: '#262f5c',
+    grid: '#c8383d', home: '#ff86c0', ring: '#ffb547', orbit: '#eef2fa',
+    near: '#ffb547', plane: '#ff9a45', far: '#9fb4ff', hud: '#eef2fa', hudDim: '#7d8494',
+    hudLine: '#2c64c4', hudRed: '#b8333a',
+  },
+};
+const LAND_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/v8/AOD//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+///D/////5//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAH/j/+//////8PAAAAgB0AAHgAAAAAAH8AAAAAAAAAAAAAAAAAAAAAAAAAAOD//wP8//////8BAACAfx4AAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAA4+I73//n///////8AAAAAfwAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAOAQACDwP4D///////8BAAAAPAQAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADzAgPP5H8D//////38AAAAAAAAAAAAA4AEAAAD+DwAAAAAAAAAAAAAAAAAAAIC/g7PfBwAA/v////8AAAAAAAAAAADgBwAAwP//PwAA4B8AAAAAAAAAAAAAAAAMAAB8AgAA+P////8AAAAAAAAAAABwAAAA/P//AwAAAAAAAAAAAAAAAAAAAP8Ahvc5OwAA8P///38AAAAAAAAAAAAcAADg////34cHAAcAAAAAAAAAAAAAgN9/xzf8RwAA4P///z8AAAAAAAAAAAAPAB7g//////8fgD8AAAAAAQAAAAAAAO//B3f8/wsA4P///z8AAAAAAAAAAAAPAG////////8f2f8HAAAAAAD4HwAAAAD4H/D4/38A4P///xMAAAAAAPAHAAAAgN//////////////DwAAAAD+///h/4//H+/Bg/8BwP7//w8AAAAAwP8fAAAAj9///////////////88/A+D///////8DB8TPB/4AAP///wAAAAAA8P//AwDjf77/////////////////DwD////////////vh/kPwP//BwAAAAAA/P//H/P//5//////////////////34H8////////////Afw/gP//AQAQAAAA/v8fH////+///////////////////vD///////////9fAPwYgP8PAOA/AAAA/+N/8P//////////////////////QID4///////////Pw/0DAP8HAMAfAACA//F//v////////////////////8/AAP4///////////BBPAHAP4HAAAAAADg//z///////////////////////9/AID///////////8AQ4ABAPwBAAAAAAD8P/7///////////////////////9fAMD//////////z8AwA8AAPgBAAAAAAD+H/7/////////////////////Of8BAID///z//////z8AwD8AAMABAAAAAAD+P/z///////////////////9/wH8AAAD8MwD//////x8AwH8MAAAAAAAAAAD+P2D///////////////////95cAAAAACAAwD8/////38AwP8eAAAAAAAAgAGcH/D//////////////////wEAOAAAAADADgDA/////38AgP8/AAAAAAAAwANAH/T//////////////////wAAfgAAAAAwAAAA//////8PgP8/AAAAAAAAwAFwD/7/////////////////PwAAfwAAAAAGAAAA//////8/wP//AAAAAAAAwAOwA/7/////////////////DwCAPwAAAIAAAAAA/v//////8///BwAAAAAAOAcgcP//////////////////HwAAHwAAAAAAAACA+P//////4///DwAAAAAAOA74/////////////////////wUADwAAAAAAAAAA8P//////4///DwAAAAAAGD///////////////////////wUAAwAAAAAAAAAA8P//////7///FwAAAAAAAB///////////////////////wUAAgAAAAAAAAAA0P//////////DAAAAAAAgOH//////////////////////w0AAAAAAAAAAAAAYP////////8xLAAAAAAAAPz//////////////////////wwAAAAAAAAAAAAAAP7//////38HfgAAAAAAgP///////////////////////wQAAAAAAAAAAAAAAP3///////8HUAAAAAAAAP7/////////////////////fwQAAAAAAAAAAAAAAP////////+XAAAAAAAAAPz///93/D/+////////////PwwAAAAAAAAAAAAAAP////////9/AAAAAAAAAPj//f9j/g/+////////////HwAAAAAAAAAAAAAAAP////////8MAAAAAAAAAPj/+P8B/Mf/////////////DwQAAAAAAAAAAAAAAP///////z8AAAAAAAAAcPzH8/8A8I//////////////Bx4AAAAAAAAAAAAAAP///////x8AAAAAAAAA+H+Aw/8AwA/+//////////9/AA8AAAAAAAAAAAAAAP///////x8AAAAAAAAA+D8Aj//w4R/8//////////8/AAAAAAAAAAAAAAAAAP///////wMAAAAAAAAA+B8wuE/+/z/+/////////98fAAMAAAAAAAAAAAAAAP///////wMAAAAAAAAA+A8wEMf//x/+/////////0cOAAMAAAAAAAAAAAAAAP7//////wEAAAAAAAAA+A8AAM7//x/8/////////wMOAAEAAAAAAAAAAAAAAP7//////wAAAAAAAAAA+AcABob//z/8/////////zccwAEAAAAAAAAAAAAAAPz//////wAAAAAAAAAAQOB/AAQ2/////////////x8c8AEAAAAAAAAAAAAAAPj//////wAAAAAAAAAAQPx/AAAA/////////////w8Y/gEAAAAAAAAAAAAAAPD/////fwAAAAAAAAAA4P8/AAAA/////////////w+EGwAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAA8P9/AACA/////////////x/AAwAAAAAAAAAAAAAAAID/////DwAAAAAAAAAA+P//BwaA/////////////x/AAAAAAAAAAAAAAAAAAID9////BwAAAAAAAAAA/P//D3+E/////////////z9AAAAAAAAAAAAAAAAAAAD5////BwAAAAAAAAAA/P//f////////////////x8AAAAAAAAAAAAAAAAAAADy/x8GBgAAAAAAAAAA/P/////v/8///////////z8AAAAAAAAAAAAAAAAAAAD0/w8ABgAAAAAAAAAA/v////+//4///////////z8AAAAAAAAAAAAAAAAAAADu/wcADgAAAAAAAACA//////8f/x/+/////////x8AAAAAAAAAAAAAAAAAAACI/wcALAAAAAAAAADA//////8//z/g/////////w8AAAAAAAAAAAAAAAAAAACQ/wcACAAAAAAAAADg//////9//r+A/////////wcAAAAAAAAAAAAAAAAAAAAQ/wMAAAAAAAAAAADg//////9//n8cgP///////ycAAAAAAAAAAAAAAAAAAAAA/gMAAAAAAAAAAADw////////+P9/AP///////xEAAAAAAAAAAAAAAAAAAAAA/AMAHQAAAAAAAADw////////+P//APz/f///fxAAAAAAAAAAAAAAAAAAAAAA+AcAYAAAAAAAAAD4////////+f9/APz/B///BgAAAAAAAAAAAAAAAAAAAAAA/AccgAEAAAAAAADw////////8f9/AOD/B/5/AAAAAAAAAAAAAAAAAQAAAAAA+A8eADgAAAAAAADw////////4f8/AOD/Afw/BgAAAAAAAAAAAAAAAAAAAAAA8J8PAPwCAAAAAADw////////4/8fAOD/APw/AgAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAAAAADw////////x/8HAOB/APx/ADAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAAD4////////h/8BAOA/APz/ADAAAAAAAAAAAAAAAAAAAAAAAID/AAAAAAAAAAD4////////j/8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAD4////////nx8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAD4////////vwcAAIAPAMD/AcAAAAAAAAAAAAAAAAAAAAAAAADgAQAAAAAAAAD4////////fwAAAIAPAMD8AQABAAAAAAAAAAAAAAAAAAAAAADAAAgAAAAAAADw////////f2AAAAAPAID4AUACAAAAAAAAAAAAAAAAAAAAAADAAe9TAAAAAADg/////////34AAAAPAEBwAAgAAAAAAAAAAAAAAAAAAAAAAAAAE+9/AAAAAADA/////////38AAAAXAEAgAAQCAAAAAAAAAAAAAAAAAAAAAAAAz///AAAAAACA/////////z8AAAASAMAAAIACAAAAAAAAAAAAAAAAAAAAAAAAyP//AQAAAACA/////////z8AAAAwAIAAAEAHAAAAAAAAAAAAAAAAAAAAAAAAgP//AwAAAAAA/v///////x8AAAAwAAADAAMBAAAAAAAAAAAAAAAAAAAAAAAAwP//fwAAAAAA/A/+/////x8AAAAAAAAHAAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wAAAAAAEAD8/////w8AAAAAADAGwAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wEAAAAAAADA/////wcAAAAAAGAG4AEAAAAAAAAAAAAAAAAAAAAAAAAA4P///wEAAAAAAADA/////wMAAAAAAMAM+AMAAAAAAAAAAAAAAAAAAAAAAAAA4P///wMAAAAAAADg/////wEAAAAAAIAL/gMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wMAAAAAAADg////fwAAAAAAAIAH/vMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wcAAAAAAADg////PwAAAAAAAAAP/gMAAQAAAAAAAAAAAAAAAAAAAAAA+P///38AAAAAAADg////PwAAAAAAAAAO/DmAAwAAAAAAAAAAAAAAAAAAAAAA+P///38BAAAAAADA////HwAAAAAAAAA+/DkA8gAAAAAAAAAAAAAAAAAAAAAA8P////8fAAAAAACA////DwAAAAAAAAA8wChE/gcAAAAAAAAAAAAAAAAAAAAA+P////8/AAAAAACA////BwAAAAAAAAA4AEAA8B8AAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAAAwAEAAxD8NAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAADAAQAAxP+AAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA/v//BwAAAAAAAACAHwAAwH8ABAAAAAAAAAAAAAAAAAAA4P//////AQAAAAAA/v//BwAAAAAAAAAAQFYEAMcAAAAAAAAAAAAAAAAAAAAA4P//////AAAAAAAA/v//DwAAAAAAAAAAAAgBAIABMAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/v//DwAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAgP////9/AAAAAAAA/P//DwAAAAAAAAAAAAAAAQQAAAAAAAAAAAAAAAAAAAAAgP////8/AAAAAAAA/v//HyAAAAAAAAAAAACAHwQAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA/v//HyAAAAAAAAAAAADADwwAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA////HzAAAAAAAAAAAADsDxwAAAAAAAAAAAAAAAAAAAAAAP7///8fAAAAAAAA////DzgAAAAAAAAAAAD/DxwAAAAAAAAAAAAAAAAAAAAAAPj///8fAAAAAAAA////Dz8AAAAAAAAAAAD/Pz4AAAiAAAAAAAAAAAAAAAAAAOD///8fAAAAAAAA////Ax8AAAAAAAAAAMD//z4AAABAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA////AB8AAAAAAAAAAMD//z8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAOD//38AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAPz///8BAAEAAAAAAAAAAAAAAAAAAMD///8HAAAAAAAA/P9/gA8AAAAAAAAAgP////8BAAIAAAAAAAAAAAAAAAAAAMD///8DAAAAAAAA/P//gA8AAAAAAAAAwP////8DAAAAAAAAAAAAAAAAAAAAAMD//38AAAAAAAAA/P9/AA8AAAAAAAAAwP////8HAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAA+P9/AAcAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAAAAOD//w8AAAAAAAAA+P8fAAIAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAA4P////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA8P8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAAAAOD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wEAAAAAAAAAwP8DAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAwP8BAAAAAAAAAAAAAP8D/P8PAAAAAAAAAAAAAAAAAAAAAPD/fwAAAAAAAAAAwH8AAAAAAAAAAAAAgP8A2P8HAAAAAAAAAAAAAAAAAAAAAPD/OwAAAAAAAAAAgAEAAAAAAAAAAAAAAAcA6P8HAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8DAAACAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAEAAAAAAAAAAAAAAAAAPz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAIAAAAAAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGgAAAA4AAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAALAAAAAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAIADAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAMABAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAP4DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAIAfAAAAAAAeeADADwAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAPD/AADA/////////z8AAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAgP///wH4//////////8DAAAAAAAAAAAAAAAAAAAAADAfAAAAAAAAAAAAAADw8////wP+////////////AwAAAAAAAAAAAAAAAAAAAHA/AAAAAAAAAAA8//P//////+D/////////////HwAAAAAAAAAAAAAAAAAAAP5+AAAAAAAA5v////////////D//////////////38AAAAAAAAAAAAAAAAAAAB+AAAAAACA/////////////////////////////38AAAAAAAAAYAYA4ON/OPh/AAAAAADw/////////////////////////////x8AAAAAAADwv/EXgP////8fAAAAAADw/////////////////////////////wMAAAAAAPz///////////8HAAAAAAD+/////////////////////////////wAAAAAAAPz//////////z8AAAAAAP///////////////////////////////wAAAADA/////////////wEAAAAA8P///////////////////////////////wAAAACH////////////PwAAAPgA/////////////////////////////////wcAAAAcgP//////////fwAAAP4BwP//////////////////////////////HwAAAAAAAP7//////////wf8wD8AwP//////////////////////////////DwAAAAAA/v////////////8HAAD4////////////////////////////////HwAAAAAA+P//////////////4f///////////////////////////////////wAAAAAA/P///////////////////////////////////////////////////x8A3x8AAP7///////////////////////////////////////////////////8/////f///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////'; // 1-degree land map (Natural Earth 110m), 1 bit per cell
+const LAND = Uint8Array.from(atob(LAND_B64), ch => ch.charCodeAt(0));
+function isLand(lat, lon) {
+  const r = clamp(Math.floor(90 - lat), 0, 179), c = ((Math.floor(lon + 180) % 360) + 360) % 360, i = r * 360 + c;
+  return (LAND[i >> 3] >> (i & 7)) & 1;
+}
+
+// Build the dot grid once: rings of dots per latitude (that gives the polar "target" look)
+const GD = (() => {
+  const sl = [], cl = [], lon = [], land = [];
+  for (let lat = -88; lat <= 88.01; lat += GLOBE.dotStep) {
+    const n = Math.max(1, Math.round(360 / GLOBE.dotStep * Math.cos(lat * toR)));
+    for (let i = 0; i < n; i++) {
+      const lo = -180 + (i + (Math.round(lat / GLOBE.dotStep) % 2) * 0.5) * 360 / n;
+      sl.push(Math.sin(lat * toR)); cl.push(Math.cos(lat * toR)); lon.push(lo * toR); land.push(isLand(lat, lo));
+    }
+  }
+  return { sl: Float32Array.from(sl), cl: Float32Array.from(cl), lon: Float32Array.from(lon), land: Uint8Array.from(land), n: sl.length };
+})();
+
+// Red grid lines: every 30 degrees
+const GRID = (() => {
+  const pts = [];
+  for (let lat = -60; lat <= 60; lat += 30) for (let lon = -180; lon < 180; lon += 1.2) pts.push([lat, lon]);
+  for (let lon = -180; lon < 180; lon += 30) for (let lat = -84; lat <= 84; lat += 1.2) pts.push([lat, lon]);
+  return pts.map(([a, b]) => [Math.sin(a * toR), Math.cos(a * toR), b * toR]);
+})();
+
+// Decorative specks on tilted orbits (pure decoration, not data)
+const SPECKS = Array.from({ length: GLOBE.specks }, () => ({
+  r: 1.06 + Math.random() * 0.22, inc: (Math.random() - 0.5) * 2.4, node: Math.random() * Math.PI * 2,
+  ph: Math.random() * Math.PI * 2, sp: (0.02 + Math.random() * 0.05) * (Math.random() < 0.5 ? -1 : 1),
+  col: Math.random() < 0.55 ? GLOBE.colors.plane : GLOBE.colors.far, a: 0.25 + Math.random() * 0.45,
+}));
+
+const globeC = $('globeC'), globeCtx = globeC.getContext('2d');
+let globeHits = [];
+
+// Orthographic projection. Returns x,y on the unit disc and z (> 0 = facing us)
+function gproj(latDeg, lonDeg, cam, r = 1) {
+  const la = latDeg * toR, sl = Math.sin(la), cl = Math.cos(la), dl = lonDeg * toR - cam.lon, cd = Math.cos(dl);
+  return { x: cl * Math.sin(dl) * r, y: (cam.cl * sl - cam.sl * cl * cd) * r, z: (cam.sl * sl + cam.cl * cl * cd) * r };
+}
+const gVisible = p => p.z > 0 || p.x * p.x + p.y * p.y > 1;
+
+function drawGlobe(now, view) {
+  const ctx = globeCtx, Wc = globeC.width, Hc = globeC.height;
+  if (!Wc) return;
+  const G = GLOBE.colors, dpr = Wc / Math.max(1, screenEl.clientWidth);
+  const R = Math.min(Wc, Hc) * 0.40, cx = Wc / 2, cy = Hc / 2 + Hc * 0.02;
+  const camLat = GLOBE.tilt * toR;
+  const camLon = (settings.lon + Math.sin(now / 1000 / GLOBE.swingSeconds * Math.PI * 2) * GLOBE.swing) * toR;
+  const cam = { sl: Math.sin(camLat), cl: Math.cos(camLat), lon: camLon };
+  const S = (p) => [cx + p.x * R, cy - p.y * R];
+  const h = home();
+  globeHits = [];
+
+  ctx.fillStyle = G.bg; ctx.fillRect(0, 0, Wc, Hc);
+
+  // soft halo
+  const halo = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.22);
+  halo.addColorStop(0, 'rgba(60,90,200,0.16)'); halo.addColorStop(1, 'rgba(60,90,200,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.22, 0, Math.PI * 2); ctx.fill();
+
+  // specks behind the globe
+  const speckPos = SPECKS.map(s => {
+    const t = s.ph + now / 1000 * s.sp, x0 = Math.cos(t) * s.r, y0 = Math.sin(t) * s.r;
+    const y1 = y0 * Math.cos(s.inc), z1 = y0 * Math.sin(s.inc);
+    return { x: x0 * Math.cos(s.node) - y1 * Math.sin(s.node), y: x0 * Math.sin(s.node) + y1 * Math.cos(s.node), z: z1, s };
+  });
+  const drawSpecks = front => speckPos.forEach(p => {
+    if ((p.z >= 0) !== front) return;
+    if (!front && p.x * p.x + p.y * p.y < 1) return; // hidden behind the globe
+    ctx.globalAlpha = p.s.a; ctx.fillStyle = p.s.col;
+    const [sx, sy] = S(p), d = 1.6 * dpr; ctx.fillRect(sx - d / 2, sy - d / 2, d, d);
+  });
+  drawSpecks(false); ctx.globalAlpha = 1;
+
+  // ocean disc (very dark so the dots pop)
+  ctx.fillStyle = '#05060d'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+
+  // red grid
+  const gs = Math.max(1, 1.1 * dpr), gp = new Path2D();
+  for (const [sl, cl, lo] of GRID) {
+    const dl = lo - cam.lon, cd = Math.cos(dl), z = cam.sl * sl + cam.cl * cl * cd;
+    if (z <= 0.02) continue;
+    gp.rect(cx + cl * Math.sin(dl) * R - gs / 2, cy - (cam.cl * sl - cam.sl * cl * cd) * R - gs / 2, gs, gs);
+  }
+  ctx.globalAlpha = 0.5; ctx.fillStyle = G.grid; ctx.fill(gp); ctx.globalAlpha = 1;
+
+  // globe dots: 4 buckets (land/sea x lit/edge)
+  const ds = Math.max(1.5, R / 105), paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+  for (let i = 0; i < GD.n; i++) {
+    const dl = GD.lon[i] - cam.lon, cd = Math.cos(dl);
+    const z = cam.sl * GD.sl[i] + cam.cl * GD.cl[i] * cd;
+    if (z <= 0.03) continue;
+    const px = cx + GD.cl[i] * Math.sin(dl) * R, py = cy - (cam.cl * GD.sl[i] - cam.sl * GD.cl[i] * cd) * R;
+    const land = GD.land[i], k = (land ? 0 : 2) + (z < 0.32 ? 1 : 0), d = land ? ds : ds * 0.55;
+    paths[k].rect(px - d / 2, py - d / 2, d, d);
+  }
+  [[0, G.land], [1, G.landDim], [2, G.sea], [3, G.seaDim]].forEach(([k, c]) => {
+    ctx.globalAlpha = k === 2 ? 0.7 : 1; ctx.fillStyle = c; ctx.fill(paths[k]);
+  });
+  ctx.globalAlpha = 1;
+
+  // range ring (magnified) around home
+  ctx.fillStyle = G.ring;
+  for (let a = 0; a < 360; a += 5) {
+    const q = destination(h, a, settings.radiusKm * GLOBE.magnify), p = gproj(q.lat, q.lon, cam, 1.004);
+    if (p.z > 0) { const [sx, sy] = S(p); ctx.globalAlpha = 0.7; ctx.fillRect(sx - dpr, sy - dpr, 2 * dpr, 2 * dpr); }
+  }
+  ctx.globalAlpha = 1;
+
+  // home: pulsing pin
+  const hp = gproj(h.lat, h.lon, cam, 1.004);
+  let homeXY = null;
+  if (hp.z > 0) {
+    const [sx, sy] = S(hp); homeXY = [sx, sy];
+    const pulse = (now % 2200) / 2200;
+    ctx.strokeStyle = G.home; ctx.lineWidth = 1.2 * dpr;
+    ctx.globalAlpha = 1 - pulse; ctx.beginPath(); ctx.arc(sx, sy, (3 + pulse * 14) * dpr, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = G.home; ctx.beginPath(); ctx.arc(sx, sy, 2.6 * dpr, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // planes (magnified around home), nearest first gets the orbit line
+  const all = view.inRange.concat(view.outRange);
+  const placed = all.map((v, i) => {
+    const r = settings.radiusKm, spread = v.d <= r ? v.d * GLOBE.magnify : r * GLOBE.magnify + (v.d - r) * GLOBE.farSquash;
+    const m = destination(h, v.brg, spread);
+    const lift = 1.012 + clamp((v.pos.alt || 0) / 45000, 0, 1) * 0.045;
+    return { v, m, lift, p: gproj(m.lat, m.lon, cam, lift), inR: v.d <= settings.radiusKm, near: i === 0 && v.d <= settings.radiusKm };
+  });
+
+  const nearest = placed.find(o => o.near);
+  if (nearest && nearest.v.p.model.track != null) {
+    ctx.strokeStyle = G.orbit; ctx.lineWidth = 1.1 * dpr;
+    let prev = null;
+    for (let s = -7000; s <= 7000; s += 120) {
+      const q = destination(nearest.m, nearest.v.p.model.track, s), p = gproj(q.lat, q.lon, cam, nearest.lift);
+      const ok = gVisible(p), xy = S(p);
+      if (ok && prev) {
+        ctx.globalAlpha = 0.85 * (1 - Math.abs(s) / 7000);
+        ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(xy[0], xy[1]); ctx.stroke();
+      }
+      prev = ok ? xy : null;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // far planes first, nearest last (on top)
+  placed.slice().reverse().forEach(o => {
+    if (!gVisible(o.p)) return;
+    const [sx, sy] = S(o.p), p = o.v.p;
+    let ang = 0;
+    if (p.model.track != null) {
+      const q = destination(o.m, p.model.track, 60), a2 = S(gproj(q.lat, q.lon, cam, o.lift));
+      ang = Math.atan2(a2[1] - sy, a2[0] - sx) + Math.PI / 2;
+    }
+    const scale = (o.near ? 1.7 : o.inR ? 1.25 : 0.85) * dpr;
+    const col = o.near ? G.near : o.inR ? G.plane : G.far;
+    drawMiniPlane(ctx, sx, sy, ang, scale, col, o.inR ? 1 : 0.7, now);
+    globeHits.push({ x: sx / dpr, y: sy / dpr, hex: p.hex });
+  });
+
+  drawSpecks(true); ctx.globalAlpha = 1;
+  if (homeXY) {
+    ctx.font = `600 ${10 * dpr}px "Helvetica Neue", Inter, system-ui, sans-serif`;
+    ctx.fillStyle = G.home; ctx.fillText(String(settings.label || 'HOME'), homeXY[0] + 7 * dpr, homeXY[1] - 6 * dpr);
+  }
+  drawGlobeHud(ctx, Wc, Hc, dpr, now, view);
+}
+
+// Tiny pixel plane (reuses the LED sprite) rotated to the plane's screen heading
+function drawMiniPlane(ctx, x, y, ang, scale, col, alpha, now) {
+  const blink = Math.floor(now / 600) % 2 === 0;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha = alpha;
+  const px = scale;
+  for (let r = 0; r < 13; r++) for (let c = 0; c < 13; c++) {
+    const ch = PLANE[r][c]; if (ch === '.') continue;
+    ctx.fillStyle = ch === 'A' ? col : ch === 'W' ? C.cyan : ch === 'L' ? (blink ? C.red : col) : ch === 'R' ? (blink ? C.green : col) : C.white;
+    ctx.fillRect((c - 6) * px - px / 2, (r - 6) * px - px / 2, px * 1.02, px * 1.02);
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+// HUD frame + text, like a mission display
+function drawGlobeHud(ctx, Wc, Hc, dpr, now, view) {
+  const G = GLOBE.colors, m = 10 * dpr, top = 30 * dpr, bot = Hc - 22 * dpr;
+  const font = (px, w = 500) => `${w} ${px * dpr}px "Helvetica Neue", Inter, system-ui, sans-serif`;
+  ctx.lineWidth = Math.max(1, 0.8 * dpr);
+
+  // blue rails + red dotted verticals + little squares where they cross
+  ctx.strokeStyle = G.hudLine; ctx.globalAlpha = 0.8;
+  ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(Wc, top); ctx.moveTo(0, bot); ctx.lineTo(Wc, bot); ctx.stroke();
+  ctx.strokeStyle = G.hudRed; ctx.setLineDash([2 * dpr, 3 * dpr]);
+  ctx.beginPath(); ctx.moveTo(m * 1.6, 0); ctx.lineTo(m * 1.6, Hc); ctx.moveTo(Wc - m * 1.6, 0); ctx.lineTo(Wc - m * 1.6, Hc); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.strokeStyle = G.hud;
+  [[m * 1.6, top], [Wc - m * 1.6, top], [m * 1.6, bot], [Wc - m * 1.6, bot]].forEach(([x, y]) => ctx.strokeRect(x - 2.5 * dpr, y - 2.5 * dpr, 5 * dpr, 5 * dpr));
+
+  // ticks along the top and bottom edges
+  ctx.globalAlpha = 0.6;
+  for (let x = m * 3; x < Wc - m * 2; x += 14 * dpr) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 3 * dpr); ctx.moveTo(x, Hc); ctx.lineTo(x, Hc - 3 * dpr); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // corner + side brackets
+  const b = 7 * dpr;
+  ctx.beginPath();
+  ctx.moveTo(Wc - m - b, m); ctx.lineTo(Wc - m, m); ctx.lineTo(Wc - m, m + b);
+  ctx.moveTo(m, Hc - m - b); ctx.lineTo(m, Hc - m); ctx.lineTo(m + b, Hc - m);
+  ctx.moveTo(Wc - m - b, Hc - m); ctx.lineTo(Wc - m, Hc - m); ctx.lineTo(Wc - m, Hc - m - b);
+  ctx.moveTo(m, Hc / 2); ctx.lineTo(m + b, Hc / 2); ctx.moveTo(m + b, Hc / 2 - b / 2); ctx.lineTo(m + b, Hc / 2 + b / 2);
+  ctx.moveTo(Wc - m, Hc / 2); ctx.lineTo(Wc - m - b, Hc / 2); ctx.moveTo(Wc - m - b, Hc / 2 - b / 2); ctx.lineTo(Wc - m - b, Hc / 2 + b / 2);
+  ctx.stroke();
+
+  // text
+  const d = new Date(now), p2 = n => String(n).padStart(2, '0');
+  const tx = m * 3.2;
+  ctx.textBaseline = 'top';
+  ctx.font = font(11); ctx.fillStyle = G.hud;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${p2(d.getDate())}  ${p2(d.getMonth() + 1)}  ${d.getFullYear()}   ${p2(d.getHours())}:${p2(d.getMinutes())}`, Wc / 2, 12 * dpr);
+  ctx.textAlign = 'right';
+  const live = state.mode === 'live';
+  ctx.fillStyle = live ? C.mint : state.mode === 'loading' ? G.hudDim : C.pink;
+  ctx.fillText(live ? '● LIVE' : state.mode === 'loading' ? '···' : '● DEMO', Wc - m * 3.2, 12 * dpr);
+  ctx.textAlign = 'left';
+
+  const n = view.inRange[0];
+  ctx.fillStyle = G.hud;
+  if (n) {
+    const p = n.p, r = routeInfo(p);
+    ctx.font = font(11, 600); ctx.fillText(`${callsign(p)}  ${p.type || ''}`, tx, top + 8 * dpr);
+    ctx.font = font(10);
+    const lines = [r.txt.startsWith('ROUTE') ? null : r.txt, `${fmtAlt(n.pos.alt, true)}   ${fmtDist(n.d)} ${compass(n.brg)}`].filter(Boolean);
+    lines.forEach((t, i) => ctx.fillText(t, tx + 14 * dpr, top + (22 + i * 13) * dpr));
+  } else {
+    ctx.font = font(11, 600); ctx.fillText('QUIET SKY', tx, top + 8 * dpr);
+    const o = view.outRange[0];
+    if (o) { ctx.font = font(10); ctx.fillText(`next ${callsign(o.p)}  ${fmtDist(o.d)} ${compass(o.brg)}`, tx + 14 * dpr, top + 22 * dpr); }
+  }
+  ctx.font = font(10); ctx.fillStyle = G.hudDim;
+  const la = settings.lat, lo = settings.lon;
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(`${Math.abs(la).toFixed(2)}°${la >= 0 ? 'N' : 'S'}  ${Math.abs(lo).toFixed(2)}°${lo >= 0 ? 'E' : 'W'}`, tx, bot - 6 * dpr);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${view.inRange.length} in ${settings.radiusKm} km  ·  ×${GLOBE.magnify}`, Wc - m * 3.2, bot - 6 * dpr);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+/* =====================================================================
    MAIN LOOP
    ===================================================================== */
 let lastFrame = 0;
@@ -807,6 +1086,7 @@ function frame(now, dt) {
   state.view = view;
   checkArrivals(view, now);
 
+  if (settings.view === 'globe') { drawGlobe(now, view); return; }
   fb.fill(null);
   drawHeader(now);
   drawPollBar(now);
@@ -854,6 +1134,12 @@ function checkArrivals(view, now) {
    ===================================================================== */
 function hitTest(e) {
   const r = screenEl.getBoundingClientRect();
+  if (settings.view === 'globe') {
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = null, bd = 14;
+    for (const g of globeHits) { const dd = Math.hypot(g.x - x, g.y - y); if (dd < bd) { bd = dd; best = g.hex; } }
+    return best;
+  }
   const gx = (e.clientX - r.left) / r.width * W, gy = (e.clientY - r.top) / r.height * H;
   let best = null, bd = 4;
   for (const d of state.radarDots) { const dd = Math.hypot(d.x - gx, d.y - gy); if (dd < bd) { bd = dd; best = d.hex; } }
@@ -954,11 +1240,15 @@ const ICON_SOUND_ON  = '<svg viewBox="0 0 9 8"><path d="M0 3h2v2H0zM2 2h1v4H2zM3
 const ICON_SOUND_OFF = '<svg viewBox="0 0 9 8"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM6 3h1v2H6zM7 2h1v1H7zM5 5h1v1H5zM7 5h1v1H7z"/></svg>';
 function syncBar() {
   $('bUnits').textContent = imperial() ? 'IMP' : 'MET';
+  screenEl.classList.toggle('globe', settings.view === 'globe');
+  $('bGlobe').classList.toggle('on', settings.view === 'globe');
   $('bSound').innerHTML = settings.sound ? ICON_SOUND_ON : ICON_SOUND_OFF;
   $('bSound').classList.toggle('on', !!settings.sound);
 }
+function toggleView() { settings.view = settings.view === 'globe' ? 'led' : 'globe'; saveSettings(); syncBar(); }
 function toggleUnits() { settings.units = imperial() ? 'metric' : 'imperial'; saveSettings(); syncBar(); }
 $('bUnits').addEventListener('click', toggleUnits);
+$('bGlobe').addEventListener('click', toggleView);
 $('bSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); syncBar(); if (settings.sound) blip(); });
 $('bSet').addEventListener('click', openSettings);
 $('bRetry').addEventListener('click', () => { state.lastLiveTry = 0; pollNow(); });
@@ -984,6 +1274,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeSheets();
   else if (e.key === 'f' || e.key === 'F') toggleFs();
   else if (e.key === 'u' || e.key === 'U') toggleUnits();
+  else if (e.key === 'g' || e.key === 'G') toggleView();
 });
 
 /* Pause polling when the window is hidden, catch up when it's back */
