@@ -105,7 +105,7 @@
 
    models: ruffleVase, wavyVase, stripeVase, knot, mobile, calendar, stack, notebook,
            mushroom (tap = lamp on/off), bird (tap = hop + chirp), camera (tap = flash),
-           monstera, pothos (tap = rustle), luckyCat (always waving; tap = fast wave and bell), clock (shows the real time; tap = 12 / 24 hour), cherries (tap = wobble), rainbow, blocks, polaroid,
+           monstera, pothos (tap = rustle), luckyCat (always waving; tap = fast wave and bell), clock (shows the real time; tap = 12 / 24 hour), cherries (tap = wobble), rainbow, blocks, polaroid, vhs, vcr (tap = tape in / out),
            cassette
    type "album" -> a vinyl record: title, creator, track, mood, bpm, key, color.
           Drag a pulled-out record onto the turntable, or pull one out and tap the turntable.
@@ -147,7 +147,10 @@ const ITEMS = [
   { type:"object", model:"mushroom", title:"Mushroom lamp",  detail:"Opal glass",       color:"#4f86ef", spot:"cubby1" },
   { type:"object", model:"bird",     title:"Blackbird",      detail:"Lacquered wood",   color:"#141414", spot:"cubby2", angle:-25 },
   { type:"object", model:"camera",   title:"Camera",         detail:"35 mm rangefinder", color:"#151515", spot:"cubby3", z:2, angle:-14 },
-  { type:"object", model:"cherries", title:"Cherries",       detail:"Blown glass",      color:"#d81f2b", spot:"cubby4" },
+  // a VHS player with a tape half in the slot. Tap it: the tape slides in and plays; tap again to eject.
+  // tape: the label on the tape inside. stripes: its colours. display: colour while playing. displayIdle: colour when stopped.
+  { type:"object", model:"vcr",      title:"VHS player",     detail:"Tap to play",      color:"#d9dbde", spot:"cubby4", z:2, angle:-5,
+    tape:"Home movies", stripes:["#e4572e", "#f2c14e", "#2a9d8f"], display:"#58f0dc", displayIdle:"#f2b630" },
   { type:"object", model:"clock",    title:"Desk clock",     detail:"Red LED",          color:"#f1ece2", spot:"cubby5" },
 
   { type:"object", model:"blocks",   title:"Colour stack",   detail:"Seven layers",     color:"#e2412f", spot:"cubby6" },
@@ -170,6 +173,24 @@ const ITEMS = [
   { type:"object", model:"polaroid", title:"Neo",     detail:"Downstairs",  color:"#6f7d8c", spot:"drawer2", x:-34, z:1, angle:5 },
   { type:"object", model:"polaroid", title:"Ramses",  detail:"Upstairs",    color:"#c79b5b", spot:"drawer2", x:-20, angle:-3 },
   { type:"object", model:"polaroid", title:"Diego",   detail:"Upstairs",    color:"#8c6a4a", spot:"drawer2", x:-6, z:2, angle:9 },
+  // VHS tapes standing in rows, the spine (with the title) facing up. Tap one to pull it out and read it.
+  // tilt (optional): how far a tape tips toward you, so you can see its title (22 if left out).
+  // row: front to back. To add one, copy a line and give it a new x / z.
+  { type:"object", model:"vhsSpine", title:"Summer '98", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:11.4, z:-7.6, angle:-1.1, stripes:["#f2c14e", "#e4572e"] },
+  { type:"object", model:"vhsSpine", title:"Cats, vol. 1", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:30.6, z:-7.6, angle:-2.6, stripes:["#9b5de5"] },
+  { type:"object", model:"vhsSpine", title:"Cats, vol. 2", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:49.7, z:-7.6, angle:0.5, stripes:["#9b5de5", "#00a6d6"] },
+  { type:"object", model:"vhsSpine", title:"Snow day", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:11.9, z:-4.2, angle:-2.8, stripes:["#5b8def"] },
+  { type:"object", model:"vhsSpine", title:"Birthday 2003", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:30.6, z:-4.2, angle:-1.6, stripes:["#e4572e", "#f2c14e", "#2a9d8f"] },
+  { type:"object", model:"vhsSpine", title:"Lake trip", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:48.4, z:-4.2, angle:2.0, stripes:["#2a9d8f"] },
+  { type:"object", model:"vhsSpine", title:"Don't tape over!", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:12.1, z:-0.8, angle:0.8, stripes:["#d8312b"] },
+  { type:"object", model:"vhsSpine", title:"Saturday mornings", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:30.3, z:-0.8, angle:0.5, stripes:["#f4a261", "#e76f51"] },
+  { type:"object", model:"vhsSpine", title:"Christmas '01", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:49.6, z:-0.8, angle:-2.7, stripes:["#2a9d8f", "#d8312b"] },
+  { type:"object", model:"vhsSpine", title:"Road trip", detail:"VHS tape", color:"#2c2a33", spot:"drawer2", x:12.1, z:2.6, angle:-0.5, stripes:["#f2c14e"] },
+  { type:"object", model:"vhsSpine", title:"Grandma's 80th", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:31.0, z:2.6, angle:-1.1, stripes:["#c97c5d"] },
+  { type:"object", model:"vhsSpine", title:"Recorded off TV", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:49.1, z:2.6, angle:-2.4, stripes:["#6f7d8c"] },
+  { type:"object", model:"vhsSpine", title:"Backyard camping", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:12.1, z:6, angle:-0.8, stripes:["#4c9a50", "#f2c14e"] },
+  { type:"object", model:"vhsSpine", title:"Music videos", detail:"VHS tape", color:"#26262a", spot:"drawer2", x:30.7, z:6, angle:0.4, stripes:["#ff4fa0", "#00a6d6"] },
+  { type:"object", model:"vhsSpine", title:"First snowman", detail:"VHS tape", color:"#1b1b1d", spot:"drawer2", x:48.9, z:6, angle:1.1, stripes:["#5b8def", "#f4efe4"] },
   // Example with your own photo:
   // { type:"object", model:"polaroid", title:"Cali", detail:"Downstairs", color:"#e8a35b", spot:"drawer2", x:10,
   //   photoUrl:"https://heycristobal.com/shelf/cali.jpg" },
@@ -697,6 +718,102 @@ function buildCassette(it){
   const m = mesh(new THREE.BoxGeometry(10.2, 1.1, 6.4), [body, body, texMat(label, { roughness: .4 }), body, body, body]); m.position.y = .55; g.add(m);
   return g;
 }
+// ---- VHS tape: black plastic, a window with two reels of brown tape, and a striped label ----
+function buildVhs(it){
+  const g = new THREE.Group(), body = gloss(it.color, { roughness: .45, clearcoat: .3 });
+  const face = canvasTex(748, 408, (c, w, h) => {
+    c.fillStyle = it.color; c.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(255,255,255,.05)"; for (let x = 18; x < w; x += 22) c.fillRect(x, h*.9, 8, h*.07);   // grip ribs
+    // the label along the top
+    const lx = w*.05, ly = h*.06, lw = w*.9, lh = h*.3;
+    c.fillStyle = "#f4efe4"; c.fillRect(lx, ly, lw, lh);
+    const st = it.stripes || ["#e4572e"]; st.forEach((col, i) => { c.fillStyle = col; c.fillRect(lx, ly + lh*.72 + i*lh*.28/st.length, lw, lh*.28/st.length); });
+    c.fillStyle = "#26221d"; c.font = `600 ${h*.11}px ${FONT}`; c.fillText(fitText(c, it.title, lw*.9), lx + lw*.04, ly + lh*.5);
+    // the window with the two reels
+    const wx = w*.2, wy = h*.43, ww = w*.6, wh = h*.38;
+    c.fillStyle = "#3a3633"; c.beginPath(); c.roundRect ? c.roundRect(wx, wy, ww, wh, 14) : c.rect(wx, wy, ww, wh); c.fill();
+    [[.34, .17], [.66, .1]].forEach(([fx, wound]) => { const cx = w*fx, cy = wy + wh/2;
+      c.fillStyle = "#5a3a22"; c.beginPath(); c.arc(cx, cy, h*(.07 + wound), 0, 7); c.fill();          // tape wound on the reel
+      c.fillStyle = "#e9e6e0"; c.beginPath(); c.arc(cx, cy, h*.065, 0, 7); c.fill();                    // white hub
+      c.fillStyle = "#3a3633"; for (let k = 0; k < 6; k++) { const a = k*Math.PI/3; c.beginPath(); c.arc(cx + Math.cos(a)*h*.04, cy + Math.sin(a)*h*.04, h*.011, 0, 7); c.fill(); } });
+    c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(wx + 10, wy + 8, ww*.35, 6);                     // a glint on the window
+  });
+  const m = mesh(new THREE.BoxGeometry(18.7, 2.5, 10.2), [body, body, texMat(face, { roughness: .35 }), body, body, body]); m.position.y = 1.25; g.add(m);
+  return g;
+}
+// ---- VHS player: silver front, a tape slot with a tape sticking out, a glowing display ----
+function buildVcr(it){
+  const g = new THREE.Group(), Wd = 22.5, Hd = 7, Dd = 15;
+  const top = gloss("#2b2b2f", { roughness: .35 }), dark = gloss("#161618", { roughness: .5 });
+  const panel = canvasTex(900, 280, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#" + shade(it.color, .06).getHexString()); gr.addColorStop(1, "#" + shade(it.color, -.12).getHexString());
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(0,0,0,.08)"; for (let y = 8; y < h; y += 6) c.fillRect(0, y, w, 1);           // brushed metal
+    c.fillStyle = "#121214"; c.fillRect(w*.04, h*.3, w*.56, h*.24);                                    // the tape slot
+    c.fillStyle = "#2b2b2f"; c.fillRect(w*.04, h*.3, w*.56, h*.05);
+    c.fillStyle = "#121214"; c.fillRect(w*.65, h*.16, w*.31, h*.36);                                   // display window
+    c.fillStyle = "#3a3a3e"; for (let k = 0; k < 6; k++) c.fillRect(w*(.65 + k*.053), h*.66, w*.04, h*.12);   // buttons
+    c.fillStyle = "#5a5a5e"; c.font = `700 ${h*.11}px ${FONT}`; c.fillText("VHS", w*.05, h*.78);
+    c.fillStyle = "#d6403a"; c.beginPath(); c.arc(w*.55, h*.72, h*.035, 0, 7); c.fill();               // record dot
+  });
+  const box = mesh(new THREE.BoxGeometry(Wd, Hd, Dd), [dark, dark, top, dark, texMat(panel, { roughness: .4, metalness: .3 }), dark]);
+  box.position.y = Hd/2 + .5; g.add(box);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const f = mesh(new THREE.CylinderGeometry(.7, .8, .5, 12), dark); f.position.set(sx*(Wd/2 - 2), .25, sz*(Dd/2 - 2)); g.add(f); }
+  // the glowing display
+  it.dispCanvas = makeCanvas(256, 96); it.dispTex = new THREE.CanvasTexture(it.dispCanvas); it.dispTex.encoding = THREE.sRGBEncoding;
+  const disp = new THREE.Mesh(new THREE.PlaneGeometry(Wd*.31 - .3, Hd*.36 - .3), new THREE.MeshBasicMaterial({ map: it.dispTex, toneMapped: false }));
+  disp.position.set(-Wd/2 + Wd*(.65 + .155), .5 + Hd - Hd*(.16 + .18), Dd/2 + .03); g.add(disp);
+  // the tape: a small black tape with a striped label on its end
+  const tW = Wd*.54, tH = Hd*.2, tD = 9;
+  const spine = canvasTex(400, 60, (c, w, h) => { c.fillStyle = "#1b1b1d"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#f4efe4"; c.fillRect(w*.04, h*.12, w*.92, h*.76);
+    const st = it.stripes || ["#e4572e"]; st.forEach((col, i) => { c.fillStyle = col; c.fillRect(w*.04 + w*.92*(.72 + i*.28/st.length), h*.12, w*.92*.28/st.length, h*.76); });
+    c.fillStyle = "#26221d"; c.font = `600 ${h*.46}px ${FONT}`; c.fillText(fitText(c, it.tape || "Home movies", w*.6), w*.07, h*.66); });
+  const tBody = gloss("#1b1b1d", { roughness: .45 });
+  const tape = mesh(new THREE.BoxGeometry(tW, tH, tD), [tBody, tBody, tBody, tBody, texMat(spine, { roughness: .45 }), tBody]);
+  const slotX = -Wd/2 + Wd*(.04 + .28), slotY = .5 + Hd - Hd*(.3 + .12);
+  it.tapeOut = Dd/2 - tD/2 + 4.5; it.tapeIn = Dd/2 - tD/2 - .6;
+  tape.position.set(slotX, slotY, it.tapeOut); g.add(tape); it.tapeMesh = tape;
+  it.vcrOn = false; it.vcrStart = 0; it.dispKey = ""; drawVcr(it, true);
+  return g;
+}
+function drawVcr(it, force){
+  let txt;                                                                // stopped: "STOP" in amber. playing: a counter in cyan
+  if (it.vcrOn) { const t = Math.floor((Date.now() - it.vcrStart)/1000); txt = `▶ ${Math.floor(t/3600)}:${String(Math.floor(t/60) % 60).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; }
+  else txt = "STOP";
+  if (!force && txt === it.dispKey) return; it.dispKey = txt;
+  const c = it.dispCanvas.getContext("2d"), col = it.vcrOn ? (it.display || "#58f0dc") : (it.displayIdle || "#f2b630");
+  c.fillStyle = "#0b0d0e"; c.fillRect(0, 0, 256, 96);
+  c.shadowColor = col; c.shadowBlur = 14; c.fillStyle = col; c.textAlign = "center"; c.textBaseline = "middle";
+  c.font = `700 ${it.vcrOn ? 40 : 44}px ui-monospace, Menlo, "SF Mono", Consolas, monospace`; c.fillText(txt, 128, 50);
+  c.shadowBlur = 0; it.dispTex.needsUpdate = true;
+}
+function toggleVcr(it){
+  it.vcrOn = !it.vcrOn; if (it.vcrOn) it.vcrStart = Date.now();
+  const z0 = it.tapeMesh.position.z, z1 = it.vcrOn ? it.tapeIn : it.tapeOut;
+  it.vcrTw && it.vcrTw.cancel(); it.vcrTw = tween(reduce() ? 1 : 700, (e) => it.tapeMesh.position.z = z0 + (z1 - z0)*e);
+  clunk(); drawVcr(it, true); announce(it.vcrOn ? `Playing ${it.tape || "the tape"}` : "Tape ejected"); refreshNames();
+}
+function clunk(){ const ac = audio(); if (!ac) return; const t = ac.currentTime;      // a soft mechanical clunk and whirr
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+  g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .15); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .16);
+  const src = ac.createBufferSource(), b = ac.createBiquadFilter(), g2 = ac.createGain(); src.buffer = noise(ac); b.type = "bandpass"; b.frequency.value = 700;
+  g2.gain.setValueAtTime(.0001, t + .1); g2.gain.linearRampToValueAtTime(.06, t + .3); g2.gain.exponentialRampToValueAtTime(.001, t + .9);
+  src.connect(b).connect(g2).connect(ac.destination); src.start(t + .1); src.stop(t + .95); }
+// ---- VHS tape standing up in a drawer: you see the spine on top, with its title ----
+function buildVhsSpine(it){
+  it.tiltDeg = it.tilt ?? 22;
+  const k = it.scale || .75, L = 18.7*k, Hh = 10.2*k, T = 2.5*k, body = gloss(it.color, { roughness: .45, clearcoat: .3 });
+  const spine = canvasTex(748, 100, (c, w, h) => {
+    c.fillStyle = it.color; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#f4efe4"; c.fillRect(w*.03, h*.14, w*.94, h*.72);
+    const st = it.stripes || ["#e4572e"], sw = w*.06; st.forEach((col, i) => { c.fillStyle = col; c.fillRect(w*.03 + i*sw/st.length*1.0, h*.14, sw/st.length, h*.72); });
+    c.fillStyle = "#1f1b16"; c.font = `700 ${h*.42}px ${FONT}`; c.textBaseline = "middle";
+    c.fillText(fitText(c, it.title, w*.82), w*.12, h*.52);
+  });
+  const m = mesh(new THREE.BoxGeometry(L, Hh, T), [body, body, texMat(spine, { roughness: .45 }), body, body, body]); m.position.y = Hh/2;
+  const g = new THREE.Group(); g.add(m); return g;
+}
 function buildPolaroid(it){
   const g = new THREE.Group(), white = matte("#f8f6f0", { roughness: .6 });
   it.photoCanvas = makeCanvas(400, 485); drawPolaroid(it);
@@ -949,7 +1066,7 @@ function drawClock(it, force){
 }
 const BUILDERS = { ruffleVase: buildRuffleVase, wavyVase: buildWavyVase, stripeVase: buildStripeVase, knot: buildKnot, mobile: buildMobile,
   mushroom: buildMushroom, bird: buildBird, cherries: buildCherries, rainbow: buildRainbow, blocks: buildBlocks, calendar: buildCalendar,
-  stack: buildStack, cassette: buildCassette, polaroid: buildPolaroid, notebook: buildNotebook, camera: buildCamera, monstera: buildMonstera, pothos: buildPothos, luckyCat: buildLuckyCat, clock: buildClock };
+  stack: buildStack, cassette: buildCassette, polaroid: buildPolaroid, notebook: buildNotebook, camera: buildCamera, monstera: buildMonstera, pothos: buildPothos, luckyCat: buildLuckyCat, vhs: buildVhs, vhsSpine: buildVhsSpine, vcr: buildVcr, clock: buildClock };
 function centered(inner){
   const outer = new THREE.Group(); outer.add(inner); outer.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(inner), center = box.getCenter(new V3()); inner.position.sub(center);
@@ -957,9 +1074,9 @@ function centered(inner){
 }
 
 /* ---------- place everything ---------- */
-const FLAT = new Set(["cassette", "polaroid"]);
+const FLAT = new Set(["cassette", "polaroid", "vhs", "vhsSpine"]);
 const isFlat = (it) => it.type === "album" || FLAT.has(it.model);
-const ACTIONS = new Set(["mushroom", "bird", "calendar", "mobile", "cherries", "camera", "monstera", "pothos", "luckyCat", "clock"]);
+const ACTIONS = new Set(["mushroom", "bird", "calendar", "mobile", "cherries", "camera", "monstera", "pothos", "luckyCat", "vcr", "clock"]);
 let rowEnd = {};
 const items = ITEMS.map((src, i) => {
   const it = Object.assign({}, src, { id: i, kind: "item", state: "shelf", hover: 0, spin: 0 });
@@ -977,11 +1094,15 @@ const items = ITEMS.map((src, i) => {
   } else { x = spot.cx + (it.x || 0); z = spot.cz + (it.z || 0); }
   it.base = new V3(x, spot.floor + size.y/2 + (it.lift || 0), z);
   it.restQ = new Q().setFromAxisAngle(new V3(0, 1, 0), (it.angle || 0) * DEG);
+  if (it.tiltDeg) {                    // tip it toward you a little, resting on its bottom edge
+    const a = it.tiltDeg * DEG; it.restQ.multiply(new Q().setFromAxisAngle(new V3(1, 0, 0), a));
+    it.base.y = spot.floor + (size.y/2)*Math.cos(a) + (size.z/2)*Math.sin(a);
+  }
   if (it.hang) it.base.set(x + center.x, spot.floor + center.y, z + center.z);   // keep the pot where it is, vines hang below
   if (it.stand) {                      // stand a flat thing up, leaning back a little, face out
     const tilt = (90 - (it.lean ?? SET.recordLeanDeg)) * DEG;
     it.restQ.multiply(new Q().setFromAxisAngle(new V3(1, 0, 0), tilt));
-    it.base.y = spot.floor + (size.x/2) * Math.sin(tilt) + .4;
+    it.base.y = spot.floor + (size.z/2) * Math.sin(tilt) + .4;
   }
   it.pose = { pos: it.base.clone(), quat: it.restQ.clone(), scale: 1 };
   it.presentQ = it.type === "book" ? new Q().setFromAxisAngle(new V3(0, 1, 0), -Math.PI/2)
@@ -1214,6 +1335,7 @@ function activate(t, fromKeyboard){
     if (t.model === "camera") return cameraFlash(t);
     if (t.model === "monstera" || t.model === "pothos") { t.rustleT = 1; return; }
     if (t.model === "luckyCat") { t.waveT = 3; bell(); announce("The lucky cat waves"); return; }
+    if (t.model === "vcr") return toggleVcr(t);
     if (t.model === "clock") { t.h24 = !t.h24; drawClock(t, true); announce(t.h24 ? "24-hour time" : "12-hour time"); refreshNames(); return; }
   }
   if (focused === t) unfocus(t); else focusItem(t);
@@ -1347,6 +1469,7 @@ function refreshNames(){
     else if (t.model === "camera") n = "Fire the camera flash";
     else if (t.model === "monstera" || t.model === "pothos") n = `Rustle the ${t.model}`;
     else if (t.model === "luckyCat") n = "Wave the lucky cat";
+    else if (t.model === "vcr") n = t.vcrOn ? "Eject the tape" : `Play ${t.tape || "the tape"}`;
     else if (t.model === "clock") n = `Switch the clock to ${t.h24 ? "12" : "24"}-hour time`;
     else if (t.kind === "player") n = nowPlaying ? `Stop ${nowPlaying.track || nowPlaying.title}` : "Play a random record";
     else if (t.type === "album") n = nowPlaying === t ? `Stop ${t.title}` : `Play ${t.title} by ${t.creator}`;
@@ -1694,6 +1817,7 @@ function step(now){
       it.swing.rotation.y += dt*sp; it.sub.rotation.y -= dt*sp*1.6; }
     if (it.model === "knot" && it.state === "shelf" && !reduce()) it.spinner.rotation.y += dt * .15;
     if (it.model === "clock") { drawClock(it); drawCornerTime(it); }
+    if (it.model === "vcr") drawVcr(it);
     if (it.model === "monstera") { it.rustleT = Math.max(0, (it.rustleT || 0) - dt*.7);
       it.sway.rotation.z = (reduce() ? 0 : Math.sin(now/1400)*.012) + Math.sin((1 - it.rustleT)*22)*.07*it.rustleT*it.rustleT;
       it.sway.rotation.x = Math.sin((1 - it.rustleT)*17)*.04*it.rustleT; }
