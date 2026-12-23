@@ -15,7 +15,7 @@
     font-family: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent; -webkit-user-select:none; user-select:none;
   }
-  canvas.gl { display:block; position:fixed; inset:0; width:100%; height:100%; touch-action:none; outline:none;
+  canvas.gl { display:block; position:fixed; z-index:1; inset:0; width:100%; height:100%; touch-action:none; outline:none;
               opacity:0; transition:opacity .8s ease; }
   canvas.gl.ready { opacity:1; }
 
@@ -27,6 +27,15 @@
   .label .s { font-size:12.5px; color:var(--sub); margin-top:2px; }
 
   /* White camera flash */
+  /* The window behind the cabinet: rain, snow, sun or fog drawn in text characters */
+  #sky { position:fixed; z-index:0; inset:0; width:100%; height:100%; pointer-events:none; opacity:0; transition:opacity 1.2s ease; }
+  #sky.on { opacity:1; }
+  #weather { position:fixed; z-index:5; top:max(10px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 44px);
+             width:44px; height:44px; border:0; padding:0; background:transparent; color:var(--ink); cursor:pointer;
+             border-radius:50%; display:grid; place-items:center; opacity:.5; transition:opacity .2s; }
+  #weather:hover, #weather:focus-visible { opacity:1; }
+  #weather:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; }
+
   #flash { position:fixed; z-index:6; inset:0; background:#fff; opacity:0; pointer-events:none; }
 
   /* Sun / moon button, top right */
@@ -47,6 +56,8 @@
 </head>
 <body>
 
+<canvas id="sky" aria-hidden="true"></canvas>
+<button id="weather" type="button"></button>
 <button id="theme" type="button"></button>
 <div class="label" id="label" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
 <div class="label" id="labelPlay" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
@@ -86,7 +97,7 @@
 
    models: ruffleVase, wavyVase, stripeVase, knot, mobile, calendar, stack, notebook,
            mushroom (tap = lamp on/off), bird (tap = hop + chirp), camera (tap = flash),
-           monstera, pothos (tap = rustle), clock (shows the real time; tap = 12 / 24 hour), cherries (tap = wobble), rainbow, blocks, polaroid,
+           monstera, pothos (tap = rustle), luckyCat (always waving; tap = fast wave and bell), clock (shows the real time; tap = 12 / 24 hour), cherries (tap = wobble), rainbow, blocks, polaroid,
            cassette
    type "album" -> a vinyl record: title, creator, track, mood, bpm, key, color.
           Drag a pulled-out record onto the turntable, or pull one out and tap the turntable.
@@ -97,6 +108,10 @@ const ITEMS = [
   { type:"object", model:"ruffleVase", title:"Pleated vase",       detail:"Glazed ceramic, coral",  color:"#ff6a4d", spot:"roof", x:-64, heightCm:22, widthCm:15 },
   { type:"object", model:"wavyVase",   title:"Wave vase, tall",    detail:"Polished steel",         color:"#e9edf2", spot:"roof", x:16, heightCm:20, widthCm:10, twist:0 },
   { type:"object", model:"wavyVase",   title:"Wave vase, short",   detail:"Polished steel",         color:"#e9edf2", spot:"roof", x:28, z:-2, heightCm:15, widthCm:10, twist:2.4 },
+  // the lucky cat waves its raised paw all the time; tap it to make it wave fast and ring its bell.
+  // waveSpeed: how fast the paw waves (1 = normal).
+  { type:"object", model:"luckyCat",   title:"Lucky cat",          detail:"Maneki-neko, waving",      color:"#fbf8f2", spot:"roof", x:50, z:5, angle:-10,
+    collar:"#d8312b", waveSpeed:1 },
   // the pothos sits on the right corner and trails vines down the side. vines: how many hang down. vineCm: longest vine.
   // tuftLeaves: how many leaves sit on top of the pot (more = bushier).
   // (swap model:"pothos" for model:"monstera" to get the big leafy plant back)
@@ -173,6 +188,14 @@ const SETTINGS = {
   recordLeanDeg: 12,     // how far standing records lean back (each record can set its own lean)
   lampOnAtStart: "dark", // true, false, or "dark" (on only in dark mode)
   startTheme: "auto",    // "light", "dark", or "auto" (follows your device)
+
+  // THE WINDOW BEHIND THE CABINET (rain, snow, sun or fog, drawn in text characters)
+  weather: "live",       // "live" (the real weather where you are), "rain", "snow", "sun", "fog", "night" or "off"
+  weatherLat: null,      // set these two to skip the location question, e.g. 45.5 and -73.6
+  weatherLon: null,
+  rainAmount: 1.1,       // 0.4 = drizzle, 1 = steady, 2.5 = downpour
+  snowAmount: 1,         // how many snowflakes
+  weatherCharPx: 11,     // size of the characters (bigger = chunkier and faster on old iPads)
   glassOpacity: 0.13,    // how visible the glass doors are
   colors: {
     light: { top:"#f5f3ef", bottom:"#e6e1da" },   // background, top to bottom
@@ -827,6 +850,50 @@ function buildPothos(it){
   it.potOnly = { w: 13, h: potH + 9, d: 13, y: (potH + 9)/2 };     // the part you tap
   it.hang = true; return g;
 }
+// ---- lucky cat (maneki-neko): sits on a red cushion, holds a gold coin, and waves one paw ----
+function buildLuckyCat(it){
+  const g = new THREE.Group(), white = gloss(it.color, { roughness: .22 }), red = gloss(it.collar || "#d8312b", { roughness: .3 });
+  const gold = new THREE.MeshPhysicalMaterial({ color: "#f2c14e", metalness: 1, roughness: .2 }), pink = gloss("#f4a0a8", { roughness: .4 });
+  const dark = gloss("#1b1b1b", { roughness: .3 });
+  const ball = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = mesh(new THREE.SphereGeometry(r, 32, 24), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  // cushion with gold trim
+  const cushion = mesh(new THREE.BoxGeometry(12.5, 2, 10.5), red); cushion.position.y = 1; g.add(cushion);
+  const trim = mesh(new THREE.BoxGeometry(12.8, .35, 10.8), gold); trim.position.y = 2.05; g.add(trim);
+  // body and head
+  ball(5.2, white, 0, 7.4, 0, 1, 1.12, .88);
+  ball(4.6, white, 0, 14.6, .3, 1.12, .95, .92);
+  for (const sx of [-1, 1]) {                                   // ears with pink insides
+    const ear = mesh(new THREE.ConeGeometry(1.7, 3, 24), white); ear.position.set(sx*2.9, 18.2, 0); ear.rotation.z = -sx*.38; g.add(ear);
+    const inner = mesh(new THREE.ConeGeometry(1.05, 2, 20), pink); inner.position.set(sx*2.75, 17.9, .75); inner.rotation.z = -sx*.38; g.add(inner);
+    ball(.55, dark, sx*1.75, 15.2, 4.25, 1, .55, .5);           // happy eyes
+    for (const k of [-1, 1]) { const w = mesh(new THREE.CylinderGeometry(.06, .06, 3.2, 6), dark);   // whiskers
+      w.rotation.z = Math.PI/2 + sx*k*.12; w.position.set(sx*3.2, 13.7 + k*.4, 3.9); g.add(w); }
+    ball(1.4, white, sx*2.6, 3.2, 3.6, 1, .7, 1);                // feet
+  }
+  ball(.5, pink, 0, 14, 4.65, 1.2, .8, .8);                        // nose
+  ball(1, pink, -2.6, 16.6, 2.7, 1.3, .9, .5);                     // a little calico patch
+  // collar and bell
+  const collar = mesh(new THREE.TorusGeometry(3.7, .45, 12, 40), red); collar.rotation.x = Math.PI/2 - .2; collar.position.set(0, 11.1, .4); g.add(collar);
+  ball(.95, gold, 0, 10.1, 4.2);
+  // the gold coin, held against the tummy by the other paw
+  const coin = mesh(new THREE.CylinderGeometry(2.4, 2.4, .5, 32), gold); coin.rotation.x = Math.PI/2; coin.scale.set(.7, 1, 1); coin.position.set(-1.6, 6.6, 4.5); g.add(coin);
+  ball(1.3, white, -3, 8.6, 4.1, 1, .9, 1);
+  // the waving arm: it swings from the shoulder
+  const shoulder = new THREE.Group(); shoulder.position.set(4.3, 10.2, 1.6); shoulder.rotation.z = -.32; g.add(shoulder);
+  const arm = new THREE.Group(); shoulder.add(arm);
+  ball(1.7, white, 4.2, 10, 1.4);                                   // round shoulder
+  const upper = mesh(new THREE.CylinderGeometry(1.2, 1.4, 5.2, 20), white); upper.position.y = 2.5; arm.add(upper);
+  const wrist = new THREE.Group(); wrist.position.y = 5.1; arm.add(wrist);
+  const paw = mesh(new THREE.SphereGeometry(1.6, 24, 18), white); paw.scale.set(1, 1.1, .9); paw.position.y = .9; wrist.add(paw);
+  const pad = mesh(new THREE.SphereGeometry(.75, 16, 12), pink); pad.scale.set(1, 1, .4); pad.position.set(0, .8, 1.4); wrist.add(pad);
+  for (const k of [-1, 0, 1]) { const toe = mesh(new THREE.SphereGeometry(.3, 10, 8), pink); toe.scale.set(1, 1, .4); toe.position.set(k*.6, 1.85 - Math.abs(k)*.2, 1.3); wrist.add(toe); }
+  it.arm = arm; it.wrist = wrist; it.waveT = 0; return g;
+}
+function bell(){ const ac = audio(); if (!ac) return; const t = ac.currentTime;
+  for (const [f, v] of [[2637, .12], [3951, .06], [5274, .03]]) for (const at of [0, .18, .36]) {
+    const o = ac.createOscillator(), gn = ac.createGain(); o.type = "sine"; o.frequency.value = f;
+    gn.gain.setValueAtTime(v, t + at); gn.gain.exponentialRampToValueAtTime(.0005, t + at + .5);
+    o.connect(gn).connect(ac.destination); o.start(t + at); o.stop(t + at + .55); } }
 // ---- desk clock: a glowing seven-segment display that shows your device's time ----
 function buildClock(it){
   const g = new THREE.Group(), tilt = new THREE.Group(); g.add(tilt);
@@ -861,7 +928,7 @@ function drawClock(it, force){
 }
 const BUILDERS = { ruffleVase: buildRuffleVase, wavyVase: buildWavyVase, stripeVase: buildStripeVase, knot: buildKnot, mobile: buildMobile,
   mushroom: buildMushroom, bird: buildBird, cherries: buildCherries, rainbow: buildRainbow, blocks: buildBlocks, calendar: buildCalendar,
-  stack: buildStack, cassette: buildCassette, polaroid: buildPolaroid, notebook: buildNotebook, camera: buildCamera, monstera: buildMonstera, pothos: buildPothos, clock: buildClock };
+  stack: buildStack, cassette: buildCassette, polaroid: buildPolaroid, notebook: buildNotebook, camera: buildCamera, monstera: buildMonstera, pothos: buildPothos, luckyCat: buildLuckyCat, clock: buildClock };
 function centered(inner){
   const outer = new THREE.Group(); outer.add(inner); outer.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(inner), center = box.getCenter(new V3()); inner.position.sub(center);
@@ -871,7 +938,7 @@ function centered(inner){
 /* ---------- place everything ---------- */
 const FLAT = new Set(["cassette", "polaroid"]);
 const isFlat = (it) => it.type === "album" || FLAT.has(it.model);
-const ACTIONS = new Set(["mushroom", "bird", "calendar", "mobile", "cherries", "camera", "monstera", "pothos", "clock"]);
+const ACTIONS = new Set(["mushroom", "bird", "calendar", "mobile", "cherries", "camera", "monstera", "pothos", "luckyCat", "clock"]);
 let rowEnd = {};
 const items = ITEMS.map((src, i) => {
   const it = Object.assign({}, src, { id: i, kind: "item", state: "shelf", hover: 0, spin: 0 });
@@ -1125,6 +1192,7 @@ function activate(t, fromKeyboard){
     if (t.model === "cherries") return wobble(t);
     if (t.model === "camera") return cameraFlash(t);
     if (t.model === "monstera" || t.model === "pothos") { t.rustleT = 1; return; }
+    if (t.model === "luckyCat") { t.waveT = 3; bell(); announce("The lucky cat waves"); return; }
     if (t.model === "clock") { t.h24 = !t.h24; drawClock(t, true); announce(t.h24 ? "24-hour time" : "12-hour time"); refreshNames(); return; }
   }
   if (focused === t) unfocus(t); else focusItem(t);
@@ -1257,6 +1325,7 @@ function refreshNames(){
     else if (t.model === "cherries") n = "Wobble the cherries";
     else if (t.model === "camera") n = "Fire the camera flash";
     else if (t.model === "monstera" || t.model === "pothos") n = `Rustle the ${t.model}`;
+    else if (t.model === "luckyCat") n = "Wave the lucky cat";
     else if (t.model === "clock") n = `Switch the clock to ${t.h24 ? "12" : "24"}-hour time`;
     else if (t.kind === "player") n = nowPlaying ? `Stop ${nowPlaying.track || nowPlaying.title}` : "Play a random record";
     else if (t.type === "album") n = nowPlaying === t ? `Stop ${t.title}` : `Play ${t.title} by ${t.creator}`;
@@ -1324,11 +1393,233 @@ function applyLook(){
 }
 $("#theme").addEventListener("click", () => setTheme(!dark, true));
 
+/* =====================================================================
+   THE WEATHER WINDOW (adapted from the Petrichor rain page)
+   A fogged window made of text characters behind the cabinet. Rain runs
+   down and clears trails, snow drifts, sun burns the fog off.
+   "live" asks your device where you are once, then checks the weather
+   every 15 minutes (open-meteo.com, free, no account).
+   ===================================================================== */
+const WX = (() => {
+  const cv = $("#sky"), cx2 = cv.getContext("2d"), glow = document.createElement("canvas"), gx = glow.getContext("2d");
+  const MODES = ["live", "rain", "snow", "sun", "fog", "night"];
+  // what you see through the glass for each weather: soft blobs of coloured characters
+  // x / y: where on screen (0-1), r: size in characters, sx: stretch sideways
+  const SCENES = {
+    rain:  [ { n: 9,  r: [8, 15], c: "#2e5a4a", ch: "+", s: .6, sx: 1.4, y: [.45, 1] },      // pine trees
+             { n: 5,  r: [3, 6],  c: "#e6d9a8", ch: "o", s: .9, sx: 1,   y: [.35, .8] },     // cabin lights
+             { n: 3,  r: [14, 20], c: "#3d4f66", ch: "~", s: .45, sx: 2.2, y: [0, .4] } ],   // low cloud
+    fog:   [ { n: 8,  r: [9, 16], c: "#4a6158", ch: "+", s: .45, sx: 1.4, y: [.45, 1] },
+             { n: 4,  r: [3, 6],  c: "#e6d9a8", ch: "o", s: .7, sx: 1,   y: [.4, .8] } ],
+    snow:  [ { n: 9,  r: [8, 15], c: "#476b63", ch: "^", s: .6, sx: 1.2, y: [.45, 1] },
+             { n: 6,  r: [10, 18], c: "#dfe8f2", ch: ".", s: .6, sx: 2.4, y: [.85, 1] },   // snowbanks
+             { n: 4,  r: [3, 6],  c: "#f0d9a0", ch: "o", s: .9, sx: 1,   y: [.4, .8] } ],
+    sun:   [ { n: 1,  r: [9, 9],  c: "#ffcf5a", ch: "@", s: 1.1, sx: 1, x: [.84, .84], y: [.16, .16] },   // the sun
+             { n: 1,  r: [24, 24], c: "#ffe7a3", ch: "*", s: .5, sx: 1, x: [.84, .84], y: [.16, .16] },   // its glow
+             { n: 5,  r: [10, 18], c: "#9cc8f0", ch: "~", s: .4, sx: 2.6, y: [.05, .45] },  // clouds
+             { n: 8,  r: [9, 16], c: "#6fa35d", ch: "+", s: .55, sx: 1.5, y: [.6, 1] } ],  // trees
+    night: [ { n: 30, r: [1.2, 2.2], c: "#cfd8ff", ch: "*", s: 1, sx: 1, y: [.02, .6] },   // stars
+             { n: 1,  r: [6, 6],  c: "#f3eecb", ch: "O", s: 1, sx: 1, x: [.14, .14], y: [.14, .14] },     // moon
+             { n: 8,  r: [9, 16], c: "#233d35", ch: "+", s: .5, sx: 1.4, y: [.55, 1] } ],
+  };
+  // how fogged the glass gets (0 clear .. 1 fully fogged) and how fast it fogs back up
+  const LOOK = { rain: { fog: .92, back: .035 }, fog: { fog: 1, back: .06 }, snow: { fog: .62, back: .02, frost: 1 },
+                 sun: { fog: .3, back: .012 }, night: { fog: .45, back: .015 } };
+  const IL = 8, FL = 6, OL = 6, TICK = 1/24;
+  let W = 0, H = 0, CW = 11, CH = 16.5, cols = 0, rows = 0, ox = 0, oy = 0, N = 0;
+  let fog, rate, want, sceneCh, sceneCol, lut = [], fogLut = [], mist = [], drops = [], flakes = [];
+  let mode = "off", shown = "fog", liveKind = null, darkBuilt = null, acc = 0, rAcc = 0, last = 0, raf = 0, spawn = 0, flakeAcc = 0;
+  const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mixC = (a, b, t) => [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t, a[2] + (b[2] - a[2])*t];
+  const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  const h2 = (x, y) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf*xf*(3 - 2*xf), v = yf*yf*(3 - 2*yf);
+    const a = h2(xi, yi), b = h2(xi + 1, yi), c = h2(xi, yi + 1), d = h2(xi + 1, yi + 1); return a + (b - a)*u + (c - a)*v + (a - b - c + d)*u*v; };
+  const seeded = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const isDark = () => themeT > .5;
+  const fogRGB = () => isDark() ? [176, 186, 204] : [128, 140, 158];
+  const baseRGB = () => hexRgb(isDark() ? SET.colors.dark.bottom : SET.colors.light.bottom);
+
+  function buildScene(){
+    const groups = SCENES[shown] || SCENES.fog, base = baseRGB(), rnd = seeded(shown.length*7919 + cols*31 + rows), blobs = [], pal = [];
+    const sc = Math.max(.7, Math.min(1.6, cols/120));
+    for (const g of groups) { let pi = pal.indexOf(g.c); if (pi < 0) { pal.push(g.c); pi = pal.length - 1; }
+      for (let k = 0; k < g.n; k++) { const gx0 = g.x || [0, 1];
+        blobs.push({ x: (gx0[0] + rnd()*(gx0[1] - gx0[0]))*cols, y: (g.y[0] + rnd()*(g.y[1] - g.y[0]))*rows,
+          r: (g.r[0] + rnd()*(g.r[1] - g.r[0]))*sc, sx: g.sx, s: g.s, ch: g.ch, pi, col: hexRgb(g.c) }); } }
+    sceneCh = new Array(N); sceneCol = new Uint16Array(N); const baseIdx = pal.length*IL;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      let best = 0, bb = null;
+      for (const b of blobs) { const dx = (c - b.x)/b.sx, dy = (r - b.y)*(CH/CW), d = Math.sqrt(dx*dx + dy*dy)/(b.r*1.5);
+        if (d >= 1) continue; const inf = (1 - d)*(1 - d)*b.s; if (inf > best) { best = inf; bb = b; } }
+      const i = r*cols + c;
+      if (bb && best > .07) { sceneCh[i] = best > .22 ? bb.ch : (h2(c, r) > .5 ? "·" : "."); sceneCol[i] = bb.pi*IL + Math.min(IL - 1, Math.floor(best*IL)); }
+      else { sceneCh[i] = h2(c*3, r*7) > .86 ? "." : ""; sceneCol[i] = baseIdx; }
+    }
+    const fr = fogRGB(), colours = []; lut = [];
+    for (const p of pal.map(hexRgb)) for (let l = 0; l < IL; l++) { const inf = (l + .5)/IL;
+      colours.push(mixC(base, p, .35 + .65*Math.min(1, inf*1.3))); }
+    colours.push(mixC(base, isDark() ? [255, 255, 255] : [0, 0, 0], .16));
+    for (const sharp of colours) for (let k = 0; k < FL; k++) { const t = k/(FL - 1); lut.push(rgb(mixC(sharp, mixC(base, fr, .5), t*.7))); }
+    fogLut = []; for (let k = 0; k < OL; k++) { const a = (isDark() ? .16 : .1) + (isDark() ? .5 : .34)*((k + .5)/OL); fogLut.push(`rgba(${fr[0]},${fr[1]},${fr[2]},${a.toFixed(3)})`); }
+    // soft coloured glow behind the characters
+    glow.width = Math.ceil(W/2); glow.height = Math.ceil(H/2); gx.setTransform(.5, 0, 0, .5, 0, 0); gx.clearRect(0, 0, W, H);
+    for (const b of blobs) { const x = ox + (b.x + .5)*CW, y = oy + (b.y + .5)*CH, R2 = b.r*1.5*CW*1.6, [cr, cg, cb] = b.col;
+      gx.save(); gx.translate(x, y); gx.scale(b.sx, 1); const gr = gx.createRadialGradient(0, 0, 0, 0, 0, R2);
+      gr.addColorStop(0, `rgba(${cr},${cg},${cb},${(isDark() ? .22 : .28)*b.s})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      gx.fillStyle = gr; gx.fillRect(-R2, -R2, 2*R2, 2*R2); gx.restore(); }
+    // how fogged each spot wants to be (frost gathers at the edges in snow)
+    const L = LOOK[shown] || LOOK.fog;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const n = noise(c*.08, r*.12)*.7 + noise(c*.25 + 9, r*.35)*.3, i = r*cols + c;
+      let w = clamp01(L.fog + (n - .5)*.5);
+      if (L.frost) { const e = Math.min(c, cols - 1 - c, r*1.5, (rows - 1 - r)*1.5)/(Math.min(cols, rows)*.35); w = clamp01(Math.max(w*.7, 1.05 - e*.9 + (n - .5)*.4)); }
+      want[i] = w; }
+    darkBuilt = isDark();
+  }
+  function resize(){
+    const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth || document.documentElement.clientWidth || 1; H = innerHeight || document.documentElement.clientHeight || 1;
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CW = W < 600 ? Math.max(7, SET.weatherCharPx - 4) : SET.weatherCharPx; CH = CW*1.5;
+    cols = Math.max(20, Math.ceil(W/CW)); rows = Math.max(15, Math.ceil(H/CH)); ox = (W - cols*CW)/2; oy = (H - rows*CH)/2; N = cols*rows;
+    fog = new Float32Array(N); rate = new Float32Array(N).fill(1); want = new Float32Array(N);
+    mist = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const h = h2(c + 101, r + 37); if (h > .93) mist.push(r*cols + c, h > .975 ? "'" : "·"); }
+    buildScene(); for (let i = 0; i < N; i++) fog[i] = want[i];
+    drops = []; flakes = [];
+    if (shown === "rain" || shown === "fog") for (let k = 0; k < Math.round(N/400); k++) bead(undefined, undefined, Math.random()*.8);
+    if (shown === "sun" || shown === "night") for (let k = 0; k < Math.round(N/900); k++) bead(undefined, undefined, .3 + Math.random()*.4, true);
+    if (reduce()) still();
+  }
+  function bead(x, y, size, stay){ drops.push({ x: x ?? Math.random()*cols, y: y ?? Math.random()*rows*.8, size: size ?? Math.random()*.15,
+    grow: 2 + Math.random()*3.5, run: false, stay: !!stay, vx: 0, dist: 0, dead: false }); }
+  function clearAround(x, y){ const cx0 = Math.round(x), cy0 = Math.round(y);
+    for (let dy = -1; dy <= 1; dy++) { const r = cy0 + dy; if (r < 0 || r >= rows) continue;
+      for (let dx = -1; dx <= 1; dx++) { const c = cx0 + dx; if (c < 0 || c >= cols) continue; const i = r*cols + c; fog[i] = 0; rate[i] = .5; } } }
+  function tick(){
+    if (shown === "rain") { spawn += TICK*Math.pow(SET.rainAmount, .7)*1.4*N/6000; while (spawn >= 1) { spawn -= 1; if (drops.length < 300) bead(); } }
+    for (const d of drops) {
+      if (d.dead || d.stay) continue;
+      if (!d.run) { d.size += TICK/d.grow; if (d.size >= 1) { d.run = true; d.size = 1; } continue; }
+      const steps = 1 + (Math.random() < clamp01(.25 + (d.size - 1)*1.2) ? 1 : 0);
+      for (let s = 0; s < steps && !d.dead; s++) {
+        d.y += 1; d.vx = d.vx*.75 + (Math.random() - .5)*.5; d.x = Math.max(0, Math.min(cols - 1, d.x + d.vx)); d.dist++; clearAround(d.x, d.y);
+        for (const b of drops) if (b !== d && !b.dead && !b.run && Math.abs(b.x - d.x) < 1.6 && Math.abs(b.y - d.y) < 1.2) { b.dead = true; d.size += .12 + .2*b.size; }
+        if (Math.random() < .03) bead(d.x, d.y - 2, .25);
+        if (d.y >= rows - 1 || d.dist > 50 + d.size*10) d.dead = true; } }
+    drops = drops.filter((d) => !d.dead);
+    if (shown === "snow") {
+      flakeAcc += TICK*SET.snowAmount*cols/14;
+      while (flakeAcc >= 1) { flakeAcc -= 1; if (flakes.length < 420) flakes.push({ x: Math.random()*cols, y: -1, v: .12 + Math.random()*.3, ph: Math.random()*6, ch: Math.random() < .2 ? "*" : Math.random() < .5 ? "+" : "·" }); }
+      for (const f of flakes) { f.y += f.v; f.ph += .08; f.x += Math.sin(f.ph)*.18; }
+      flakes = flakes.filter((f) => f.y < rows + 1);
+    }
+  }
+  function refog(dt){ const k = dt*(LOOK[shown] || LOOK.fog).back;
+    for (let i = 0; i < N; i++) { const w = want[i], f = fog[i]; if (f === w) continue;
+      fog[i] = f < w ? Math.min(w, f + k*rate[i]) : Math.max(w, f - k*.6); if (fog[i] === w) rate[i] = 1; } }
+  function still(){ const rnd = seeded(42); drops = []; flakes = [];
+    if (shown === "rain") for (let t = 0; t < 6; t++) { const d = { x: rnd()*cols, y: rnd()*rows*.4, size: 1.2, run: true, vx: 0, dist: 0 }, len = 25 + rnd()*30;
+      while (d.dist < len && d.y < rows - 1) { d.y += 1; d.dist++; d.vx = d.vx*.75 + (rnd() - .5)*.5; d.x = Math.max(0, Math.min(cols - 1, d.x + d.vx)); clearAround(d.x, d.y); } drops.push(d); }
+    if (shown === "snow") for (let k = 0; k < cols*rows/120; k++) flakes.push({ x: rnd()*cols, y: rnd()*rows, ch: rnd() < .3 ? "*" : "·" }); }
+  const px = (c) => ox + c*CW + CW/2, py = (r) => oy + (r + 1)*CH - CH*.27;
+  const FONT = () => `${Math.round(CH*.8)}px ui-monospace, Menlo, "SF Mono", Consolas, monospace`;
+  function render(){
+    if (darkBuilt !== isDark()) buildScene();
+    cx2.clearRect(0, 0, W, H); cx2.drawImage(glow, 0, 0, W, H);
+    const fb = Array.from({ length: OL }, () => []), bk = Array.from({ length: lut.length }, () => []);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r*cols + c, f = fog[i];
+      if (f > .75) fb[Math.min(OL - 1, ((f - .75)/.25*OL) | 0)].push(c, r);
+      else if (sceneCh[i]) bk[sceneCol[i]*FL + (f < .25 ? 0 : 1 + Math.min(FL - 2, ((f - .25)/.5*(FL - 1)) | 0))].push(c, r, i); }
+    cx2.font = FONT(); cx2.textAlign = "center"; cx2.textBaseline = "alphabetic";
+    for (let k = 0; k < OL; k++) { const b = fb[k]; if (!b.length) continue; cx2.fillStyle = fogLut[k]; for (let j = 0; j < b.length; j += 2) cx2.fillText("░", px(b[j]), py(b[j + 1])); }
+    for (let k = 0; k < bk.length; k++) { const b = bk[k]; if (!b.length) continue; cx2.fillStyle = lut[k]; for (let j = 0; j < b.length; j += 3) cx2.fillText(sceneCh[b[j + 2]], px(b[j]), py(b[j + 1])); }
+    cx2.fillStyle = isDark() ? "rgba(232,238,246,.38)" : "rgba(90,104,124,.35)";
+    for (let j = 0; j < mist.length; j += 2) { const i = mist[j]; if (fog[i] < .45) continue; cx2.fillText(mist[j + 1], px(i % cols), py((i/cols) | 0)); }
+    if (flakes.length) { cx2.fillStyle = isDark() ? "#f2f6ff" : "#8193ab";
+      for (const f of flakes) cx2.fillText(f.ch, px(f.x), py(f.y)); }
+    cx2.font = "bold " + FONT();
+    const dropC = isDark() ? "#eef4fa" : "#6f8199", shadowC = isDark() ? "#05060a" : "#ffffff";
+    for (const d of drops) { const ch = d.size < .6 ? "o" : "O", x = px(Math.round(d.x)), y = py(Math.round(d.y));
+      cx2.globalAlpha = d.run ? .5 : .25 + .3*d.size; cx2.fillStyle = shadowC; cx2.fillText(ch, x + 1, y + 1);
+      cx2.globalAlpha = d.run ? 1 : .45 + .55*d.size; cx2.fillStyle = dropC; cx2.fillText(ch, x, y); }
+    cx2.globalAlpha = 1;
+  }
+  function loop(ts){
+    raf = requestAnimationFrame(loop);
+    try { const now = ts/1000, dt = last ? Math.min(.1, now - last) : 0; last = now;
+      acc += dt; while (acc >= TICK) { acc -= TICK; tick(); }
+      refog(dt); rAcc += dt; if (rAcc < 1/24) return; rAcc = 0; render();
+    } catch (e) { cancelAnimationFrame(raf); raf = 0; console.error(e); }
+  }
+  const run = () => { const on = mode !== "off" && !document.hidden && !reduce();
+    if (on && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (!on && mode !== "off") render(); };
+  function show(kind){ if (kind === shown && N) return; shown = kind; resize(); render(); updateButton(); }
+
+  /* ---------- live weather ---------- */
+  function kindFromCode(code, day){
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return "snow";
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return "rain";
+    if (code === 45 || code === 48 || code === 3) return "fog";
+    return day ? "sun" : "night";
+  }
+  async function checkLive(){
+    if (mode !== "live") return;
+    const where = await place();
+    if (!where) { liveKind = "rain"; if (mode === "live") show("rain"); return; }
+    try { const url = `https://api.open-meteo.com/v1/forecast?latitude=${where[0]}&longitude=${where[1]}&current=weather_code,is_day`;
+      const j = await (await fetch(url)).json(); liveKind = kindFromCode(j.current.weather_code, j.current.is_day);
+    } catch (e) { liveKind = liveKind || "rain"; }
+    if (mode === "live") show(liveKind);
+  }
+  function place(){
+    if (SET.weatherLat != null && SET.weatherLon != null) return Promise.resolve([SET.weatherLat, SET.weatherLon]);
+    try { const c = JSON.parse(localStorage.getItem("cabinet.place")); if (c) return Promise.resolve(c); } catch (e) {}
+    if (!navigator.geolocation) return Promise.resolve(null);
+    return new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => {
+      const c = [+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2)];       // rounded: the town, not the street
+      try { localStorage.setItem("cabinet.place", JSON.stringify(c)); } catch (e) {} ok(c);
+    }, () => ok(null), { timeout: 12000, maximumAge: 36e5 }));
+  }
+
+  /* ---------- the button that picks the weather ---------- */
+  const ICONS = {
+    rain: '<path d="M7 15a4 4 0 0 1-.6-8A5.5 5.5 0 0 1 17 8a3.5 3.5 0 0 1 .5 7z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/>',
+    sun:  '<path d="M8 14.5a4 4 0 1 1 7.6-1.7"/><path d="M9 3.5v1.6M3.5 9h1.6M5.1 5.1l1.1 1.1M14.5 5l-1 1.2"/><path d="M10 20a3.5 3.5 0 0 1 .4-7 4.5 4.5 0 0 1 8.6 1.4A2.8 2.8 0 0 1 18.5 20z"/>',
+    fog:  '<path d="M4 9h16M6 13h12M4 17h16"/>',
+    night:'<path d="M18 13.5A6.5 6.5 0 0 1 9.5 5a6.5 6.5 0 1 0 8.5 8.5z"/><path d="M17 3.5v2M16 4.5h2"/>',
+    off:  '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M12 5v14M4 12h16"/>',
+  };
+  const NAMES = { rain: "Rain", snow: "Snow", sun: "Sun", fog: "Fog", night: "Clear night", off: "Plain background" };
+  function updateButton(){
+    const b = $("#weather"), k = mode === "live" ? (liveKind || shown) : mode, dot = mode === "live" ? '<circle cx="20.5" cy="3.5" r="2" fill="currentColor" stroke="none"/>' : "";
+    b.innerHTML = svg(ICONS[k] || ICONS.fog) .replace("</svg>", dot + "</svg>");
+    b.setAttribute("aria-label", (mode === "live" ? `Weather: live, ${NAMES[k] || "loading"}` : `Weather: ${NAMES[k]}`) + ". Tap to change");
+  }
+  function set(m, remember){
+    mode = MODES.includes(m) || m === "off" ? m : "live";
+    if (remember) try { localStorage.setItem("cabinet.weather", mode); } catch (e) {}
+    cv.classList.toggle("on", mode !== "off");
+    if (mode === "live") { if (liveKind) show(liveKind); else { show("fog"); checkLive(); } }
+    else if (mode !== "off") show(mode);
+    updateButton(); run();
+    if (remember) announce(mode === "live" ? "Weather: live" : `Weather: ${NAMES[mode]}`);
+  }
+  $("#weather").addEventListener("click", () => { const order = [...MODES, "off"]; set(order[(order.indexOf(mode) + 1) % order.length], true); });
+  addEventListener("resize", () => { if (mode !== "off") { resize(); render(); } });
+  document.addEventListener("visibilitychange", run);
+  setInterval(checkLive, 15*60*1000);
+  let saved = null; try { saved = localStorage.getItem("cabinet.weather"); } catch (e) {}
+  return { set, show, get mode(){ return mode; }, get shown(){ return shown; }, start(){ set(saved || SET.weather, false); } };
+})();
+
 /* ---------- start ---------- */
 let saved = null; try { saved = localStorage.getItem("cabinet.theme"); } catch (e) {}
 const startDark = saved ? saved === "dark" : SET.startTheme === "auto" ? matchMedia("(prefers-color-scheme: dark)").matches : SET.startTheme === "dark";
 setTheme(startDark, false);
 lampOn = SET.lampOnAtStart === "dark" ? startDark : !!SET.lampOnAtStart; lampT = lampOn ? 1 : 0; refreshNames();
+try { WX.start(); } catch (e) { console.error(e); }
 fit(); addEventListener("resize", fit);
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(document.documentElement);   // also catches the viewer resizing the page
 
@@ -1370,6 +1661,11 @@ function step(now){
     if (it.model === "monstera") { it.rustleT = Math.max(0, (it.rustleT || 0) - dt*.7);
       it.sway.rotation.z = (reduce() ? 0 : Math.sin(now/1400)*.012) + Math.sin((1 - it.rustleT)*22)*.07*it.rustleT*it.rustleT;
       it.sway.rotation.x = Math.sin((1 - it.rustleT)*17)*.04*it.rustleT; }
+    if (it.model === "luckyCat") {          // the paw waves forward and back, faster for a few seconds after a tap
+      it.waveT = Math.max(0, it.waveT - dt); const fast = Math.min(1, it.waveT), sp = (it.waveSpeed || 1) * (reduce() ? .5 : 1);
+      it.wavePh = (it.wavePh || 0) + dt*sp*(2.6 + 6*fast);
+      const w = (Math.sin(it.wavePh) + 1)/2;                    // 0..1, paw up then folded down
+      it.arm.rotation.x = .1 + w*(.35 + .1*fast); it.wrist.rotation.x = w*(1.1 + .3*fast); }
     if (it.model === "pothos") { it.rustleT = Math.max(0, (it.rustleT || 0) - dt*.6);
       const k = it.rustleT*it.rustleT, calm = reduce() ? 0 : .03;
       it.sway.rotation.z = Math.sin(now/1500)*calm*.4 + Math.sin((1 - it.rustleT)*22)*.08*k;
@@ -1384,7 +1680,7 @@ function step(now){
 requestAnimationFrame(frame);
 
 // for testing from the browser console
-window.__cab = { items, DRAWERS, DOORS, PLAYER, activate, toggleDrawer, setDoors, playRecord, stopRecord, pick, toScreen, restPos, get focused(){ return focused; }, get song(){ return song; }, get playing(){ return nowPlaying; } };
+window.__cab = { WX, items, DRAWERS, DOORS, PLAYER, activate, toggleDrawer, setDoors, playRecord, stopRecord, pick, toScreen, restPos, get focused(){ return focused; }, get song(){ return song; }, get playing(){ return nowPlaying; } };
 })();
 </script>
 </body>
