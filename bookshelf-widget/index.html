@@ -1,12 +1,9 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fffdf8;color:#37352f;font-family:ui-sans-system,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 36px}h1{font-size:30px;margin:0 0 14px;letter-spacing:-.02em}
-.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px}.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:11px;color:#9b958a;text-transform:uppercase;letter-spacing:.06em}.field.grow{flex:1 1 220px}
-input,select,button{font:inherit;font-size:14px;background:#f3efe6;border:1px solid transparent;border-radius:10px;padding:9px 12px}button{cursor:pointer}
-.count{color:#9b958a;font-size:13px;margin:10px 2px}
-.panel{background:#faf6ee;border-radius:14px;padding:22px 16px 6px}
-.shelf{display:flex;align-items:flex-end;gap:3px;height:200px;border-bottom:6px solid #d8c7b0;box-shadow:0 14px 14px -12px rgba(90,70,40,.45);margin-bottom:30px;padding:0 6px}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#fffdf8;color:#37352f;font-family:ui-sans-system,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:28px 18px}
+.wrap{width:min(1180px,100%);margin:0 auto}
+.panel{background:#faf6ee;border-radius:14px;padding:26px 18px 2px}
+.shelf{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px;border-bottom:6px solid #d8c7b0;box-shadow:0 14px 14px -12px rgba(90,70,40,.45);margin-bottom:30px;padding:0 6px}
 .book{position:relative;flex:0 0 var(--w,26px);width:var(--w,26px);height:var(--h,88%);border-radius:3px 3px 0 0;cursor:pointer;overflow:hidden;transition:width .45s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1);box-shadow:inset -3px 0 5px rgba(0,0,0,.18),inset 2px 0 3px rgba(255,255,255,.25);transform-origin:bottom}
 .book:hover,.book:focus-visible,.book.open{width:128px;flex-basis:128px;transform:translateY(-8px);outline:none;z-index:2}
 .spine{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
@@ -19,11 +16,7 @@ input,select,button{font:inherit;font-size:14px;background:#f3efe6;border:1px so
 .empty{color:#9b958a;text-align:center;padding:40px}
 @media(max-width:640px){.shelf{height:160px}.book:hover,.book.open{width:104px;flex-basis:104px}}
 @media(prefers-reduced-motion:reduce){.book,.cover,.spine{transition:none}}
-</style></head><body><div class="wrap"><h1>Library</h1>
-<div class="filters"><div class="field grow"><label>Search</label><input id="q" type="search" placeholder="Title · author"></div>
-<div class="field"><label>Author</label><select id="f-author"></select></div>
-<div class="field"><label>Sort</label><select id="f-sort"><option value="title">Title A–Z</option><option value="author">Author A–Z</option><option value="new">Newest</option><option value="old">Oldest</option></select></div>
-<button id="reset">Reset</button></div><p class="count" id="count"></p><main class="panel" id="shelves"></main></div>
+</style></head><body><div class="wrap"><main class="panel" id="shelves" aria-label="Bookshelf"></main></div>
 <script>
 const BOOKS = [
  {title:"Alchemised",cover:"https://covers.openlibrary.org/b/id/15137810-M.jpg",author:"SenLinYu",publisher:"",year:2025,type:"ebook"},
@@ -66,19 +59,14 @@ const BOOKS = [
 ];
 const PALETTE=[["#3d3358","#f2ecff"],["#e8873a","#fff6ec"],["#2e5f7a","#eaf6ff"],["#f2c94c","#4a3a08"],["#b9a9d9","#332a4d"],["#8a4b2a","#fff1e6"],["#7fb8d9","#17394d"],["#c9a227","#fffbe8"],["#5b4a8a","#f4f0ff"],["#d96f32","#fff6ec"],["#4a7a96","#eef8ff"],["#e8dcc3","#5a4a2a"],["#2f4f4a","#e8f5f0"],["#a63d40","#fff0f0"],["#33415c","#edf2ff"],["#7a8b3d","#f6f9e8"]];
 const $=id=>document.getElementById(id),hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h},esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-$("f-author").innerHTML='<option value="">All authors</option>'+[...new Set(BOOKS.map(b=>b.author))].sort().map(v=>`<option>${esc(v)}</option>`).join("");
 function bookEl(b){const h=hash(b.title+b.author),[bg,fg]=PALETTE[h%PALETTE.length],el=document.createElement("div");
 el.className="book";el.tabIndex=0;el.style.background=bg;el.style.color=fg;
 el.style.setProperty("--h",(82+h%17)+"%");el.style.setProperty("--w",(20+h%13)+"px"); /* 20-32px thin */
 el.title=b.title+" — "+b.author;
 el.innerHTML=`<div class="spine"><span>${esc(b.title)} · ${esc(b.author)}</span></div><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)} cover" loading="lazy" onerror="this.remove()">`:""}<div class="cap"><b>${esc(b.title)}</b><br>${esc(b.author)}</div></div>`;
 el.onclick=()=>{document.querySelectorAll(".book.open").forEach(x=>x!==el&&x.classList.remove("open"));el.classList.toggle("open")};return el}
-function render(){const q=$("q").value.trim().toLowerCase();let list=BOOKS.filter(b=>(!q||(b.title+" "+b.author).toLowerCase().includes(q))&&(!$("f-author").value||b.author===$("f-author").value));
-const s=$("f-sort").value;list.sort((a,b)=>s==="author"?a.author.localeCompare(b.author)||a.title.localeCompare(b.title):s==="new"?b.year-a.year:s==="old"?a.year-b.year:a.title.localeCompare(b.title));
-$("count").textContent=list.length+" of "+BOOKS.length+" books";const m=$("shelves");m.innerHTML=list.length?"":'<p class="empty">No books match.</p>';
+function render(){const list=[...BOOKS].sort((a,b)=>a.title.localeCompare(b.title));const m=$("shelves");m.innerHTML="";
 const per=Math.max(8,Math.floor((m.clientWidth-40)/36))||24;
 for(let i=0;i<list.length;i+=per){const sh=document.createElement("div");sh.className="shelf";list.slice(i,i+per).forEach(b=>sh.appendChild(bookEl(b)));m.appendChild(sh)}}
-["q","f-author","f-sort"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render)});
-$("reset").onclick=()=>{$("q").value="";$("f-author").value="";$("f-sort").value="title";render()};
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,200)});render();
 </script></body></html>
