@@ -86,7 +86,7 @@
 
    models: ruffleVase, wavyVase, stripeVase, knot, mobile, calendar, stack, notebook,
            mushroom (tap = lamp on/off), bird (tap = hop + chirp), camera (tap = flash),
-           monstera (tap = rustle), clock (shows the real time; tap = 12 / 24 hour), cherries (tap = wobble), rainbow, blocks, polaroid,
+           monstera, pothos (tap = rustle), clock (shows the real time; tap = 12 / 24 hour), cherries (tap = wobble), rainbow, blocks, polaroid,
            cassette
    type "album" -> a vinyl record: title, creator, track, mood, bpm, key, color.
           Drag a pulled-out record onto the turntable, or pull one out and tap the turntable.
@@ -97,8 +97,10 @@ const ITEMS = [
   { type:"object", model:"ruffleVase", title:"Pleated vase",       detail:"Glazed ceramic, coral",  color:"#ff6a4d", spot:"roof", x:-64, heightCm:22, widthCm:15 },
   { type:"object", model:"wavyVase",   title:"Wave vase, tall",    detail:"Polished steel",         color:"#e9edf2", spot:"roof", x:16, heightCm:20, widthCm:10, twist:0 },
   { type:"object", model:"wavyVase",   title:"Wave vase, short",   detail:"Polished steel",         color:"#e9edf2", spot:"roof", x:28, z:-2, heightCm:15, widthCm:10, twist:2.4 },
-  { type:"object", model:"monstera",   title:"Monstera",           detail:"Swiss cheese plant",     color:"#1f6b33", spot:"roof", x:61,
-    potColor:"#f4efe6", potAccent:"#e0553a", potDots:["#5b8def", "#f2b630", "#e0553a"] },
+  // the pothos sits on the right corner and trails vines down the side. vines: how many hang down. vineCm: longest vine.
+  // (swap model:"pothos" for model:"monstera" to get the big leafy plant back)
+  { type:"object", model:"pothos",     title:"Pothos",             detail:"Trailing down the corner", color:"#2f7a38", spot:"roof", x:70, z:11,
+    vines:5, vineCm:58, potColor:"#f4efe6", potAccent:"#e0553a", potDots:["#5b8def", "#f2b630", "#e0553a"] },
 
   // ---------- BEHIND THE GLASS ----------
   { type:"book", title:"Grid & Order",      creator:"M. Halvorsen",  color:"#f3efe4", widthCm:2.4, heightCm:25,   spot:"upper", x:-75 },
@@ -123,20 +125,19 @@ const ITEMS = [
   { type:"object", model:"camera",   title:"Camera",         detail:"35 mm rangefinder", color:"#151515", spot:"cubby3", z:2, angle:-14 },
   { type:"object", model:"cherries", title:"Cherries",       detail:"Blown glass",      color:"#d81f2b", spot:"cubby4" },
   { type:"object", model:"clock",    title:"Desk clock",     detail:"Red LED",          color:"#f1ece2", spot:"cubby5" },
-  { type:"object", model:"blocks",   title:"Colour stack",   detail:"Seven layers",     color:"#e2412f", spot:"cubby6" },
 
-  // ---------- TOP DRAWER: records ----------
+  // ---------- RECORDS: standing up in the last cubby, covers facing out ----------
   // track: the song name shown while it plays.  mood: one of the MUSIC moods below.
   // bpm: speed.  key: "C", "F#", "Bb"...  coverUrl / audioUrl (optional): your own cover image or mp3.
-  // lift stacks them a little so they overlap neatly, like a fanned-out pile.
-  { type:"album", title:"Paper Lanterns", creator:"Mira Okafor",     track:"Lantern Song",       mood:"dreamy", bpm:76,  key:"F",  color:"#e4572e", spot:"drawer1", x:-58,   angle:-3, lift:0 },
-  { type:"album", title:"Slow Weather",   creator:"The Lowlands",    track:"Fog Over Route 117", mood:"rainy",  bpm:70,  key:"D",  color:"#4c6ef5", spot:"drawer1", x:-41.5, angle:2,  lift:.8 },
-  { type:"album", title:"Kitchen Radio",  creator:"Juno Park",       track:"Toast at Midnight",  mood:"sunny",  bpm:96,  key:"G",  color:"#f2c14e", spot:"drawer1", x:-25,   angle:-2, lift:1.6 },
-  { type:"album", title:"Night Ferry",    creator:"Harbor Lights",   track:"Crossing",           mood:"night",  bpm:84,  key:"A",  color:"#2a9d8f", spot:"drawer1", x:-8.5,  angle:3,  lift:2.4 },
-  { type:"album", title:"Glass Orchard",  creator:"Elise Varga",     track:"Pear Blossom",       mood:"dreamy", bpm:80,  key:"Bb", color:"#9b5de5", spot:"drawer1", x:8,     angle:-2, lift:3.2 },
-  { type:"album", title:"Low Tide Club",  creator:"Breakwater",      track:"Salt Hours",         mood:"drive",  bpm:104, key:"E",  color:"#00a6d6", spot:"drawer1", x:24.5,  angle:2,  lift:4.0 },
-  { type:"album", title:"Copper Moon",    creator:"The Ashgroves",   track:"Rust & Honey",       mood:"night",  bpm:78,  key:"C#", color:"#c97c5d", spot:"drawer1", x:41,    angle:-3, lift:4.8 },
-  { type:"album", title:"Small Hours",    creator:"Ivo & The Tides", track:"3:14 AM",            mood:"rainy",  bpm:72,  key:"C",  color:"#1d3557", spot:"drawer1", x:57.5,  angle:2,  lift:5.6 },
+  // stand: true stands a record up. lean: how far it tips back. The last one in the list is at the front.
+  { type:"album", title:"Small Hours",    creator:"Ivo & The Tides", track:"3:14 AM",            mood:"rainy",  bpm:72,  key:"C",  color:"#1d3557", spot:"cubby6", stand:true, x:-2.6, lean:4,  z:-11, angle:3 },
+  { type:"album", title:"Copper Moon",    creator:"The Ashgroves",   track:"Rust & Honey",       mood:"night",  bpm:78,  key:"C#", color:"#c97c5d", spot:"cubby6", stand:true, x:2.4, lean:7,   z:-8.4, angle:-3 },
+  { type:"album", title:"Low Tide Club",  creator:"Breakwater",      track:"Salt Hours",         mood:"drive",  bpm:104, key:"E",  color:"#00a6d6", spot:"cubby6", stand:true, x:-1.8, lean:9,    z:-5.8, angle:2 },
+  { type:"album", title:"Glass Orchard",  creator:"Elise Varga",     track:"Pear Blossom",       mood:"dreamy", bpm:80,  key:"Bb", color:"#9b5de5", spot:"cubby6", stand:true, x:2.6, lean:11, z:-3.2, angle:-2 },
+  { type:"album", title:"Night Ferry",    creator:"Harbor Lights",   track:"Crossing",           mood:"night",  bpm:84,  key:"A",  color:"#2a9d8f", spot:"cubby6", stand:true, x:-2.4, lean:13,   z:-.6, angle:3 },
+  { type:"album", title:"Kitchen Radio",  creator:"Juno Park",       track:"Toast at Midnight",  mood:"sunny",  bpm:96,  key:"G",  color:"#f2c14e", spot:"cubby6", stand:true, x:1.8, lean:15,  z:2,   angle:-3 },
+  { type:"album", title:"Slow Weather",   creator:"The Lowlands",    track:"Fog Over Route 117", mood:"rainy",  bpm:70,  key:"D",  color:"#4c6ef5", spot:"cubby6", stand:true, x:-1.2, lean:17,    z:4.6, angle:2 },
+  { type:"album", title:"Paper Lanterns", creator:"Mira Okafor",     track:"Lantern Song",       mood:"dreamy", bpm:76,  key:"F",  color:"#e4572e", spot:"cubby6", stand:true, x:0.6, lean:20,    z:7.2, angle:-1 },
 
   // ---------- BOTTOM DRAWER (swap in your own photos with photoUrl) ----------
   { type:"object", model:"polaroid", title:"Cali",    detail:"Downstairs",  color:"#e8a35b", spot:"drawer2", x:-48, angle:-7 },
@@ -165,6 +166,8 @@ const SETTINGS = {
   playerX: -24,          // where the record player sits on top (cm from the middle)
   spinRpm: 33.3,         // record speed
   lpThicknessCm: 0.8,    // how thick a record sleeve looks
+  recordSizeCm: 18,      // record size (18 = a 7-inch single that fits a cubby, 31.5 = a big LP)
+  recordLeanDeg: 12,     // how far standing records lean back (each record can set its own lean)
   lampOnAtStart: "dark", // true, false, or "dark" (on only in dark mode)
   startTheme: "auto",    // "light", "dark", or "auto" (follows your device)
   glassOpacity: 0.13,    // how visible the glass doors are
@@ -481,13 +484,13 @@ function drawVinyl(it){
 }
 function buildRecord(it){
   // a record lying flat, cover up. The black disc slides out when you look at it.
-  const S = 31.5, t = SET.lpThicknessCm, g = new THREE.Group();
+  const S = it.sizeCm || SET.recordSizeCm, t = SET.lpThicknessCm, g = new THREE.Group(); it.S = S; it.discSlide = S*.41;
   it.coverCanvas = makeCanvas(256, 256); drawCover(it, it.coverCanvas, true);
   const cover = new THREE.CanvasTexture(it.coverCanvas); cover.encoding = THREE.sRGBEncoding; cover.anisotropy = 4; it.coverTex = cover;
   const edge = matte(shade(it.color, -.15));
   const sleeve = mesh(new THREE.BoxGeometry(S, t, S), [edge, edge, texMat(cover, { roughness: .55 }), matte(shade(it.color, -.3)), edge, edge]);
   sleeve.position.y = t/2; g.add(sleeve);
-  const disc = mesh(new THREE.CylinderGeometry(14.8, 14.8, .25, 48), [vinylSide, texMat(getVinylTex(it), { roughness: .3, metalness: .3 }), vinylSide], false);
+  const disc = mesh(new THREE.CylinderGeometry(S*.47, S*.47, .25, 48), [vinylSide, texMat(getVinylTex(it), { roughness: .3, metalness: .3 }), vinylSide], false);
   disc.position.y = t/2; disc.visible = false; it.disc = disc; g.add(disc);
   loadCover(it); return g;
 }
@@ -729,8 +732,7 @@ function leafGeo(L, r){
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, .35*x*x/L - .04*y*y/L); }   // curve it a little
   geo.computeVertexNormals(); return geo;
 }
-function buildMonstera(it){
-  const g = new THREE.Group(), potH = 10, r = rng(hash(it.title));
+function buildPot(it, g, potH, rTop, rBot){
   // the pot: cream glaze, little coloured dots, a coloured rim and a wavy line near the bottom
   const potTex = canvasTex(512, 256, (c, w, h) => {
     c.fillStyle = it.potColor || "#f4efe6"; c.fillRect(0, 0, w, h);
@@ -741,9 +743,13 @@ function buildMonstera(it){
       c.beginPath(); c.arc((i + (row % 2)*.5 + .25) * w/12, h*(.26 + row*.17), 5 + rr()*2.5, 0, 7); c.fill(); }
     c.globalAlpha = 1; c.strokeStyle = it.potAccent || "#e0553a"; c.lineWidth = 5; c.beginPath();
     for (let x = 0; x <= w; x += 4) { const y = h*.84 + Math.sin(x/w*Math.PI*2*10)*5; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); });
-  const pot = mesh(new THREE.CylinderGeometry(6.4, 5, potH, 48), [gloss(0xffffff, { map: potTex, roughness: .3 }), gloss(it.potAccent || "#e0553a"), gloss(it.potColor || "#f4efe6")]);
+  const pot = mesh(new THREE.CylinderGeometry(rTop, rBot, potH, 48), [gloss(0xffffff, { map: potTex, roughness: .3 }), gloss(it.potAccent || "#e0553a"), gloss(it.potColor || "#f4efe6")]);
   pot.position.y = potH/2; g.add(pot);
-  const soil = mesh(new THREE.CircleGeometry(6, 32), matte("#3b2a1f", { roughness: 1 })); soil.rotation.x = -Math.PI/2; soil.position.y = potH - .6; g.add(soil);
+  const soil = mesh(new THREE.CircleGeometry(rTop - .4, 32), matte("#3b2a1f", { roughness: 1 })); soil.rotation.x = -Math.PI/2; soil.position.y = potH - .6; g.add(soil);
+}
+function buildMonstera(it){
+  const g = new THREE.Group(), potH = 10, r = rng(hash(it.title));
+  buildPot(it, g, potH, 6.4, 5);
   const sway = new THREE.Group(); sway.position.y = potH - .6; g.add(sway);
   const leafMat = gloss(it.color, { roughness: .5, clearcoat: .25, side: THREE.DoubleSide }), stemMat = matte(shade(it.color, .15), { roughness: .6 });
   const n = 8;
@@ -755,6 +761,64 @@ function buildMonstera(it){
     const leaf = mesh(leafGeo(L, r), leafMat); leaf.rotation.x = Math.PI/2 - elev; leaf.rotation.y = (r() - .5)*.5; holder.add(leaf);
   }
   it.sway = sway; return g;
+}
+// a pothos leaf: a small heart, stem end at the origin, tip pointing up +y
+function heartGeo(L){
+  const shape = new THREE.Shape(), N = 60;
+  for (let i = 0; i <= N; i++) { const t = i/N*Math.PI*2;
+    const x = 16*Math.pow(Math.sin(t), 3), y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+    const px = x*.8*L/22, py = -(y - 5)*L/22; i ? shape.lineTo(px, py) : shape.moveTo(px, py); }
+  const geo = new THREE.ShapeGeometry(shape, 6), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, .22*x*x/L + .05*y); }   // cup it a little
+  geo.computeVertexNormals(); return geo;
+}
+// ---- pothos: a small pot with vines that run over the edge of the cabinet and hang down the corner ----
+function buildPothos(it){
+  const g = new THREE.Group(), potH = 9, r = rng(hash(it.title) + 7);
+  buildPot(it, g, potH, 5.6, 4.4);
+  const spot = it.spotRef, sx = HW - (spot.cx + (it.x || 0)) + .45, sz = HD - (spot.cz + (it.z || 0)) + .45;   // the cabinet's side and front, seen from the pot
+  const greens = [it.color, shade(it.color, .18), "#7fa83a"].map((c) => gloss(c, { roughness: .45, clearcoat: .3, side: THREE.DoubleSide }));
+  const stemMat = matte("#5f8f3a", { roughness: .7 });
+  it.leaves = [];
+  const addLeaf = (parent, pos, out, L, droop) => {           // out: which way the leaf faces
+    const holder = new THREE.Group(); holder.position.copy(pos);
+    holder.lookAt(pos.clone().add(out)); parent.add(holder);
+    const leaf = mesh(heartGeo(L), greens[Math.floor(r()*greens.length)]);
+    leaf.rotation.z = Math.PI + droop; holder.add(leaf); it.leaves.push({ g: holder, ph: r()*6 }); };
+  // a little tuft of leaves on top of the pot
+  const sway = new THREE.Group(); sway.position.y = potH - .6; g.add(sway); it.sway = sway;
+  for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2 + r()*.4, rho = 1 + r()*3.5, h = 2 + r()*7;
+    const tip = new V3(Math.sin(a)*rho, h, Math.cos(a)*rho);
+    sway.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 0, 0), new V3(tip.x*.3, h*.7, tip.z*.3), tip), 8, .16, 5), stemMat));
+    const h2 = new THREE.Group(); h2.position.copy(tip); h2.rotation.y = a; sway.add(h2);
+    const leaf = mesh(heartGeo(4.5 + r()*2), greens[i % 3]); leaf.rotation.x = -(30 + r()*40)*DEG; h2.add(leaf); }
+  // vines: out of the pot, across the top, over the edge and down. Some go down the side, one over the front corner.
+  const n = it.vines || 5, maxL = it.vineCm || 58;
+  for (let i = 0; i < n; i++) {
+    const front = i === n - 1, len = maxL*(.45 + .55*((i*.618) % 1)), sag = (r() - .5)*3;
+    const startA = front ? .7 : .25 + i*.25, start = new V3(Math.sin(startA)*4.6 + 1.2, potH - .4, Math.cos(startA)*4.6);
+    let pts;
+    if (front) {                                             // over the front corner
+      const cx = sx - 2.5;
+      pts = [start, new V3(start.x + 1, potH - 1, sz - 2), new V3(cx, .6, sz), new V3(cx + .3, -3, sz + .1),
+             new V3(cx - .6 + sag, -len*.5, sz + .1), new V3(cx + .4, -len, sz + .3)];
+    } else {                                                 // down the right side
+      const zz = sz - 2.5 - i*3.2;
+      pts = [start, new V3(sx - 2, potH*.4, zz + 1), new V3(sx, .6, zz), new V3(sx + .1, -3, zz),
+             new V3(sx + .1, -len*.45, zz + sag), new V3(sx + .4, -len, zz - sag*.5)];
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    g.add(mesh(new THREE.TubeGeometry(curve, 64, .16, 5), stemMat));
+    const count = Math.round(len/3.6);
+    for (let k = 1; k <= count; k++) {
+      const u = .12 + .88*k/count, pos = curve.getPointAt(u), side = k % 2 ? 1 : -1;
+      const out = front ? new V3(side*.4, 0, 1) : new V3(1, 0, side*.4);
+      const L = 3.8 + r()*1.8 - u*.8;
+      addLeaf(g, pos.clone().add(out.clone().multiplyScalar(.3)), out, L, side*(.4 + r()*.4));
+    }
+  }
+  it.potOnly = { w: 13, h: potH + 9, d: 13, y: (potH + 9)/2 };     // the part you tap
+  it.hang = true; return g;
 }
 // ---- desk clock: a glowing seven-segment display that shows your device's time ----
 function buildClock(it){
@@ -790,26 +854,27 @@ function drawClock(it, force){
 }
 const BUILDERS = { ruffleVase: buildRuffleVase, wavyVase: buildWavyVase, stripeVase: buildStripeVase, knot: buildKnot, mobile: buildMobile,
   mushroom: buildMushroom, bird: buildBird, cherries: buildCherries, rainbow: buildRainbow, blocks: buildBlocks, calendar: buildCalendar,
-  stack: buildStack, cassette: buildCassette, polaroid: buildPolaroid, notebook: buildNotebook, camera: buildCamera, monstera: buildMonstera, clock: buildClock };
+  stack: buildStack, cassette: buildCassette, polaroid: buildPolaroid, notebook: buildNotebook, camera: buildCamera, monstera: buildMonstera, pothos: buildPothos, clock: buildClock };
 function centered(inner){
   const outer = new THREE.Group(); outer.add(inner); outer.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(inner); inner.position.sub(box.getCenter(new V3()));
-  return { group: outer, size: box.getSize(new V3()) };
+  const box = new THREE.Box3().setFromObject(inner), center = box.getCenter(new V3()); inner.position.sub(center);
+  return { group: outer, size: box.getSize(new V3()), center };
 }
 
 /* ---------- place everything ---------- */
 const FLAT = new Set(["cassette", "polaroid"]);
 const isFlat = (it) => it.type === "album" || FLAT.has(it.model);
-const ACTIONS = new Set(["mushroom", "bird", "calendar", "mobile", "cherries", "camera", "monstera", "clock"]);
+const ACTIONS = new Set(["mushroom", "bird", "calendar", "mobile", "cherries", "camera", "monstera", "pothos", "clock"]);
 let rowEnd = {};
 const items = ITEMS.map((src, i) => {
   const it = Object.assign({}, src, { id: i, kind: "item", state: "shelf", hover: 0, spin: 0 });
   const spot = SPOTS[it.spot] || SPOTS.upper; it.spotRef = spot;
   const inner = it.type === "book" ? buildBook(it) : it.type === "album" ? buildRecord(it) : (BUILDERS[it.model] || buildBlocks)(it);
-  const { group, size } = centered(inner);
+  const { group, size, center } = centered(inner);
   it.group = group; it.size = size; it.inner = inner;
   it.meshes = []; group.traverse((o) => { if (o.isMesh) it.meshes.push(o); });
-  it.hitbox = addHitbox(group, size.x + 2, size.y + 2, size.z + 2, it);
+  it.hitbox = it.potOnly ? addHitbox(group, it.potOnly.w, it.potOnly.h, it.potOnly.d, it, new V3(0, it.potOnly.y, 0).sub(center))
+                         : addHitbox(group, size.x + 2, size.y + 2, size.z + 2, it);
   let x, z;
   if (it.type === "book") {
     const start = it.x !== undefined ? spot.cx + it.x : (rowEnd[it.spot] !== undefined ? rowEnd[it.spot] : spot.cx);
@@ -817,6 +882,12 @@ const items = ITEMS.map((src, i) => {
   } else { x = spot.cx + (it.x || 0); z = spot.cz + (it.z || 0); }
   it.base = new V3(x, spot.floor + size.y/2 + (it.lift || 0), z);
   it.restQ = new Q().setFromAxisAngle(new V3(0, 1, 0), (it.angle || 0) * DEG);
+  if (it.hang) it.base.set(x + center.x, spot.floor + center.y, z + center.z);   // keep the pot where it is, vines hang below
+  if (it.stand) {                      // stand a flat thing up, leaning back a little, face out
+    const tilt = (90 - (it.lean ?? SET.recordLeanDeg)) * DEG;
+    it.restQ.multiply(new Q().setFromAxisAngle(new V3(1, 0, 0), tilt));
+    it.base.y = spot.floor + (size.x/2) * Math.sin(tilt) + .4;
+  }
   it.pose = { pos: it.base.clone(), quat: it.restQ.clone(), scale: 1 };
   it.presentQ = it.type === "book" ? new Q().setFromAxisAngle(new V3(0, 1, 0), -Math.PI/2)
               : isFlat(it) ? new Q().setFromAxisAngle(new V3(1, 0, 0), Math.PI/2) : new Q();
@@ -864,7 +935,7 @@ function focusItem(it){
   it.focusPos = focusPoint(it); it.focusQuat = camera.quaternion.clone().multiply(it.presentQ);
   animatePose(it, it.focusPos, it.focusQuat, it.focusScale);
   if (it.disc) { it.disc.visible = true; it.discTw && it.discTw.cancel(); const x0 = it.disc.position.x;
-    it.discTw = tween(SET.animMs + 150, (e) => it.disc.position.x = x0 + (13 - x0)*e); }
+    it.discTw = tween(SET.animMs + 150, (e) => it.disc.position.x = x0 + (it.discSlide - x0)*e); }
   announce(`${it.title}${it.creator ? " by " + it.creator : ""}`); refreshNames();
 }
 function unfocus(it){
@@ -978,6 +1049,7 @@ function playRecord(it){
   animatePose(it, PLAYER.slot.clone().add(new V3(0, 4, 0)), it.pose.quat.clone(), .06, 420, () => { if (it.state === "toPlayer") it.state = "playing"; });
   nowPlaying = it;
   vinylTop.map = getVinylTex(it); vinylTop.needsUpdate = true; vinyl.visible = true;
+  { const k = Math.min(1, (it.S || 31.5)*.47/14.9); vinyl.scale.set(k, 1, k); }
   vinylTw && vinylTw.cancel(); vinylTw = tween(450, (e) => vinyl.position.y = VINYL_Y + 6*(1 - e));
   armTw && armTw.cancel(); const a0 = armSwing.rotation.y; armTw = tween(750, (e) => armSwing.rotation.y = a0 + (ARM_PLAY - a0)*e);
   spinTarget = SET.spinRpm / 60 * Math.PI * 2;
@@ -1045,7 +1117,7 @@ function activate(t, fromKeyboard){
     if (t.model === "mobile") { t.spinVel += reduce() ? 0 : 3.5; return; }
     if (t.model === "cherries") return wobble(t);
     if (t.model === "camera") return cameraFlash(t);
-    if (t.model === "monstera") { t.rustleT = 1; return; }
+    if (t.model === "monstera" || t.model === "pothos") { t.rustleT = 1; return; }
     if (t.model === "clock") { t.h24 = !t.h24; drawClock(t, true); announce(t.h24 ? "24-hour time" : "12-hour time"); refreshNames(); return; }
   }
   if (focused === t) unfocus(t); else focusItem(t);
@@ -1177,7 +1249,7 @@ function refreshNames(){
     else if (t.model === "mobile") n = "Spin the mobile";
     else if (t.model === "cherries") n = "Wobble the cherries";
     else if (t.model === "camera") n = "Fire the camera flash";
-    else if (t.model === "monstera") n = "Rustle the monstera";
+    else if (t.model === "monstera" || t.model === "pothos") n = `Rustle the ${t.model}`;
     else if (t.model === "clock") n = `Switch the clock to ${t.h24 ? "12" : "24"}-hour time`;
     else if (t.kind === "player") n = nowPlaying ? `Stop ${nowPlaying.track || nowPlaying.title}` : "Play a random record";
     else if (t.type === "album") n = nowPlaying === t ? `Stop ${t.title}` : `Play ${t.title} by ${t.creator}`;
@@ -1291,6 +1363,10 @@ function step(now){
     if (it.model === "monstera") { it.rustleT = Math.max(0, (it.rustleT || 0) - dt*.7);
       it.sway.rotation.z = (reduce() ? 0 : Math.sin(now/1400)*.012) + Math.sin((1 - it.rustleT)*22)*.07*it.rustleT*it.rustleT;
       it.sway.rotation.x = Math.sin((1 - it.rustleT)*17)*.04*it.rustleT; }
+    if (it.model === "pothos") { it.rustleT = Math.max(0, (it.rustleT || 0) - dt*.6);
+      const k = it.rustleT*it.rustleT, calm = reduce() ? 0 : .03;
+      it.sway.rotation.z = Math.sin(now/1500)*calm*.4 + Math.sin((1 - it.rustleT)*22)*.08*k;
+      for (const l of it.leaves) l.g.rotation.z = Math.sin(now/1300 + l.ph)*calm + Math.sin((1 - it.rustleT)*20 + l.ph)*.35*k; }
     if (it.model === "cherries" && it.wobT > 0) { it.wobT = Math.max(0, it.wobT - dt*.6);
       it.wob.rotation.z = Math.sin((1 - it.wobT) * 26) * .16 * it.wobT * it.wobT; }
   }
