@@ -36,6 +36,12 @@
   #weather:hover, #weather:focus-visible { opacity:1; }
   #weather:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; }
 
+  /* The time, top left. It follows the desk clock: 12 or 24 hour. */
+  #time { position:fixed; z-index:5; top:max(25px, calc(env(safe-area-inset-top) + 15px)); left:max(18px, calc(env(safe-area-inset-left) + 8px));
+          font: 600 15px/1 ui-monospace, Menlo, "SF Mono", Consolas, monospace; letter-spacing:.04em; color:var(--ink); opacity:.55;
+          font-variant-numeric: tabular-nums; pointer-events:none; }
+  #time .ap { font-size:11px; margin-left:4px; opacity:.8; }
+
   #flash { position:fixed; z-index:6; inset:0; background:#fff; opacity:0; pointer-events:none; }
 
   /* Sun / moon button, top right */
@@ -57,6 +63,7 @@
 <body>
 
 <canvas id="sky" aria-hidden="true"></canvas>
+<div id="time" aria-hidden="true"></div>
 <button id="weather" type="button"></button>
 <button id="theme" type="button"></button>
 <div class="label" id="label" aria-hidden="true"><div class="t"></div><div class="s"></div></div>
@@ -188,6 +195,8 @@ const SETTINGS = {
   recordLeanDeg: 12,     // how far standing records lean back (each record can set its own lean)
   lampOnAtStart: "dark", // true, false, or "dark" (on only in dark mode)
   startTheme: "auto",    // "light", "dark", or "auto" (follows your device)
+
+  showTime: true,        // the time in the top-left corner of the screen
 
   // THE WINDOW BEHIND THE CABINET (rain, snow, sun or fog, drawn in text characters)
   weather: "live",       // "live" (the real weather where you are), "rain", "snow", "sun", "fog", "night" or "off"
@@ -906,6 +915,13 @@ function buildClock(it){
   for (const sx of [-1, 1]) { const f = mesh(new THREE.BoxGeometry(2.6, .8, 5.2), blackMat); f.position.set(sx*5.5, .4, 0); g.add(f); }
   tilt.rotation.x = -.08;                    // leans back a touch
   it.clockKey = ""; drawClock(it, true); return g;
+}
+// the time in the top-left corner of the screen (same 12 / 24 hour choice as the desk clock)
+function drawCornerTime(clock){
+  if (!SET.showTime) return;
+  const d = new Date(), h24 = d.getHours(), m = String(d.getMinutes()).padStart(2, "0"), h = clock.h24 ? String(h24).padStart(2, "0") : (h24 % 12 || 12);
+  const html = clock.h24 ? `${h}:${m}` : `${h}:${m}<span class="ap">${h24 < 12 ? "AM" : "PM"}</span>`;
+  const el = $("#time"); if (el._t !== html) { el.innerHTML = html; el._t = html; }
 }
 const SEGS = { 0:"abcdef", 1:"bc", 2:"abged", 3:"abgcd", 4:"fgbc", 5:"afgcd", 6:"afgedc", 7:"abc", 8:"abcdefg", 9:"abcdfg" };
 function drawDigit(c, x, y, w, h, digit, on, off){
@@ -1657,7 +1673,7 @@ function step(now){
     if (it.model === "mobile") { it.spinVel *= Math.exp(-dt*.8); const sp = (reduce() ? 0 : .25) + it.spinVel;
       it.swing.rotation.y += dt*sp; it.sub.rotation.y -= dt*sp*1.6; }
     if (it.model === "knot" && it.state === "shelf" && !reduce()) it.spinner.rotation.y += dt * .15;
-    if (it.model === "clock") drawClock(it);
+    if (it.model === "clock") { drawClock(it); drawCornerTime(it); }
     if (it.model === "monstera") { it.rustleT = Math.max(0, (it.rustleT || 0) - dt*.7);
       it.sway.rotation.z = (reduce() ? 0 : Math.sin(now/1400)*.012) + Math.sin((1 - it.rustleT)*22)*.07*it.rustleT*it.rustleT;
       it.sway.rotation.x = Math.sin((1 - it.rustleT)*17)*.04*it.rustleT; }
