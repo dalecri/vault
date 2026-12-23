@@ -1,72 +1,466 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library</title>
-<style>
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#fffdf8;color:#37352f;font-family:ui-sans-system,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:28px 18px}
-.wrap{width:min(1180px,100%);margin:0 auto}
-.panel{background:#faf6ee;border-radius:14px;padding:26px 18px 2px}
-.shelf{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px;border-bottom:6px solid #d8c7b0;box-shadow:0 14px 14px -12px rgba(90,70,40,.45);margin-bottom:30px;padding:0 6px}
-.book{position:relative;flex:0 0 var(--w,26px);width:var(--w,26px);height:var(--h,88%);border-radius:3px 3px 0 0;cursor:pointer;overflow:hidden;transition:width .45s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1);box-shadow:inset -3px 0 5px rgba(0,0,0,.18),inset 2px 0 3px rgba(255,255,255,.25);transform-origin:bottom}
-.book:hover,.book:focus-visible,.book.open{width:128px;flex-basis:128px;transform:translateY(-8px);outline:none;z-index:2}
-.spine{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .2s}
-.spine span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:92%;font-size:10.5px;font-weight:600;letter-spacing:.03em}
-.cover{position:absolute;inset:0;opacity:0;transition:opacity .3s .05s;background-size:cover;background-position:center}
-.cover img{width:100%;height:100%;object-fit:cover;display:block}
-.cover .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 9px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72));font-size:11px;line-height:1.3}
-.book:hover .cover,.book:focus-visible .cover,.book.open .cover{opacity:1}
-.book:hover .spine,.book:focus-visible .spine,.book.open .spine{opacity:0}
-.empty{color:#9b958a;text-align:center;padding:40px}
-@media(max-width:640px){.shelf{height:160px}.book:hover,.book.open{width:104px;flex-basis:104px}}
-@media(prefers-reduced-motion:reduce){.book,.cover,.spine{transition:none}}
-</style></head><body><div class="wrap"><main class="panel" id="shelves" aria-label="Bookshelf"></main></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Bookshelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- The lettering on the spines. If these can't load, the shelf still works with plain fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Archivo:wght@600;800&family=Big+Shoulders+Display:wght@900&family=Bungee&family=Caprasimo&family=Cinzel:wght@800&family=Limelight&family=Playfair+Display:ital,wght@1,800&family=Righteous&family=Space+Mono:wght@700&family=Syne:wght@800&family=UnifrakturCook:wght@700&display=swap">
+
 <script>
+/* =====================================================================
+   THE KNOBS: change these first
+   ===================================================================== */
+const SETTINGS = {
+  paint:     "#f3b3bd",   // colour of the whole bookcase. Try "#8fc1e3" (sky), "#f0b429" (marigold), "#a9c79a" (sage)
+  sortBy:    "author",    // "author", "title", "year" (oldest first) or "list" (the order they are typed below)
+  shelves:   0,           // 0 = pick the best number of shelves for the space. Or force 1, 2, 3, 4...
+  turn:      76,          // how far a book turns when you pull it out. 90 = cover fully flat to you
+  openSize:  1.14,        // how much bigger a pulled-out book gets. 1 = same size
+  speed:     0.5,         // seconds a book takes to swing out
+  lean:      true         // let a book lean at the end of a shelf
+};
+
+/* You can also try a colour from Notion without touching this file:
+   add  ?paint=8fc1e3  to the end of the embed address (the colour code without the #). */
+{ const m=/[?&]paint=([0-9a-f]{6})\b/i.exec(location.search); if(m) SETTINGS.paint="#"+m[1]; }
+
+/* =====================================================================
+   YOUR BOOKS
+   To add one, copy a line and change title, author, year and cover.
+   The "look" part is optional: leave it out and a spine is designed for you.
+
+   look = {
+     bg, ink, acc : spine colour, lettering colour, second colour
+     font         : anton, tall, fat, chunky, roman, italic, retro, deco, mono, gothic, arcade, wide
+     style        : plain, cap, foot, bars, label, split, dots, checks, waves, zigzag
+     art          : little picture, any name from the ART list further down
+     w, h         : thickness and height, roughly 20-46 and 78-100
+     stack        : books next to each other with the same stack name lie flat in a pile
+   }
+   ===================================================================== */
 const BOOKS = [
- {title:"Alchemised",cover:"https://covers.openlibrary.org/b/id/15137810-M.jpg",author:"SenLinYu",publisher:"",year:2025,type:"ebook"},
- {title:"Shroud",cover:"https://covers.openlibrary.org/b/id/15093927-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2025,type:"ebook"},
- {title:"The Only One Left",cover:"https://covers.openlibrary.org/b/id/13189306-M.jpg",author:"Riley Sager",publisher:"",year:2023,type:"ebook"},
- {title:"Whalefall",cover:"https://covers.openlibrary.org/b/id/13467650-M.jpg",author:"Daniel Kraus",publisher:"",year:2023,type:"ebook"},
- {title:"Fruit Fly",cover:"https://covers.openlibrary.org/b/id/15286510-M.jpg",author:"Josh Silver",publisher:"",year:2023,type:"ebook"},
- {title:"Hidden Pictures",cover:"https://covers.openlibrary.org/b/id/12775985-M.jpg",author:"Jason Rekulak",publisher:"",year:2022,type:"ebook"},
- {title:"Empire of Pain",cover:"https://covers.openlibrary.org/b/id/10678221-M.jpg",author:"Patrick Radden Keefe",publisher:"",year:2021,type:"ebook"},
- {title:"Piranesi",cover:"https://covers.openlibrary.org/b/id/10226290-M.jpg",author:"Susanna Clarke",publisher:"",year:2020,type:"ebook"},
- {title:"Dungeon Crawler Carl",cover:"https://covers.openlibrary.org/b/id/15143022-M.jpg",author:"Matt Dinniman",publisher:"",year:2020,type:"ebook"},
- {title:"Iron Gold",cover:"https://covers.openlibrary.org/b/id/14511722-M.jpg",author:"Pierce Brown",publisher:"",year:2018,type:"ebook"},
- {title:"Stolen Tongues",cover:"https://covers.openlibrary.org/b/id/10313692-M.jpg",author:"Felix Blackwell",publisher:"",year:2017,type:"ebook"},
- {title:"The Nightingale",cover:"https://covers.openlibrary.org/b/id/8314147-M.jpg",author:"Kristin Hannah",publisher:"",year:2015,type:"ebook"},
- {title:"Children of Time",cover:"https://covers.openlibrary.org/b/id/8264706-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2015,type:"ebook"},
- {title:"A Little Life",cover:"https://covers.openlibrary.org/b/id/12065783-M.jpg",author:"Hanya Yanagihara",publisher:"",year:2015,type:"ebook"},
- {title:"A Court of Thorns and Roses",cover:"https://covers.openlibrary.org/b/id/15254465-M.jpg",author:"Sarah J. Maas",publisher:"",year:2015,type:"ebook"},
- {title:"Golden Son",cover:"https://covers.openlibrary.org/b/id/8454351-M.jpg",author:"Pierce Brown",publisher:"",year:2015,type:"ebook"},
- {title:"Red Rising",cover:"https://covers.openlibrary.org/b/id/7316188-M.jpg",author:"Pierce Brown",publisher:"",year:2014,type:"ebook"},
- {title:"The Art of Thinking Clearly",cover:"https://covers.openlibrary.org/b/id/8270423-M.jpg",author:"Rolf Dobelli",publisher:"",year:2013,type:"ebook"},
- {title:"Aristotle and Dante Discover the Secrets of the Universe",cover:"https://covers.openlibrary.org/b/id/12313804-M.jpg",author:"Benjamin Alire Sáenz",publisher:"",year:2012,type:"ebook"},
- {title:"The Song of Achilles",cover:"https://covers.openlibrary.org/b/id/7098465-M.jpg",author:"Madeline M. Miller",publisher:"",year:2011,type:"ebook"},
- {title:"The Egg",cover:"https://covers.openlibrary.org/b/id/8445948-M.jpg",author:"Andy Weir",publisher:"",year:2009,type:"ebook"},
- {title:"Mistborn",cover:"https://covers.openlibrary.org/b/id/11329782-M.jpg",author:"Brandon Sanderson",publisher:"",year:2006,type:"ebook"},
- {title:"Tuesdays with Morrie",cover:"https://covers.openlibrary.org/b/id/12560417-M.jpg",author:"Mitch Albom",publisher:"",year:1997,type:"ebook"},
- {title:"The Rise of Endymion",cover:"https://covers.openlibrary.org/b/id/4910012-M.jpg",author:"Dan Simmons",publisher:"",year:1997,type:"ebook"},
- {title:"Endymion",cover:"https://covers.openlibrary.org/b/id/975059-M.jpg",author:"Dan Simmons",publisher:"",year:1996,type:"ebook"},
- {title:"A Game of Thrones",cover:"https://covers.openlibrary.org/b/id/9269962-M.jpg",author:"George R. R. Martin",publisher:"",year:1996,type:"ebook"},
- {title:"The Fall of Hyperion",cover:"https://covers.openlibrary.org/b/id/484900-M.jpg",author:"Dan Simmons",publisher:"",year:1990,type:"ebook"},
- {title:"Hyperion",cover:"https://covers.openlibrary.org/b/id/380332-M.jpg",author:"Dan Simmons",publisher:"",year:1989,type:"ebook"},
- {title:"The Alchemist",cover:"https://covers.openlibrary.org/b/id/11556106-M.jpg",author:"Paulo Coelho",publisher:"",year:1988,type:"ebook"},
- {title:"Neuromancer",cover:"https://covers.openlibrary.org/b/id/283860-M.jpg",author:"William Gibson",publisher:"",year:1984,type:"ebook"},
- {title:"Pet Sematary",cover:"https://covers.openlibrary.org/b/id/12015500-M.jpg",author:"Stephen King",publisher:"",year:1983,type:"ebook"},
- {title:"Cosmos",cover:"https://covers.openlibrary.org/b/id/8283901-M.jpg",author:"Carl Sagan",publisher:"",year:1980,type:"ebook"},
- {title:"Dune",cover:"https://covers.openlibrary.org/b/id/11481354-M.jpg",author:"Frank Herbert",publisher:"",year:1965,type:"ebook"},
- {title:"Atlas Shrugged",cover:"https://covers.openlibrary.org/b/id/362277-M.jpg",author:"Ayn Rand",publisher:"",year:1957,type:"ebook"},
- {title:"The Lord of the Rings",cover:"https://covers.openlibrary.org/b/id/14625765-M.jpg",author:"J.R.R. Tolkien",publisher:"",year:1954,type:"ebook"},
- {title:"Man's Search for Meaning",cover:"https://covers.openlibrary.org/b/id/11203708-M.jpg",author:"Viktor E. Frankl",publisher:"",year:1946,type:"ebook"},
- {title:"Narrative of the Life of Frederick Douglass",cover:"https://covers.openlibrary.org/b/id/8247724-M.jpg",author:"Frederick Douglass",publisher:"",year:1845,type:"ebook"}
+ {title:"Alchemised",cover:"https://covers.openlibrary.org/b/id/15137810-M.jpg",author:"SenLinYu",publisher:"",year:2025,type:"ebook",
+  look:{bg:"#1d3a47",ink:"#e3bd62",acc:"#e3bd62",font:"roman",style:"bars",art:"flask",w:44,h:99}},
+ {title:"Shroud",cover:"https://covers.openlibrary.org/b/id/15093927-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2025,type:"ebook",
+  look:{bg:"#2a1f3d",ink:"#f0573f",acc:"#d9c93b",font:"wide",style:"zigzag",art:"eye",w:32,h:95}},
+ {title:"The Only One Left",cover:"https://covers.openlibrary.org/b/id/13189306-M.jpg",author:"Riley Sager",publisher:"",year:2023,type:"ebook",
+  look:{bg:"#e8431f",ink:"#3b2a8c",acc:"#3b2a8c",font:"fat",style:"foot",art:"house",w:32,h:92}},
+ {title:"Whalefall",cover:"https://covers.openlibrary.org/b/id/13467650-M.jpg",author:"Daniel Kraus",publisher:"",year:2023,type:"ebook",
+  look:{bg:"#0f4a4c",ink:"#e9e4b8",acc:"#3fa69a",font:"wide",style:"waves",art:"whale",w:29,h:96}},
+ {title:"Fruit Fly",cover:"https://covers.openlibrary.org/b/id/15286510-M.jpg",author:"Josh Silver",publisher:"",year:2023,type:"ebook",
+  look:{bg:"#86c81e",ink:"#163d12",acc:"#e8622a",font:"chunky",style:"foot",art:"fly",w:30,h:90}},
+ {title:"Hidden Pictures",cover:"https://covers.openlibrary.org/b/id/12775985-M.jpg",author:"Jason Rekulak",publisher:"",year:2022,type:"ebook",
+  look:{bg:"#5a2417",ink:"#ff7a4d",acc:"#ff7a4d",font:"tall",style:"cap",art:"pencil",w:32,h:93}},
+ {title:"Empire of Pain",cover:"https://covers.openlibrary.org/b/id/10678221-M.jpg",author:"Patrick Radden Keefe",publisher:"",year:2021,type:"ebook",
+  look:{bg:"#2b2612",ink:"#d9c27a",acc:"#d9c27a",font:"fat",style:"split",art:"pill",w:38,h:98}},
+ {title:"Piranesi",cover:"https://covers.openlibrary.org/b/id/10226290-M.jpg",author:"Susanna Clarke",publisher:"",year:2020,type:"ebook",
+  look:{bg:"#2b2148",ink:"#e8a07f",acc:"#e8a07f",font:"roman",style:"bars",art:"column",w:27,h:86}},
+ {title:"Dungeon Crawler Carl",cover:"https://covers.openlibrary.org/b/id/15143022-M.jpg",author:"Matt Dinniman",publisher:"",year:2020,type:"ebook",
+  look:{bg:"#16121f",ink:"#f0c24b",acc:"#e8267f",font:"arcade",style:"checks",art:"sword",w:34,h:97}},
+ {title:"Iron Gold",cover:"https://covers.openlibrary.org/b/id/14511722-M.jpg",author:"Pierce Brown",publisher:"",year:2018,type:"ebook",
+  look:{bg:"#9fb9c4",ink:"#7a1c12",acc:"#e0541f",font:"anton",style:"cap",art:"flame",w:38,h:94,stack:"rising"}},
+ {title:"Stolen Tongues",cover:"https://covers.openlibrary.org/b/id/10313692-M.jpg",author:"Felix Blackwell",publisher:"",year:2017,type:"ebook",
+  look:{bg:"#d8a53a",ink:"#33240f",acc:"#33240f",font:"gothic",style:"foot",art:"pines",w:27,h:88}},
+ {title:"The Nightingale",cover:"https://covers.openlibrary.org/b/id/8314147-M.jpg",author:"Kristin Hannah",publisher:"",year:2015,type:"ebook",
+  look:{bg:"#2f4744",ink:"#f0b93a",acc:"#f0b93a",font:"italic",style:"plain",art:"bird",w:34,h:100}},
+ {title:"Children of Time",cover:"https://covers.openlibrary.org/b/id/8264706-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2015,type:"ebook",
+  look:{bg:"#0d3b2e",ink:"#d6f2dd",acc:"#4fc08a",font:"wide",style:"cap",art:"spider",w:36,h:96}},
+ {title:"A Little Life",cover:"https://covers.openlibrary.org/b/id/12065783-M.jpg",author:"Hanya Yanagihara",publisher:"",year:2015,type:"ebook",
+  look:{bg:"#3d4540",ink:"#f1eee4",acc:"#a9b3a4",font:"fat",style:"plain",art:"drop",w:42,h:98}},
+ {title:"A Court of Thorns and Roses",cover:"https://covers.openlibrary.org/b/id/15254465-M.jpg",author:"Sarah J. Maas",publisher:"",year:2015,type:"ebook",
+  look:{bg:"#b3121b",ink:"#ffe2c9",acc:"#1c0b0c",font:"italic",style:"foot",art:"rose",w:34,h:92}},
+ {title:"Golden Son",cover:"https://covers.openlibrary.org/b/id/8454351-M.jpg",author:"Pierce Brown",publisher:"",year:2015,type:"ebook",
+  look:{bg:"#4a210f",ink:"#f5a524",acc:"#f5a524",font:"anton",style:"cap",art:"laurel",w:34,h:94,stack:"rising"}},
+ {title:"Red Rising",cover:"https://covers.openlibrary.org/b/id/7316188-M.jpg",author:"Pierce Brown",publisher:"",year:2014,type:"ebook",
+  look:{bg:"#d63a1c",ink:"#fff0d8",acc:"#6b5a1c",font:"anton",style:"cap",art:"wing",w:32,h:94,stack:"rising"}},
+ {title:"The Art of Thinking Clearly",cover:"https://covers.openlibrary.org/b/id/8270423-M.jpg",author:"Rolf Dobelli",publisher:"",year:2013,type:"ebook",
+  look:{bg:"#fbe9df",ink:"#1f1b1a",acc:"#c79a2b",font:"tall",style:"plain",art:"ring",w:27,h:84}},
+ {title:"Aristotle and Dante Discover the Secrets of the Universe",cover:"https://covers.openlibrary.org/b/id/12313804-M.jpg",author:"Benjamin Alire Sáenz",publisher:"",year:2012,type:"ebook",
+  look:{bg:"#152238",ink:"#dfe9f2",acc:"#6fb3d9",font:"italic",style:"dots",art:"stars",w:37,h:95}},
+ {title:"The Song of Achilles",cover:"https://covers.openlibrary.org/b/id/7098465-M.jpg",author:"Madeline M. Miller",publisher:"",year:2011,type:"ebook",
+  look:{bg:"#a08a1f",ink:"#fff6cf",acc:"#3a3209",font:"roman",style:"bars",art:"lyre",w:33,h:91}},
+ {title:"The Egg",cover:"https://covers.openlibrary.org/b/id/8445948-M.jpg",author:"Andy Weir",publisher:"",year:2009,type:"ebook",
+  look:{bg:"#dfe5d2",ink:"#26312a",acc:"#3d7f78",font:"fat",style:"plain",art:"egg",w:21,h:79}},
+ {title:"Mistborn",cover:"https://covers.openlibrary.org/b/id/11329782-M.jpg",author:"Brandon Sanderson",publisher:"",year:2006,type:"ebook",
+  look:{bg:"#7a5a45",ink:"#f7e9d6",acc:"#2c1c14",font:"deco",style:"foot",art:"mist",w:42,h:93}},
+ {title:"Tuesdays with Morrie",cover:"https://covers.openlibrary.org/b/id/12560417-M.jpg",author:"Mitch Albom",publisher:"",year:1997,type:"ebook",
+  look:{bg:"#cdbcb4",ink:"#7c2340",acc:"#5b4a86",font:"italic",style:"label",art:"cup",w:24,h:80}},
+ {title:"The Rise of Endymion",cover:"https://covers.openlibrary.org/b/id/4910012-M.jpg",author:"Dan Simmons",publisher:"",year:1997,type:"ebook",
+  look:{bg:"#4a2352",ink:"#f3d9ee",acc:"#e07fc0",font:"retro",style:"split",art:"sunrise",w:40,h:97}},
+ {title:"Endymion",cover:"https://covers.openlibrary.org/b/id/975059-M.jpg",author:"Dan Simmons",publisher:"",year:1996,type:"ebook",
+  look:{bg:"#8d7cc4",ink:"#1f1838",acc:"#cfe0da",font:"retro",style:"split",art:"moon",w:36,h:97}},
+ {title:"A Game of Thrones",cover:"https://covers.openlibrary.org/b/id/9269962-M.jpg",author:"George R. R. Martin",publisher:"",year:1996,type:"ebook",
+  look:{bg:"#c9c0a6",ink:"#7d1a17",acc:"#3a3b38",font:"roman",style:"foot",art:"crown",w:44,h:94}},
+ {title:"The Fall of Hyperion",cover:"https://covers.openlibrary.org/b/id/484900-M.jpg",author:"Dan Simmons",publisher:"",year:1990,type:"ebook",
+  look:{bg:"#1a1512",ink:"#f04a32",acc:"#f0a92e",font:"retro",style:"split",art:"meteor",w:35,h:97}},
+ {title:"Hyperion",cover:"https://covers.openlibrary.org/b/id/380332-M.jpg",author:"Dan Simmons",publisher:"",year:1989,type:"ebook",
+  look:{bg:"#f2c21b",ink:"#17443f",acc:"#1f6a60",font:"retro",style:"split",art:"sun",w:34,h:97}},
+ {title:"The Alchemist",cover:"https://covers.openlibrary.org/b/id/11556106-M.jpg",author:"Paulo Coelho",publisher:"",year:1988,type:"ebook",
+  look:{bg:"#e9dfc0",ink:"#8c2f1d",acc:"#4d7f94",font:"deco",style:"foot",art:"pyramid",w:24,h:83}},
+ {title:"Neuromancer",cover:"https://covers.openlibrary.org/b/id/283860-M.jpg",author:"William Gibson",publisher:"",year:1984,type:"ebook",
+  look:{bg:"#1f5f96",ink:"#d3f4ff",acc:"#0c2742",font:"mono",style:"checks",art:"chip",w:28,h:87}},
+ {title:"Pet Sematary",cover:"https://covers.openlibrary.org/b/id/12015500-M.jpg",author:"Stephen King",publisher:"",year:1983,type:"ebook",
+  look:{bg:"#2a0c0d",ink:"#f2ded0",acc:"#d3231c",font:"gothic",style:"cap",art:"paw",w:36,h:89}},
+ {title:"Cosmos",cover:"https://covers.openlibrary.org/b/id/8283901-M.jpg",author:"Carl Sagan",publisher:"",year:1980,type:"ebook",
+  look:{bg:"#2c1f4f",ink:"#f7b7a0",acc:"#e2543a",font:"deco",style:"dots",art:"planet",w:33,h:96}},
+ {title:"Dune",cover:"https://covers.openlibrary.org/b/id/11481354-M.jpg",author:"Frank Herbert",publisher:"",year:1965,type:"ebook",
+  look:{bg:"#e07b28",ink:"#3a2340",acc:"#5f5474",font:"anton",style:"waves",art:"dune",w:40,h:90}},
+ {title:"Atlas Shrugged",cover:"https://covers.openlibrary.org/b/id/362277-M.jpg",author:"Ayn Rand",publisher:"",year:1957,type:"ebook",
+  look:{bg:"#4f7a5b",ink:"#fdf3dc",acc:"#e2492f",font:"tall",style:"cap",art:"globe",w:46,h:91}},
+ {title:"The Lord of the Rings",cover:"https://covers.openlibrary.org/b/id/14625765-M.jpg",author:"J.R.R. Tolkien",publisher:"",year:1954,type:"ebook",
+  look:{bg:"#6e1a1c",ink:"#e6c77b",acc:"#e6c77b",font:"roman",style:"bars",art:"ring",w:46,h:100}},
+ {title:"Man's Search for Meaning",cover:"https://covers.openlibrary.org/b/id/11203708-M.jpg",author:"Viktor E. Frankl",publisher:"",year:1946,type:"ebook",
+  look:{bg:"#4b3563",ink:"#ffd2b8",acc:"#f0805a",font:"tall",style:"foot",art:"wire",w:25,h:82}},
+ {title:"Narrative of the Life of Frederick Douglass",cover:"https://covers.openlibrary.org/b/id/8247724-M.jpg",author:"Frederick Douglass",publisher:"",year:1845,type:"ebook",
+  look:{bg:"#5b3413",ink:"#f3d9a4",acc:"#f3d9a4",font:"fat",style:"label",art:"chain",w:30,h:88}}
 ];
-const PALETTE=[["#3d3358","#f2ecff"],["#e8873a","#fff6ec"],["#2e5f7a","#eaf6ff"],["#f2c94c","#4a3a08"],["#b9a9d9","#332a4d"],["#8a4b2a","#fff1e6"],["#7fb8d9","#17394d"],["#c9a227","#fffbe8"],["#5b4a8a","#f4f0ff"],["#d96f32","#fff6ec"],["#4a7a96","#eef8ff"],["#e8dcc3","#5a4a2a"],["#2f4f4a","#e8f5f0"],["#a63d40","#fff0f0"],["#33415c","#edf2ff"],["#7a8b3d","#f6f9e8"]];
-const $=id=>document.getElementById(id),hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h},esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function bookEl(b){const h=hash(b.title+b.author),[bg,fg]=PALETTE[h%PALETTE.length],el=document.createElement("div");
-el.className="book";el.tabIndex=0;el.style.background=bg;el.style.color=fg;
-el.style.setProperty("--h",(82+h%17)+"%");el.style.setProperty("--w",(20+h%13)+"px"); /* 20-32px thin */
-el.title=b.title+" — "+b.author;
-el.innerHTML=`<div class="spine"><span>${esc(b.title)} · ${esc(b.author)}</span></div><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="${esc(b.title)} cover" loading="lazy" onerror="this.remove()">`:""}<div class="cap"><b>${esc(b.title)}</b><br>${esc(b.author)}</div></div>`;
-el.onclick=()=>{document.querySelectorAll(".book.open").forEach(x=>x!==el&&x.classList.remove("open"));el.classList.toggle("open")};return el}
-function render(){const list=[...BOOKS].sort((a,b)=>a.title.localeCompare(b.title));const m=$("shelves");m.innerHTML="";
-const per=Math.max(8,Math.floor((m.clientWidth-40)/36))||24;
-for(let i=0;i<list.length;i+=per){const sh=document.createElement("div");sh.className="shelf";list.slice(i,i+per).forEach(b=>sh.appendChild(bookEl(b)));m.appendChild(sh)}}
-let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,200)});render();
-</script></body></html>
+/* =====================  END OF THE EASY PART  ===================== */
+</script>
+
+<style>
+/* The bookcase colours (--wall, --wood, --lip, --ink) are mixed from SETTINGS.paint by the script. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--wood);overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
+  font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
+
+/* the case fills the whole frame */
+#case{position:relative;min-height:100%;overflow:hidden;background:var(--wall);
+  border:solid var(--wood);border-width:var(--f) var(--f) 0;opacity:0;transition:opacity .3s}
+#case.ready{opacity:1}
+
+/* one shelf = the space for the books + the board under it */
+.row{position:relative}
+.row::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--f)*.8);background:var(--shade)}  /* shadow of the board above */
+.row::after{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--f)*.8);background:var(--shade)}   /* shadow of the left side */
+.row.open{z-index:5}
+.board{position:relative;background:var(--wood);color:var(--ink)}
+
+/* the title shown on the front edge of the board while a book is out */
+.tag{position:absolute;top:0;height:100%;display:flex;align-items:center;gap:.7em;white-space:nowrap;
+  font-weight:800;opacity:0;transform:translateY(35%);transition:opacity .18s,transform .3s cubic-bezier(.2,.9,.3,1)}
+.tag i{font-style:normal;font-weight:600}
+.tag.on{opacity:1;transform:none}
+
+/* a slot never moves, so the pointer can't make books flicker. The book inside it does the moving. */
+.slot{position:absolute;cursor:pointer;outline:none;touch-action:manipulation}
+.slot *{pointer-events:none}
+.cast{position:absolute;background:var(--shade)}      /* flat shadow on the back wall */
+.book{position:absolute;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+  transition:transform var(--speed) cubic-bezier(.25,1.15,.4,1)}
+.slot.open{z-index:9}
+.slot.open .cast{opacity:0}
+
+/* spine */
+.spine{position:absolute;inset:0;overflow:hidden;background:var(--bg);color:var(--fg);border-radius:2px;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden}
+.spine::after{content:"";position:absolute;inset:0;border-radius:2px;                /* thin light and dark edges */
+  box-shadow:inset 1.5px 0 0 rgba(255,255,255,.2),inset -2.5px 0 0 rgba(0,0,0,.2)}
+.blk{position:absolute;left:0;right:0}
+.ttl{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center}
+.ttl span{writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;white-space:nowrap;text-align:center;display:block}
+.art{position:absolute;display:block}
+
+/* front cover, hinged on the right edge of the spine */
+.cover{position:absolute;top:0;left:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);
+  transform-origin:0 50%;transform:rotateY(90deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  border-radius:0 3px 3px 0}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.cover img.in{opacity:1}
+.cover b{position:absolute;left:9%;right:9%;top:7%;line-height:1.02;font-weight:inherit;overflow-wrap:anywhere}
+.cover svg{position:absolute;right:9%;bottom:6%;width:42%}
+.floor{position:absolute;background:rgba(0,0,0,.24);opacity:0;transition:opacity .2s}   /* flat shadow under an open cover */
+.slot.open .floor{opacity:1;transition:opacity .25s .12s}
+
+.slot:focus-visible .spine{outline:3px solid var(--ink);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.book,.tag,#case,.floor,.cover img{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="case" aria-label="Bookshelf"></main>
+
+<script>
+/* ---------- lettering: name used in "look" -> real font, weight, style, capitals?, size nudge ---------- */
+const FONTS = {
+  anton:  ["Anton",400,"normal",1,1],
+  tall:   ["Big Shoulders Display",900,"normal",1,1.12],
+  fat:    ["Abril Fatface",400,"normal",0,1],
+  chunky: ["Caprasimo",400,"normal",0,1],
+  roman:  ["Cinzel",800,"normal",1,1],
+  italic: ["Playfair Display",800,"italic",0,1.02],
+  retro:  ["Righteous",400,"normal",0,1],
+  deco:   ["Limelight",400,"normal",0,1],
+  mono:   ["Space Mono",700,"normal",0,1],
+  gothic: ["UnifrakturCook",700,"normal",0,1.12],
+  arcade: ["Bungee",400,"normal",1,.92],
+  wide:   ["Syne",800,"normal",1,.95]
+};
+
+/* ---------- little pictures, each drawn in a 24 x 24 box ---------- */
+const O='fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"';
+const ART = {
+  flask:`<path d="M9 2h6v2h-1v5l6 10a2 2 0 0 1-2 3H6a2 2 0 0 1-2-3l6-10V4H9z"/>`,
+  eye:`<path fill-rule="evenodd" d="M12 5c6 0 10 7 10 7s-4 7-10 7S2 12 2 12s4-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>`,
+  house:`<path fill-rule="evenodd" d="M12 2l10 9h-3v11H5V11H2zm-2 11v5h4v-5z"/>`,
+  whale:`<path d="M2 12c0-1 1-1 2 0 1-2 3-2 3 0-1 1-2 2-2 3 2 2 5 1 7-1 3-3 10-3 10 2 0 4-4 6-9 6S4 20 3 15c-1-1-1-2-1-3z"/><path ${O} d="M17 7V4M17 5c0-2-3-2-3 0M17 5c0-2 3-2 3 0"/>`,
+  fly:`<ellipse cx="12" cy="15" rx="3.4" ry="6"/><circle cx="12" cy="6.5" r="3"/><path d="M10 10C5 9 1 13 2 18c4 0 8-3 8-8zM14 10c5-1 9 3 8 8-4 0-8-3-8-8z"/>`,
+  pencil:`<path d="M9 2h6v13l-3 7-3-7zM9 2z"/>`,
+  pill:`<path d="M12 2a5 5 0 0 1 5 5v4H7V7a5 5 0 0 1 5-5z"/><path ${O} d="M7.8 13v4a4.2 4.2 0 0 0 8.4 0v-4"/>`,
+  column:`<path d="M4 2h16v3H4zM4 19h16v3H4zM6 6h3v12H6zM10.5 6h3v12h-3zM15 6h3v12h-3z"/>`,
+  sword:`<path d="M12 1l2.4 4v9H9.600V5zM5 14h14v2.600H5zM10.600 17h2.800v5h-2.800z"/>`,
+  flame:`<path d="M12 1c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-4 3-7 1 1 2 2 2 4 2-3 3-6 2-10z"/>`,
+  pines:`<path d="M7 3l5 8h-3l4 7H8v4H6v-4H1l4-7H2zM18 8l4 6h-2l3 5h-4v3h-2v-3h-3z"/>`,
+  bird:`<path d="M2 9l4-1c1-4 6-5 9-2l7 9-6-1c-1 4-5 6-9 4l3-1c-4 0-6-3-5-7z"/><path ${O} d="M10 18v4M13 17v4"/>`,
+  spider:`<circle cx="12" cy="14" r="4.500"/><circle cx="12" cy="7.500" r="2.500"/><path ${O} stroke-width="1.700" d="M8 12L3 9V4M16 12l5-3V4M8 14H2M16 14h6M8 16l-4 3v3M16 16l4 3v3"/>`,
+  drop:`<path d="M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z"/>`,
+  rose:`<path fill-rule="evenodd" d="M12 1c5 0 8 3 8 7s-3 7-7 7v3c2-2 4-2 6-2 0 3-3 5-6 4v3h-2v-6c-3 0-5-1-6-4 2 0 4 0 6 2v0c-4 0-7-3-7-7s3-7 8-7zm0 3c-3 0-5 2-5 4 2-2 6-3 9 0 0-2-1-4-4-4z"/>`,
+  laurel:`<path ${O} d="M7 3C2 9 4 18 12 21 20 18 22 9 17 3"/><path d="M4 6l5 1-4 3zM3 12l6 0-4 4zM20 6l-5 1 4 3zM21 12h-6l4 4z"/>`,
+  wing:`<path d="M2 4c8-1 18 1 20 12-3 0-5-1-7-2 1 2 2 3 4 5-4 0-7-2-9-4 0 2 1 4 2 6C6 19 2 12 2 4z"/>`,
+  ring:`<circle ${O} stroke-width="3.200" cx="12" cy="12" r="8.500"/>`,
+  stars:`<path d="M9 2l1.800 5.200L16 9l-5.200 1.800L9 16l-1.800-5.200L2 9l5.200-1.800zM18 13l1.200 3.300L22.500 17.500l-3.300 1.200L18 22l-1.200-3.300-3.300-1.200 3.300-1.200z"/>`,
+  lyre:`<path ${O} d="M8 21h8M12 21v-3M6 3c-4 7-2 15 6 15s10-8 6-15M5 6h14"/><path ${O} stroke-width="1.500" d="M10 6v11M14 6v11"/>`,
+  egg:`<path d="M12 2c4 0 8 7 8 12a8 8 0 0 1-16 0c0-5 4-12 8-12z"/>`,
+  mist:`<path ${O} stroke-width="2.800" d="M3 6h13M8 11h13M3 16h11M9 21h9"/>`,
+  cup:`<path d="M3 9h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path ${O} stroke-width="2.200" d="M17 11h2a2.500 2.500 0 0 1 0 5h-2M8 6V3M12 6V3"/>`,
+  sunrise:`<path d="M2 17a10 10 0 0 1 20 0zM2 19h20v2.500H2z"/>`,
+  moon:`<path d="M15 2a10 10 0 1 0 7 15A9 9 0 0 1 15 2z"/>`,
+  meteor:`<circle cx="8" cy="16" r="6"/><path d="M12 8l9-6-6 9zM7 7l6-5-3 6zM17 13l5-5-3 7z"/>`,
+  crown:`<path d="M2 6l5 5 5-8 5 8 5-5-2 12H4zM4 19.500h16V22H4z"/>`,
+  sun:`<circle cx="12" cy="12" r="5.500"/><path ${O} d="M12 1.500v2M12 20.500v2M1.500 12h2M20.500 12h2M4.600 4.600L6 6M18 18l1.400 1.400M19.400 4.600L18 6M6 18l-1.400 1.400"/>`,
+  pyramid:`<path d="M9 5L1 20h11zM10.500 5l4.500 15h8z"/>`,
+  chip:`<path fill-rule="evenodd" d="M6 6h12v12H6zm3.500 3.500v5h5v-5z"/><path ${O} stroke-width="1.800" d="M9 2.500V6M15 2.500V6M9 18v3.500M15 18v3.500M2.500 9H6M2.500 15H6M18 9h3.500M18 15h3.500"/>`,
+  paw:`<ellipse cx="12" cy="16.500" rx="6" ry="5"/><ellipse cx="4" cy="11" rx="2.300" ry="3"/><ellipse cx="9" cy="6" rx="2.400" ry="3.300"/><ellipse cx="15" cy="6" rx="2.400" ry="3.300"/><ellipse cx="20" cy="11" rx="2.300" ry="3"/>`,
+  planet:`<circle cx="12" cy="12" r="6"/><path ${O} stroke-width="2" d="M6 14.500c-4 3-4 4.500-2.500 4.500C7 19 21 9 21 6c0-1.500-2-1-4 0"/>`,
+  dune:`<circle cx="17" cy="6" r="4"/><path d="M1 22c4-8 7-10 10-10 2 0 1 5 12 10z"/>`,
+  globe:`<path ${O} stroke-width="2.200" d="M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM2.500 12h19M12 2.500c-6 5-6 14 0 19 6-5 6-14 0-19z"/>`,
+  wire:`<path ${O} d="M2 7h20M2 17h20M7 4l3 6M10 4L7 10M14 14l3 6M17 14l-3 6"/>`,
+  chain:`<rect ${O} x="7.500" y="1.500" width="9" height="12" rx="4.500"/><path ${O} d="M8 16v2a4 4 0 0 0 8 0M12 13v4"/>`
+};
+const svg = (name,style="") => `<svg class="art" viewBox="0 0 24 24" fill="currentColor" style="${style}" aria-hidden="true">${ART[name]||ART.stars}</svg>`;
+
+/* ---------- small helpers ---------- */
+const $case = document.getElementById("case");
+const esc  = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hash = s => {let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const clamp= (v,a,b) => Math.max(a,Math.min(b,v));
+const surname = a => a.trim().split(/\s+/).pop();
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+
+/* mix two hex colours, t = 0 (all a) to 1 (all b) */
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);
+  return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+{ const s=document.documentElement.style,p=SETTINGS.paint;
+  s.setProperty("--wall",p); s.setProperty("--wood",mix(p,"#ffffff",.42));
+  s.setProperty("--shade",mix(p,"#2a0a2a",.17)); s.setProperty("--ink",mix(p,"#140812",.86));
+  s.setProperty("--speed",SETTINGS.speed+"s"); }
+
+/* is a colour light? (used so letters stay readable on the cream label) */
+const light=h=>[1,3,5].reduce((t,i,k)=>t+parseInt(h.slice(i,i+2),16)*[.3,.59,.11][k],0)>150;
+
+/* a spine for any book that has no "look" of its own */
+const AUTO=[["#1f3b57","#f3e3b5","#e2603a"],["#c8392b","#fff0dc","#2b1a3a"],["#f0b429","#2a2140","#c8392b"],["#2f5d50","#f6e7c8","#f0b429"],["#efe4cd","#7c2340","#2f5d50"],["#4b3a7c","#ffd7c2","#f08a5a"]];
+function lookOf(b){const h=hash(b.title+b.author),[bg,ink,acc]=AUTO[h%AUTO.length],F=Object.keys(FONTS),
+  S=["plain","cap","foot","bars","label","split","dots","waves"],A=Object.keys(ART);
+  return Object.assign({bg,ink,acc,font:F[(h>>3)%F.length],style:S[(h>>6)%S.length],art:A[(h>>9)%A.length],w:26+h%14,h:84+(h>>4)%15},b.look)}
+
+/* ---------- order ---------- */
+const sorters={
+  author:(a,b)=>plain(surname(a.author)).localeCompare(plain(surname(b.author)))||a.year-b.year,
+  title:(a,b)=>a.title.localeCompare(b.title), year:(a,b)=>a.year-b.year, list:()=>0};
+const LIST=[...BOOKS].sort(sorters[SETTINGS.sortBy]||sorters.author).map(b=>({...b,look:lookOf(b)}));
+
+/* neighbours that share a stack name become one pile */
+const ITEMS=[];
+for(const b of LIST){const last=ITEMS[ITEMS.length-1];
+  if(b.look.stack&&last&&last.stack===b.look.stack)last.books.push(b);
+  else ITEMS.push({stack:b.look.stack||null,books:[b]})}
+for(const it of ITEMS) if(it.books.length<2) it.stack=null;
+
+/* ---------- lettering that always fits ---------- */
+const ctx=document.createElement("canvas").getContext("2d");
+function measure(txt,f){ctx.font=`${f[2]} ${f[1]} 100px "${f[0]}", Arial`;return ctx.measureText(txt).width/100}
+function fitTitle(title,f,wide,long){            // wide = spine thickness, long = room along the spine
+  const T=f[3]?title.toUpperCase():title,one=Math.min(wide*.74*f[4],long/measure(T,f));
+  let best={size:one,lines:[T]};
+  const words=T.split(" ");
+  for(let n=2;n<=3&&n<=words.length;n++){         // try 2 and 3 lines, keep whatever gives the biggest letters
+    const cuts=n===2?words.slice(1).map((_,i)=>[i+1]):words.slice(1).flatMap((_,i)=>words.slice(i+2).map((_,j)=>[i+1,i+2+j]));
+    for(const c of cuts){const L=[];let p=0;for(const k of [...c,words.length]){L.push(words.slice(p,k).join(" "));p=k}
+      const size=Math.min(wide*.86*f[4]/(n*1.0),long/Math.max(...L.map(l=>measure(l,f))));
+      if(size>best.size*1.08)best={size,lines:L}}}
+  return best}
+const fontCSS=(f,px)=>`font:${f[2]} ${f[1]} ${px.toFixed(1)}px/1 '${f[0]}',Arial,sans-serif`;
+
+const PATTERN={
+  dots:(c,w)=>`radial-gradient(circle,${c} 34%,transparent 36%) 0 0/${w/3}px ${w/3}px`,
+  checks:(c,w)=>`conic-gradient(${c} 25%,transparent 0 50%,${c} 0 75%,transparent 0) 0 0/${w/2}px ${w/2}px`,
+  waves:(c,w)=>`radial-gradient(circle at 50% 100%,transparent 0 38%,${c} 39% 60%,transparent 61%) 0 0/${w/2}px ${w/3.2}px`,
+  zigzag:(c,w)=>`linear-gradient(135deg,${c} 25%,transparent 25%) 0 0/${w/2}px ${w/2}px,linear-gradient(225deg,${c} 25%,transparent 25%) 0 0/${w/2}px ${w/2}px`};
+
+/* draw one spine, w x h pixels */
+function spineHTML(b,w,h){
+  const L=b.look,f=FONTS[L.font]||FONTS.anton,blk=(t,hh,bg)=>`<div class="blk" style="top:${t}px;height:${hh}px;background:${bg}"></div>`;
+  const a=w*.62,mid=(w-a)/2,art=(y,c)=>svg(L.art,`left:${mid}px;top:${y}px;width:${a}px;height:${a}px;color:${c}`);
+  let out="",top=w*.3,bot=h-w*.3,ink=L.ink;
+  switch(L.style){
+    case "cap":   {const k=w*1.12;out+=blk(0,k,L.acc)+art((k-a)/2,L.bg);top=k+w*.22;break}
+    case "foot":  {const k=w*1.12;out+=blk(h-k,k,L.acc)+art(h-k+(k-a)/2,L.bg);bot=h-k-w*.22;break}
+    case "bars":  {const s=Math.max(2,w*.07);[1,2.6,h/s-3.6,h/s-2].forEach(n=>out+=blk(n*s,s,L.acc));
+                   out+=art(h-4.6*s-a-w*.08,L.acc);top=s*4.6+w*.12;bot=h-4.6*s-a-w*.26;break}
+    case "label": {const m=w*.12,k=h*.7;out+=`<div class="blk" style="left:${m}px;right:${m}px;top:${w*.3}px;height:${k}px;background:#fff8ea"></div>`+art(h-a-w*.3,L.acc);
+                   top=w*.46;bot=w*.3+k-w*.16;ink=light(L.ink)?L.bg:L.ink;break}
+    case "split": {const k=h*.24;out+=blk(h-k,k,L.acc)+art(h-k/2-a/2,L.bg);bot=h-k-w*.2;break}
+    case "dots":case "checks":case "waves":case "zigzag":
+                  {const k=h*.2;out+=`<div class="blk" style="top:${h-k}px;height:${k}px;background:${PATTERN[L.style](L.acc,w)}"></div>`+art(w*.24,L.acc);top=w*.24+a+w*.2;bot=h-k-w*.2;break}
+    default:      {out+=art(h-a-w*.28,L.acc);bot=h-a-w*.45}
+  }
+  const inner=L.style==="label"?w*.76:w,t=fitTitle(b.title,f,inner,bot-top);
+  out+=`<div class="ttl" style="top:${top}px;height:${bot-top}px;color:${ink}"><span style="${fontCSS(f,t.size)}">${t.lines.map(esc).join("<br>")}</span></div>`;
+  return out}
+
+/* ---------- split the items over n shelves so every shelf is about equally full ---------- */
+const GAP=1.5, D=.665;                              // gap between books, cover width compared with its height
+const unitW=it=>it.stack?Math.max(...it.books.map(b=>b.look.h))*SIZE:it.books[0].look.w;
+let SIZE=2.35;                                      // height units -> width units
+function shareOut(n){const w=ITEMS.map(unitW),N=w.length;let lo=Math.max(...w),hi=w.reduce((a,b)=>a+b,0);
+  const need=m=>{let r=1,s=0;for(const x of w){if(s+x>m){r++;s=0}s+=x}return r};
+  while(hi-lo>.5){const m=(lo+hi)/2;need(m)<=n?hi=m:lo=m}
+  /* greedy from the end too, then keep the version whose shelves are most even */
+  const cut=(cap)=>{const rows=[[]];let s=0;ITEMS.forEach((it,i)=>{const left=N-i;if(s+w[i]>cap||(rows.length+left<=n&&rows[rows.length-1].length)){rows.push([]);s=0}rows[rows.length-1].push(i);s+=w[i]});return rows};
+  let rows=cut(hi+.5),best=null;
+  const sum=r=>r.reduce((a,i)=>a+w[i],0);
+  const total=w.reduce((a,b)=>a+b,0);
+  { const even=[[]];let s=0,done=0;                 // aim for equal shares
+    ITEMS.forEach((it,i)=>{const goal=total*(even.length)/n;if(even.length<n&&done+s+w[i]/2>goal){done+=s;even.push([]);s=0}even[even.length-1].push(i);s+=w[i]});
+    if(even.length===n)best=even}
+  const worst=r=>Math.max(...r.map(sum));
+  if(best&&worst(best)<=worst(rows)*1.06)rows=best;
+  return {rows,width:worst(rows),count:Math.max(...rows.map(r=>r.length))}}
+
+/* ---------- build everything for the current window size ---------- */
+let current=null,pinned=false,slots=[];
+function build(){
+  const W=document.documentElement.clientWidth,H=window.innerHeight; if(W<40||H<40)return;
+  const F=clamp(W*.014,9,20),LIP=clamp(H*.055,24,38),inside=W-2*F,side=clamp(W*.02,8,34),room=inside-2*side;
+  /* try different numbers of shelves, keep the one that uses the space best */
+  let best=null;
+  const tries=SETTINGS.shelves?[SETTINGS.shelves]:[1,2,3,4,5,6,7];
+  for(const n of tries){ if(n>ITEMS.length)continue;
+    const p=shareOut(n); if(p.rows.length!==n)continue;
+    const rowH=(H-F-n*LIP)/n, tall=(rowH-Math.max(16,rowH*.09))/100;   // px per height unit
+    let kx=(room-p.count*GAP-20)/p.width, ky=tall;                    // px per width unit
+    const natural=ky*100/235;                                         // thickness that would look right for this height
+    if(kx>natural*1.5)kx=natural*1.5;                                 // don't let books get too fat...
+    if(kx<natural*.72)ky=kx/.72*2.35;                                 // ...or too skinny
+    const score=kx*ky;
+    if(!best||score>best.score)best={n,p,kx,ky,score,rowH}}
+  if(!best)return;
+  /* small screens: keep spines readable and let the page scroll instead */
+  if(best.kx<.72&&!SETTINGS.shelves){const kx=.95;let n=1,p;do{p=shareOut(++n)}while(n<ITEMS.length&&p.width*kx+p.count*GAP>room);
+    const ky=kx*2.35;best={n,p,kx:Math.min(1.15,(room-p.count*GAP)/p.width),ky,rowH:ky*100*1.1}}
+  const {p,kx,ky}=best,rowH=Math.max(best.rowH,ky*100*1.05);
+  document.documentElement.style.setProperty("--f",F+"px");
+  $case.innerHTML="";slots=[];current=null;pinned=false;
+
+  p.rows.forEach((ids,r)=>{
+    const row=document.createElement("div");row.className="row";row.style.height=rowH+"px";
+    const board=document.createElement("div");board.className="board";board.style.height=LIP+"px";
+    const tag=document.createElement("div");tag.className="tag";tag.style.fontSize=clamp(LIP*.44,12,16)+"px";board.append(tag);
+    /* sizes first, so the shelf can be centred */
+    const things=ids.map(i=>{const it=ITEMS[i];
+      if(it.stack){const bs=it.books.map(b=>({b,w:b.look.w*kx,h:Math.min(b.look.h*ky,b.look.w*kx*8.2)}));return {bs,flat:true,w:Math.max(...bs.map(x=>x.h))}}
+      const b=it.books[0];return {bs:[{b,w:b.look.w*kx,h:b.look.h*ky}],w:b.look.w*kx}});
+    let used=things.reduce((s,t)=>s+t.w+GAP,-GAP);
+    /* a leaning book at the end, only when there is space for it and something tall enough to lean on */
+    const last=things[things.length-1],prev=things[things.length-2],A=6*Math.PI/180;
+    if(SETTINGS.lean&&prev&&!last.flat&&!prev.flat&&prev.bs[0].h>=last.bs[0].h*.97){const x=last.bs[0],lw=x.w*Math.cos(A)+x.h*Math.sin(A);
+      if(used-last.w+lw<=room+4){last.lean=A;used+=lw-last.w;last.w=lw}}
+    let x=side+Math.max(0,(room-used)/2);
+    for(const t of things){
+      let y=0;
+      const order=t.flat?[...t.bs].sort((a,b)=>b.h-a.h):t.bs;          // longest at the bottom of a pile
+      order.forEach((q,k)=>{
+        const sw=t.flat?q.h:t.w,sh=t.flat?q.w:q.h;
+        const jog=t.flat?(t.w-sw)*(k%2?.8:.25):0;
+        addSlot(row,tag,q,{x:x+jog,y,sw,sh,flat:!!t.flat,lean:t.lean||0,W:inside,rowH,F,r});
+        y+=q.w+(t.flat?1:0)});
+      x+=t.w+GAP}
+    $case.append(row,board)});
+  $case.classList.add("ready")}
+
+function addSlot(row,tag,q,o){
+  const {b,w,h}=q,L=b.look,el=document.createElement("div");
+  el.className="slot";el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label",`${b.title}, ${b.author}, ${b.year}`);
+  el.style.cssText=`left:${o.x}px;bottom:${o.y}px;width:${o.sw+GAP}px;height:${o.sh}px`;
+  /* rest position: the book sits in the middle of its slot, turned if it lies flat or leans */
+  const cx=o.sw/2,cy=o.sh/2,rz=o.flat?-90:-o.lean*180/Math.PI;
+  const lift=o.lean?-(w/2*Math.sin(o.lean)+h/2*Math.cos(o.lean)-h/2):0;
+  const rest=push=>`perspective(1500px) translate3d(${push}px,${lift}px,0) rotateZ(${rz}deg) rotateY(0deg) scale(1)`;
+  /* pulled-out position */
+  const th=SETTINGS.turn*Math.PI/180,cw=h*D;
+  const spare=o.rowH+(o.r?o.rowH*.2:o.F*.4)-6;                          // the top shelf has less headroom
+  const S=Math.min(SETTINGS.openSize,spare/h),wide=(cw*Math.sin(th)+w*Math.cos(th))*S;
+  const mid=(w/2*Math.cos(th)+cw*Math.sin(th)/2-w*Math.cos(th)/2)*S;     // middle of the open book, measured from its spine
+  const target=clamp(o.x+cx,wide/2+10,o.W-wide/2-14);
+  const tx=target-(o.x+cx)-mid,ty=(o.y+cy)-h*S/2-h*.015;
+  const open=`perspective(1500px) translate3d(${tx}px,${ty}px,0) rotateZ(0deg) rotateY(${-SETTINGS.turn}deg) scale(${S})`;
+  const f=FONTS[L.font]||FONTS.anton,ct=f[3]?b.title.toUpperCase():b.title;
+  const big=Math.min(cw*.2,cw*.8/Math.max(...ct.split(" ").map(z=>measure(z,f))),h*.5/Math.ceil(measure(ct,f)*cw*.2/(cw*.72)+.4));
+  el.innerHTML=
+   `<div class="cast" style="left:${o.flat?5:7}px;bottom:0;width:${o.lean?o.sw*.8:o.sw}px;height:${o.sh-(o.flat?0:4)}px"></div>
+    <div class="floor" style="left:${target-o.x-wide/2+9}px;bottom:${-o.y}px;width:${wide}px;height:${h*S*.985}px"></div>
+    <div class="book" style="left:${cx-w/2}px;top:${cy-h/2}px;width:${w}px;height:${h}px;--bg:${L.bg};--fg:${L.ink};transform:${rest(0)}">
+      <div class="cover" style="width:${cw}px"><b style="${fontCSS(f,big)}">${esc(ct)}</b>${svg(L.art,`color:${L.acc}`)}</div>
+      <div class="spine">${spineHTML(b,w,h)}</div>
+    </div>`;
+  const me={el,row,tag,b,book:el.querySelector(".book"),coverEl:el.querySelector(".cover"),rest,open,
+    mid:target,x:o.x+cx,W:o.W,flat:o.flat,y:o.y};
+  el.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!pinned)show(me)});
+  el.addEventListener("click",()=>{if(current===me&&pinned){pinned=false;show(null)}else{show(me);pinned=true}});
+  el.addEventListener("focus",()=>{if(el.matches(":focus-visible")){pinned=false;show(me)}});
+  slots.push(me);row.append(el);loadCover(me)}
+
+/* covers come from Open Library: a small one first, then a sharper one when you pull the book out */
+function loadCover(m){if(!m.b.cover)return;const i=new Image();i.alt="";i.decoding="async";
+  i.onload=()=>i.naturalWidth>5?i.classList.add("in"):i.remove();i.onerror=()=>i.remove();i.src=m.b.cover;m.coverEl.append(i);m.img=i}
+function sharper(m){if(m.sharp||!m.img||!/-M\.jpg$/.test(m.b.cover))return;m.sharp=true;
+  const i=new Image();i.onload=()=>{if(i.naturalWidth>50&&m.img.isConnected)m.img.src=i.src};i.src=m.b.cover.replace(/-M\.jpg$/,"-L.jpg")}
+
+/* pull one book out (or none) and nudge its neighbours aside */
+function show(m){
+  if(m===current)return;
+  const old=current;current=m;
+  if(old){old.el.classList.remove("open");old.row.classList.remove("open");old.tag.classList.remove("on")}
+  for(const s of slots){
+    let push=0;
+    if(m&&s!==m&&s.row===m.row&&s.x!==m.x){const d=Math.abs(s.x-m.x);push=Math.sign(s.x-m.x)*Math.max(0,10-d/26)}
+    if(s!==m)s.book.style.transform=s.rest(push)}
+  if(!m)return;
+  m.el.classList.add("open");m.row.classList.add("open");m.book.style.transform=m.open;sharper(m);
+  const t=m.tag;t.innerHTML=`<span>${esc(m.b.title)}</span><i>${esc(m.b.author)}</i><i>${esc(m.b.year)}</i>`;
+  const tw=t.offsetWidth;t.style.left=clamp(m.mid-tw/2,8,Math.max(8,m.W-tw-8))+"px";t.classList.add("on")}
+
+/* let go: pointer leaves, tap on the wall, Escape. Arrow keys walk along the shelf. */
+$case.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&!pinned)show(null)});
+$case.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&!pinned&&current&&!e.target.closest(".slot"))show(null)});
+$case.addEventListener("click",e=>{if(!e.target.closest(".slot")){pinned=false;show(null)}});
+addEventListener("keydown",e=>{
+  if(e.key==="Escape"){pinned=false;show(null);return}
+  const i=slots.findIndex(s=>s.el===document.activeElement);if(i<0)return;
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();slots[clamp(i+(e.key==="ArrowRight"?1:-1),0,slots.length-1)].el.focus()}
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();slots[i].el.click()}});
+
+/* draw once the lettering is ready (or after a second), and again when the frame changes size */
+let lastW=0,lastH=0,timer;
+const redraw=()=>{lastW=innerWidth;lastH=innerHeight;build()};
+addEventListener("resize",()=>{clearTimeout(timer);timer=setTimeout(()=>{if(innerWidth!==lastW||Math.abs(innerHeight-lastH)>60)redraw()},160)});
+const fonts=document.fonts?Promise.all(Object.values(FONTS).concat([["Archivo",800,"normal"]]).map(f=>document.fonts.load(`${f[2]} ${f[1]} 20px "${f[0]}"`).catch(()=>0))):Promise.resolve();
+let drawn=false;
+fonts.then(()=>{drawn=true;redraw()});
+setTimeout(()=>{if(!drawn)redraw()},1200);
+</script>
+</body>
+</html>
