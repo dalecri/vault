@@ -98,9 +98,10 @@ const ITEMS = [
   { type:"object", model:"wavyVase",   title:"Wave vase, tall",    detail:"Polished steel",         color:"#e9edf2", spot:"roof", x:16, heightCm:20, widthCm:10, twist:0 },
   { type:"object", model:"wavyVase",   title:"Wave vase, short",   detail:"Polished steel",         color:"#e9edf2", spot:"roof", x:28, z:-2, heightCm:15, widthCm:10, twist:2.4 },
   // the pothos sits on the right corner and trails vines down the side. vines: how many hang down. vineCm: longest vine.
+  // tuftLeaves: how many leaves sit on top of the pot (more = bushier).
   // (swap model:"pothos" for model:"monstera" to get the big leafy plant back)
   { type:"object", model:"pothos",     title:"Pothos",             detail:"Trailing down the corner", color:"#2f7a38", spot:"roof", x:70, z:11,
-    vines:5, vineCm:58, potColor:"#f4efe6", potAccent:"#e0553a", potDots:["#5b8def", "#f2b630", "#e0553a"] },
+    vines:5, vineCm:58, tuftLeaves:34, potColor:"#f4efe6", potAccent:"#e0553a", potDots:["#5b8def", "#f2b630", "#e0553a"] },
 
   // ---------- BEHIND THE GLASS ----------
   { type:"book", title:"Grid & Order",      creator:"M. Halvorsen",  color:"#f3efe4", widthCm:2.4, heightCm:25,   spot:"upper", x:-75 },
@@ -126,18 +127,20 @@ const ITEMS = [
   { type:"object", model:"cherries", title:"Cherries",       detail:"Blown glass",      color:"#d81f2b", spot:"cubby4" },
   { type:"object", model:"clock",    title:"Desk clock",     detail:"Red LED",          color:"#f1ece2", spot:"cubby5" },
 
-  // ---------- RECORDS: standing up in the last cubby, covers facing out ----------
+  { type:"object", model:"blocks",   title:"Colour stack",   detail:"Seven layers",     color:"#e2412f", spot:"cubby6" },
+
+  // ---------- TOP DRAWER: records ----------
   // track: the song name shown while it plays.  mood: one of the MUSIC moods below.
   // bpm: speed.  key: "C", "F#", "Bb"...  coverUrl / audioUrl (optional): your own cover image or mp3.
-  // stand: true stands a record up. lean: how far it tips back. The last one in the list is at the front.
-  { type:"album", title:"Small Hours",    creator:"Ivo & The Tides", track:"3:14 AM",            mood:"rainy",  bpm:72,  key:"C",  color:"#1d3557", spot:"cubby6", stand:true, x:-2.6, lean:4,  z:-11, angle:3 },
-  { type:"album", title:"Copper Moon",    creator:"The Ashgroves",   track:"Rust & Honey",       mood:"night",  bpm:78,  key:"C#", color:"#c97c5d", spot:"cubby6", stand:true, x:2.4, lean:7,   z:-8.4, angle:-3 },
-  { type:"album", title:"Low Tide Club",  creator:"Breakwater",      track:"Salt Hours",         mood:"drive",  bpm:104, key:"E",  color:"#00a6d6", spot:"cubby6", stand:true, x:-1.8, lean:9,    z:-5.8, angle:2 },
-  { type:"album", title:"Glass Orchard",  creator:"Elise Varga",     track:"Pear Blossom",       mood:"dreamy", bpm:80,  key:"Bb", color:"#9b5de5", spot:"cubby6", stand:true, x:2.6, lean:11, z:-3.2, angle:-2 },
-  { type:"album", title:"Night Ferry",    creator:"Harbor Lights",   track:"Crossing",           mood:"night",  bpm:84,  key:"A",  color:"#2a9d8f", spot:"cubby6", stand:true, x:-2.4, lean:13,   z:-.6, angle:3 },
-  { type:"album", title:"Kitchen Radio",  creator:"Juno Park",       track:"Toast at Midnight",  mood:"sunny",  bpm:96,  key:"G",  color:"#f2c14e", spot:"cubby6", stand:true, x:1.8, lean:15,  z:2,   angle:-3 },
-  { type:"album", title:"Slow Weather",   creator:"The Lowlands",    track:"Fog Over Route 117", mood:"rainy",  bpm:70,  key:"D",  color:"#4c6ef5", spot:"cubby6", stand:true, x:-1.2, lean:17,    z:4.6, angle:2 },
-  { type:"album", title:"Paper Lanterns", creator:"Mira Okafor",     track:"Lantern Song",       mood:"dreamy", bpm:76,  key:"F",  color:"#e4572e", spot:"cubby6", stand:true, x:0.6, lean:20,    z:7.2, angle:-1 },
+  // lift stacks them a little so they overlap neatly, like a fanned-out pile.
+  { type:"album", title:"Paper Lanterns", creator:"Mira Okafor",     track:"Lantern Song",       mood:"dreamy", bpm:76,  key:"F",  color:"#e4572e", spot:"drawer1", x:-58,   angle:-3, lift:0 },
+  { type:"album", title:"Slow Weather",   creator:"The Lowlands",    track:"Fog Over Route 117", mood:"rainy",  bpm:70,  key:"D",  color:"#4c6ef5", spot:"drawer1", x:-41.5, angle:2,  lift:.8 },
+  { type:"album", title:"Kitchen Radio",  creator:"Juno Park",       track:"Toast at Midnight",  mood:"sunny",  bpm:96,  key:"G",  color:"#f2c14e", spot:"drawer1", x:-25,   angle:-2, lift:1.6 },
+  { type:"album", title:"Night Ferry",    creator:"Harbor Lights",   track:"Crossing",           mood:"night",  bpm:84,  key:"A",  color:"#2a9d8f", spot:"drawer1", x:-8.5,  angle:3,  lift:2.4 },
+  { type:"album", title:"Glass Orchard",  creator:"Elise Varga",     track:"Pear Blossom",       mood:"dreamy", bpm:80,  key:"Bb", color:"#9b5de5", spot:"drawer1", x:8,     angle:-2, lift:3.2 },
+  { type:"album", title:"Low Tide Club",  creator:"Breakwater",      track:"Salt Hours",         mood:"drive",  bpm:104, key:"E",  color:"#00a6d6", spot:"drawer1", x:24.5,  angle:2,  lift:4.0 },
+  { type:"album", title:"Copper Moon",    creator:"The Ashgroves",   track:"Rust & Honey",       mood:"night",  bpm:78,  key:"C#", color:"#c97c5d", spot:"drawer1", x:41,    angle:-3, lift:4.8 },
+  { type:"album", title:"Small Hours",    creator:"Ivo & The Tides", track:"3:14 AM",            mood:"rainy",  bpm:72,  key:"C",  color:"#1d3557", spot:"drawer1", x:57.5,  angle:2,  lift:5.6 },
 
   // ---------- BOTTOM DRAWER (swap in your own photos with photoUrl) ----------
   { type:"object", model:"polaroid", title:"Cali",    detail:"Downstairs",  color:"#e8a35b", spot:"drawer2", x:-48, angle:-7 },
@@ -166,7 +169,7 @@ const SETTINGS = {
   playerX: -24,          // where the record player sits on top (cm from the middle)
   spinRpm: 33.3,         // record speed
   lpThicknessCm: 0.8,    // how thick a record sleeve looks
-  recordSizeCm: 18,      // record size (18 = a 7-inch single that fits a cubby, 31.5 = a big LP)
+  recordSizeCm: 31.5,    // record size (31.5 = a big LP, 18 = a 7-inch single)
   recordLeanDeg: 12,     // how far standing records lean back (each record can set its own lean)
   lampOnAtStart: "dark", // true, false, or "dark" (on only in dark mode)
   startTheme: "auto",    // "light", "dark", or "auto" (follows your device)
@@ -787,11 +790,15 @@ function buildPothos(it){
     leaf.rotation.z = Math.PI + droop; holder.add(leaf); it.leaves.push({ g: holder, ph: r()*6 }); };
   // a little tuft of leaves on top of the pot
   const sway = new THREE.Group(); sway.position.y = potH - .6; g.add(sway); it.sway = sway;
-  for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2 + r()*.4, rho = 1 + r()*3.5, h = 2 + r()*7;
+  const tuft = it.tuftLeaves || 34;
+  for (let i = 0; i < tuft; i++) {
+    const outer = i % 3 === 0, a = i*2.399 + r()*.3;           // spread round the pot like a sunflower
+    const rho = outer ? 5 + r()*3 : 1 + r()*4, h = outer ? 1 + r()*3 : 4 + r()*9;
     const tip = new V3(Math.sin(a)*rho, h, Math.cos(a)*rho);
     sway.add(mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(0, 0, 0), new V3(tip.x*.3, h*.7, tip.z*.3), tip), 8, .16, 5), stemMat));
     const h2 = new THREE.Group(); h2.position.copy(tip); h2.rotation.y = a; sway.add(h2);
-    const leaf = mesh(heartGeo(4.5 + r()*2), greens[i % 3]); leaf.rotation.x = -(30 + r()*40)*DEG; h2.add(leaf); }
+    const leaf = mesh(heartGeo(5 + r()*2.5), greens[i % 3]); leaf.rotation.x = outer ? -(80 + r()*30)*DEG : -(20 + r()*45)*DEG;
+    leaf.rotation.z = (r() - .5)*.6; h2.add(leaf); }
   // vines: out of the pot, across the top, over the edge and down. Some go down the side, one over the front corner.
   const n = it.vines || 5, maxL = it.vineCm || 58;
   for (let i = 0; i < n; i++) {
