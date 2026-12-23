@@ -41,6 +41,7 @@
           font: 600 15px/1 ui-monospace, Menlo, "SF Mono", Consolas, monospace; letter-spacing:.04em; color:var(--ink); opacity:.55;
           font-variant-numeric: tabular-nums; pointer-events:none; }
   #time .ap { font-size:11px; margin-left:4px; opacity:.8; }
+  #time .wx { display:block; margin-top:6px; font-size:12px; font-weight:400; letter-spacing:.02em; opacity:.85; }
 
   #flash { position:fixed; z-index:6; inset:0; background:#fff; opacity:0; pointer-events:none; }
 
@@ -197,6 +198,8 @@ const SETTINGS = {
   startTheme: "auto",    // "light", "dark", or "auto" (follows your device)
 
   showTime: true,        // the time in the top-left corner of the screen
+  showWeather: true,     // the real weather under it (needs your location, like "live" below)
+  tempUnit: "C",         // "C" or "F"
 
   // THE WINDOW BEHIND THE CABINET (rain, snow, sun or fog, drawn in text characters)
   weather: "live",       // "live" (the real weather where you are), "rain", "snow", "sun", "fog", "night" or "off"
@@ -920,7 +923,9 @@ function buildClock(it){
 function drawCornerTime(clock){
   if (!SET.showTime) return;
   const d = new Date(), h24 = d.getHours(), m = String(d.getMinutes()).padStart(2, "0"), h = clock.h24 ? String(h24).padStart(2, "0") : (h24 % 12 || 12);
-  const html = clock.h24 ? `${h}:${m}` : `${h}:${m}<span class="ap">${h24 < 12 ? "AM" : "PM"}</span>`;
+  let html = clock.h24 ? `${h}:${m}` : `${h}:${m}<span class="ap">${h24 < 12 ? "AM" : "PM"}</span>`;
+  let w = null; try { w = SET.showWeather && WX.now; } catch (e) {}
+  if (w) html += `<span class="wx">${w.temp}° ${w.word}</span>`;
   const el = $("#time"); if (el._t !== html) { el.innerHTML = html; el._t = html; }
 }
 const SEGS = { 0:"abcdef", 1:"bc", 2:"abged", 3:"abgcd", 4:"fgbc", 5:"afgcd", 6:"afgedc", 7:"abc", 8:"abcdefg", 9:"abcdfg" };
@@ -1579,14 +1584,28 @@ const WX = (() => {
     if (code === 45 || code === 48 || code === 3) return "fog";
     return day ? "sun" : "night";
   }
+  // a few plain words for each weather code
+  function wordFromCode(c, day){
+    if (c === 0) return day ? "Sunny" : "Clear"; if (c === 1) return day ? "Mostly sunny" : "Mostly clear";
+    if (c === 2) return "Partly cloudy"; if (c === 3) return "Cloudy"; if (c === 45 || c === 48) return "Fog";
+    if (c >= 51 && c <= 57) return "Drizzle"; if (c === 66 || c === 67) return "Freezing rain"; if (c >= 61 && c <= 65) return c === 65 ? "Heavy rain" : "Rain";
+    if (c >= 71 && c <= 77) return c === 75 ? "Heavy snow" : c === 71 ? "Light snow" : "Snow";
+    if (c >= 80 && c <= 82) return "Showers"; if (c === 85 || c === 86) return "Snow showers"; if (c >= 95) return "Thunderstorm";
+    return "";
+  }
+  let now = null;
+  const knownPlace = () => (SET.weatherLat != null && SET.weatherLon != null) || (() => { try { return !!localStorage.getItem("cabinet.place"); } catch (e) { return false; } })();
   async function checkLive(){
-    if (mode !== "live") return;
+    if (mode !== "live" && !(SET.showWeather && knownPlace())) return;   // only asks for your location in "live" mode
     const where = await place();
     if (!where) { liveKind = "rain"; if (mode === "live") show("rain"); return; }
-    try { const url = `https://api.open-meteo.com/v1/forecast?latitude=${where[0]}&longitude=${where[1]}&current=weather_code,is_day`;
-      const j = await (await fetch(url)).json(); liveKind = kindFromCode(j.current.weather_code, j.current.is_day);
+    try { const f = SET.tempUnit === "F" ? "&temperature_unit=fahrenheit" : "";
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${where[0]}&longitude=${where[1]}&current=weather_code,is_day,temperature_2m${f}`;
+      const j = await (await fetch(url)).json(), c = j.current;
+      liveKind = kindFromCode(c.weather_code, c.is_day);
+      now = { temp: Math.round(c.temperature_2m), word: wordFromCode(c.weather_code, c.is_day) };
     } catch (e) { liveKind = liveKind || "rain"; }
-    if (mode === "live") show(liveKind);
+    if (mode === "live") show(liveKind); else updateButton();
   }
   function place(){
     if (SET.weatherLat != null && SET.weatherLon != null) return Promise.resolve([SET.weatherLat, SET.weatherLon]);
@@ -1627,7 +1646,8 @@ const WX = (() => {
   document.addEventListener("visibilitychange", run);
   setInterval(checkLive, 15*60*1000);
   let saved = null; try { saved = localStorage.getItem("cabinet.weather"); } catch (e) {}
-  return { set, show, get mode(){ return mode; }, get shown(){ return shown; }, start(){ set(saved || SET.weather, false); } };
+  return { set, show, get mode(){ return mode; }, get shown(){ return shown; }, get now(){ return now; },
+           start(){ set(saved || SET.weather, false); if (mode !== "live") checkLive(); } };
 })();
 
 /* ---------- start ---------- */
