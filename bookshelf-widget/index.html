@@ -128,12 +128,12 @@ body{background:var(--wood);overflow-x:hidden;-webkit-text-size-adjust:100%;-web
   font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
 
 /* the case fills the whole frame */
-#case{position:relative;min-height:100%;overflow:hidden;background:var(--wall);
+#case{position:relative;min-height:100%;overflow:hidden;background:var(--wood);
   border:solid var(--wood);border-width:var(--f) var(--f) 0;opacity:0;transition:opacity .3s}
 #case.ready{opacity:1}
 
 /* one shelf = the space for the books + the board under it */
-.row{position:relative}
+.row{position:relative;background:var(--wall)}
 .row::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--f)*.8);background:var(--shade)}  /* shadow of the board above */
 .row::after{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--f)*.8);background:var(--shade)}   /* shadow of the left side */
 .row.open{z-index:5}
