@@ -123,12 +123,12 @@ const BOOKS = [
 <style>
 /* The bookcase colours (--wall, --wood, --lip, --ink) are mixed from SETTINGS.paint by the script. */
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;min-height:100%}
 body{background:var(--wood);overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
   font-family:Archivo,"Helvetica Neue",Arial,sans-serif}
 
 /* the case fills the whole frame */
-#case{position:relative;min-height:100%;overflow:hidden;background:var(--wood);
+#case{position:relative;overflow:hidden;background:var(--wood);
   border:solid var(--wood);border-width:var(--f) var(--f) 0;opacity:0;transition:opacity .3s}
 #case.ready{opacity:1}
 
@@ -177,10 +177,58 @@ body{background:var(--wood);overflow-x:hidden;-webkit-text-size-adjust:100%;-web
 
 .slot:focus-visible .spine{outline:3px solid var(--ink);outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){.book,.tag,#case,.floor,.cover img{transition:none!important}}
+
+/* reading list below shelf */
+#reading{font-family:"Space Mono",ui-monospace,monospace;background:#fff8ec;color:#3a3049;padding:34px 18px 44px}
+#reading .inner{width:min(1080px,100%);margin:0 auto}
+#reading h2{margin:0;text-align:center;font-size:26px;letter-spacing:.02em}
+#reading .sub{text-align:center;color:#8a7d99;margin:8px 0 24px;font-size:13px}
+#reading .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+#reading .card{border-radius:18px;padding:18px 16px 14px;box-shadow:0 10px 24px -18px rgba(60,40,90,.5);min-height:210px}
+#reading .now{background:#e9e2fb}#reading .done{background:#fdf0c2}#reading .wish{background:#d9edf9}
+#reading .card h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+#reading .count{background:rgba(255,255,255,.75);border-radius:999px;padding:2px 9px;font-size:12px}
+#reading .hint{font-size:11px;color:#7c6f8f;margin:0 0 12px;line-height:1.5}
+#reading ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#reading li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.72);border-radius:12px;padding:8px 10px}
+#reading li img{width:30px;height:44px;object-fit:cover;border-radius:4px;flex:0 0 auto;background:#fff}
+#reading li .t{font-size:13px;font-weight:700;line-height:1.35}
+#reading li .a{font-size:11px;color:#7c6f8f;line-height:1.35}
+#reading li .grow{flex:1;min-width:0}
+#reading input[type=checkbox]{width:19px;height:19px;accent-color:#e8873a;flex:0 0 auto;cursor:pointer}
+#reading .del{border:0;background:transparent;color:#b09bb8;font-size:16px;cursor:pointer;padding:2px 4px}
+#reading .empty{text-align:center;color:#8a7d99;font-size:12px;line-height:1.7;padding:22px 8px;border:2px dashed rgba(122,102,150,.28);border-radius:14px}
+#reading form{margin-top:18px;background:#fff;border-radius:18px;padding:16px;display:grid;grid-template-columns:1.4fr 1fr auto auto;gap:10px;box-shadow:0 10px 24px -20px rgba(60,40,90,.55)}
+#reading input[type=text],#reading select{font:inherit;font-size:13px;border:2px solid #e7ddf5;border-radius:999px;padding:10px 14px;background:#fffdf8;color:#3a3049;min-width:0}
+#reading button.add{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:10px 18px;background:#e8873a;color:#fff;cursor:pointer}
+#reading button.add:hover{background:#d9762e}
+#reading .note{text-align:center;font-size:11px;color:#a294b5;margin-top:12px}
+@media(max-width:760px){#reading .grid{grid-template-columns:1fr}#reading form{grid-template-columns:1fr 1fr}#reading button.add{grid-column:span 2}}
+@media(prefers-reduced-motion:reduce){#reading *{transition:none!important}}
 </style>
 </head>
 <body>
 <main id="case" aria-label="Bookshelf"></main>
+<section id="reading" aria-label="Reading list">
+ <div class="inner">
+  <h2>✦ my little reading list ✦</h2>
+  <p class="sub">tick a book to move it along · saved in this browser</p>
+  <div class="grid">
+   <div class="card now"><h3>📖 Reading Now <span class="count" data-count="now"></span></h3><p class="hint">tick when finished → Completed</p><ul data-list="now"></ul></div>
+   <div class="card done"><h3>🌞 Completed <span class="count" data-count="done"></span></h3><p class="hint">untick to read it again</p><ul data-list="done"></ul></div>
+   <div class="card wish"><h3>🌙 Wishlist <span class="count" data-count="wish"></span></h3><p class="hint">tick when you start → Reading Now</p><ul data-list="wish"></ul></div>
+  </div>
+  <form id="addBook">
+   <input type="text" name="title" list="shelfBooks" placeholder="Book title…" required aria-label="Book title">
+   <input type="text" name="author" placeholder="Author (optional)" aria-label="Author">
+   <select name="status" aria-label="List"><option value="wish">🌙 Wishlist</option><option value="now">📖 Reading Now</option><option value="done">🌞 Completed</option></select>
+   <button class="add" type="submit">+ add book</button>
+   <datalist id="shelfBooks"></datalist>
+  </form>
+  <p class="note">tip: start typing a title from the shelf above and it will suggest itself, cover and all ♡</p>
+ </div>
+</section>
+
 
 <script>
 /* ---------- lettering: name used in "look" -> real font, weight, style, capitals?, size nudge ---------- */
@@ -343,7 +391,7 @@ function shareOut(n){const w=ITEMS.map(unitW),N=w.length;let lo=Math.max(...w),h
 /* ---------- build everything for the current window size ---------- */
 let current=null,pinned=false,slots=[];
 function build(){
-  const W=document.documentElement.clientWidth,H=window.innerHeight; if(W<40||H<40)return;
+  const W=document.documentElement.clientWidth,H=Math.min(window.innerHeight*.78,680); if(W<40||H<40)return;
   const F=clamp(W*.014,9,20),LIP=clamp(H*.055,24,38),inside=W-2*F,side=clamp(W*.02,8,34),room=inside-2*side;
   /* try different numbers of shelves, keep the one that uses the space best */
   let best=null;
@@ -461,6 +509,49 @@ const fonts=document.fonts?Promise.all(Object.values(FONTS).concat([["Archivo",8
 let drawn=false;
 fonts.then(()=>{drawn=true;redraw()});
 setTimeout(()=>{if(!drawn)redraw()},1200);
+</script>
+
+<script>
+(function(){
+ const KEY="bookshelfReadingList.v1";
+ const esc2=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let items=[]; try{items=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){items=[]}
+ if(!Array.isArray(items))items=[];
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
+ const shelf=(typeof BOOKS!=="undefined"?BOOKS:[]);
+ const dl=document.getElementById("shelfBooks");
+ dl.innerHTML=shelf.map(b=>`<option value="${esc2(b.title)}">`).join("");
+ const EMPTY={now:"nothing open right now<br>pick one from your wishlist ♡",done:"finished books will<br>glow here 🌞",wish:"dream a little…<br>add a book below 🌙"};
+ function render(){
+  for(const st of ["now","done","wish"]){
+   const ul=document.querySelector(`[data-list="${st}"]`);
+   const list=items.filter(x=>x.status===st);
+   document.querySelector(`[data-count="${st}"]`).textContent=list.length;
+   ul.innerHTML=list.length?list.map(x=>`<li>
+     <input type="checkbox" data-move="${x.id}" ${st==="done"?"checked":""} aria-label="Move ${esc2(x.title)}">
+     ${x.cover?`<img src="${esc2(x.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+     <div class="grow"><div class="t">${esc2(x.title)}</div>${x.author?`<div class="a">${esc2(x.author)}</div>`:""}</div>
+     <button class="del" data-del="${x.id}" aria-label="Remove ${esc2(x.title)}">×</button></li>`).join("")
+    :`<li class="empty" style="display:block;background:transparent">${EMPTY[st]}</li>`;
+  }
+ }
+ document.getElementById("reading").addEventListener("click",e=>{
+  const mv=e.target.closest("[data-move]"),del=e.target.closest("[data-del]");
+  if(del){items=items.filter(x=>x.id!==del.dataset.del);save();render();return}
+  if(mv){const x=items.find(y=>y.id===mv.dataset.move);if(!x)return;
+   x.status=x.status==="wish"?"now":x.status==="now"?"done":"now";save();render()}
+ });
+ document.getElementById("addBook").addEventListener("submit",e=>{
+  e.preventDefault();const f=new FormData(e.target);
+  const title=String(f.get("title")||"").trim();if(!title)return;
+  const match=shelf.find(b=>b.title.toLowerCase()===title.toLowerCase());
+  items.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,
+    author:String(f.get("author")||"").trim()||(match?match.author:""),
+    cover:match?match.cover:"",status:String(f.get("status")||"wish")});
+  save();render();e.target.reset();e.target.querySelector("[name=title]").focus();
+ });
+ render();
+})();
 </script>
 </body>
 </html>
