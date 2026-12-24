@@ -2,574 +2,768 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault · Cristobal D'Alessio</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<title>Vault — Cristobal D'Alessio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #171221; --panel: #241B31; --panel2: #1E1826; --line: #3A3247;
-    --text: #EDE7F2; --muted: #9B8FA8; --faint: #5C5170; --chip: #B7AACE;
-    --accent: #E8873A; --accent2: #F2C94C; --wave: #7FB8D9; --soft: #C9BCDD;
-  }
-  @font-face {
-    font-family: 'Alpha Lyrae';
-    src: url('assets/fonts/AlphaLyrae-Medium.woff2') format('woff2'),
-         url('assets/fonts/AlphaLyrae-Medium.woff') format('woff');
-    font-weight: 400 700; font-display: swap;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg); color: var(--text);
-    font-family: "Space Mono", ui-monospace, Menlo, monospace;
-    min-height: 100vh; padding: 56px 20px 48px;
-    display: flex; flex-direction: column; align-items: center;
-  }
-  main { width: 100%; max-width: 880px; text-align: center; position: relative; z-index: 1; }
-  h1 {
-    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
-    font-size: clamp(48px, 10vw, 88px); font-weight: 700;
-    letter-spacing: -0.01em; line-height: 1.05;
-  }
-  h1 .dot { color: var(--accent); }
-  .sub {
-    color: var(--muted); font-size: clamp(15px, 2.2vw, 19px);
-    line-height: 1.7; max-width: 52ch; margin: 26px auto 0;
-  }
-  .stats {
-    margin-top: 30px; font-size: 14px; letter-spacing: 0.22em;
-    text-transform: uppercase; color: var(--muted);
-  }
-  .stats b { color: var(--accent2); font-weight: 700; }
-  .stats .sep { margin: 0 14px; color: var(--faint); }
-  .wave {
-    color: var(--wave); opacity: .55; font-size: 15px; letter-spacing: .1em;
-    margin: 44px 0 30px; white-space: nowrap; overflow: hidden; user-select: none;
-  }
-  nav {
-    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px;
-  }
-  nav a {
-    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
-    display: inline-block; padding: 13px 26px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--panel);
-    color: var(--chip); text-decoration: none;
-    font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
-    transition: border-color .15s ease, color .15s ease, transform .15s ease;
-  }
-  nav a:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
-  .qlinks {
-    display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-start;
-  }
-  .qlinks a {
-    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
-    display: inline-block; padding: 13px 26px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--panel);
-    color: var(--chip); text-decoration: none;
-    font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
-    transition: border-color .15s ease, color .15s ease, transform .15s ease;
-  }
-  .qlinks a:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
-  .sec-label {
-    margin: 56px 0 18px; font-size: 12px; letter-spacing: 0.22em;
-    text-transform: uppercase; color: var(--muted); text-align: left;
-  }
-  .band-label {
-    margin: 34px 0 14px; font-size: 11px; letter-spacing: 0.22em;
-    text-transform: uppercase; color: var(--accent); text-align: left;
-  }
-  .band-label.first { margin-top: 2px; }
-  .grid {
-    display: grid; gap: 14px; text-align: left;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  }
-  a.pcard {
-    display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 16px; overflow: hidden; color: var(--text); text-decoration: none;
-    transition: border-color .15s ease, transform .15s ease;
-  }
-  a.pcard:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .pcard .art {
-    background: var(--panel2); padding: 20px 16px 16px; text-align: center;
-    font-size: 17px; line-height: 1.45; white-space: pre; user-select: none;
-    border-bottom: 1px solid var(--line);
-  }
-  .pcard .body { padding: 14px 16px 16px; flex: 1; display: flex; flex-direction: column; }
-  .pcard .name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 15px; font-weight: 700; }
-  .pcard .meta {
-    margin-top: auto; padding-top: 8px; font-size: 11px; letter-spacing: 0.14em;
-    text-transform: uppercase; color: var(--muted);
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .pcard .go { color: var(--accent); letter-spacing: 0; font-size: 13px; }
-  .c-emergent { color: #A8CCB3; }
-  .c-math { color: var(--wave); }
-  .c-ambient { color: #B9A7DD; }
-  .c-toys { color: var(--accent); }
-  .c-apps { color: var(--accent2); }
-  .c-pink { color: #E85C8A; }
-  details.section { text-align: left; margin-top: 56px; }
-  details.section > summary {
-    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
-    list-style: none; cursor: pointer; display: flex;
-    justify-content: space-between; align-items: center;
-    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 18px; user-select: none;
-  }
-  details.section > summary::-webkit-details-marker { display: none; }
-  details.section > summary .chev { transition: transform .15s ease; color: var(--accent); }
-  details.section:not([open]) > summary .chev { transform: rotate(-90deg); }
-  details.section:not([open]) > summary { margin-bottom: 0; }
-  .prompt {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    padding: 10px 12px; margin-bottom: 10px;
-  }
-  .prompt-head {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
-  }
-  .prompt-name { font-size: 13px; font-weight: 700; }
-  .copy {
-    font-family: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
-    background: none; border: 1px solid var(--line); border-radius: 999px;
-    color: var(--chip); padding: 6px 16px; cursor: pointer;
-    transition: border-color .15s ease, color .15s ease;
-  }
-  .copy:hover { border-color: var(--accent); color: var(--text); }
-  .p-actions .copy { display: inline-flex; align-items: center; justify-content: center; }
-  .copy svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .copy .ic-check, .copy .ic-eyeoff { display: none; }
-  .copy.done { border-color: var(--accent); color: var(--accent); }
-  .copy.done .ic-copy { display: none; }
-  .copy.done .ic-check { display: block; }
-  .prompt pre {
-    white-space: pre-wrap; word-break: break-word;
-    font-size: 12.5px; line-height: 1.65; color: var(--soft);
-    max-height: 120px; overflow: auto;
-  }
-  .pgrid {
-    display: grid; gap: 10px;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
-  .prompt-card {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    padding: 14px 12px; height: 100%;
-    display: flex; flex-direction: column; align-items: center; text-align: center;
-  }
-  .prompt-card .p-art {
-    height: 58px; flex: none; display: flex; align-items: center; justify-content: center;
-    font-size: 20px; line-height: 1.4; white-space: pre; user-select: none;
-  }
-  .prompt-card .p-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
-  .prompt-card .copy { width: 100%; }
-  .prompt-card .p-desc {
-    font-size: 11px; line-height: 1.55; color: var(--muted); margin-bottom: 10px;
-    display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
-    overflow: hidden; min-height: 51px;
-  }
-  /* Prompt cards run double width (two grid tracks + the gap) so their
-     descriptions read in full; only where the grid has 2+ columns. */
-  @media (min-width: 420px) {
-    .prompt-card { grid-column: span 2; }
-  }
-  /* On desktop the prompt grid runs 6 tracks instead, so the double-width
-     cards sit three to a row and rows fill evenly. Kicks in wherever the
-     base auto-fill would otherwise give 5 tracks (container 790px and up,
-     i.e. an 830px viewport with the body's side padding). */
-  @media (min-width: 830px) {
-    .pgrid { grid-template-columns: repeat(6, 1fr); }
-  }
-  .prompt-card .p-actions { display: flex; gap: 8px; width: 100%; margin-top: auto; }
-  .prompt-card .p-actions .copy { flex: 1; width: auto; }
-  body.modal-open { overflow: hidden; }
-  .pmodal-backdrop {
-    position: fixed; inset: 0; z-index: 60;
-    background: rgba(10, 6, 18, .72);
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
-  }
-  .pmodal-backdrop[hidden] { display: none; }
-  .pmodal {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
-    width: min(720px, 100%); height: min(620px, 88vh);
-    display: flex; flex-direction: column;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
-    padding: 18px;
-  }
-  .pmodal-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    margin-bottom: 14px;
-  }
-  .pmodal-title {
-    font-family: 'Alpha Lyrae', 'Space Mono', monospace;
-    font-size: 17px; font-weight: 700; text-align: left;
-  }
-  .pmodal-actions { display: flex; gap: 8px; flex: none; }
-  .pmodal-actions .copy { display: inline-flex; align-items: center; justify-content: center; }
-  .pmodal-text {
-    font-family: inherit; font-size: 13.5px; line-height: 1.7; color: var(--soft);
-    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
-    padding: 14px 16px; width: 100%; flex: 1; min-height: 0;
-    resize: none; outline: none; white-space: pre-wrap;
-  }
-  .pmodal-text:focus { border-color: var(--accent); }
-  @media (prefers-reduced-motion: no-preference) {
-    @keyframes pmodalIn { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
-    .pmodal { animation: pmodalIn .18s ease both; }
-  }
-  #auroraBg {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    z-index: 0; opacity: .5; pointer-events: none;
-  }
-  .searchbar { display: flex; justify-content: center; margin: 26px 0 20px; }
-  .search-wrap { position: relative; width: min(420px, 100%); }
-  #vaultSearch {
-    width: 100%; padding: 12px 42px 12px 20px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--panel); color: var(--text);
-    font-family: "Space Mono", ui-monospace, Menlo, monospace; font-size: 14px;
-    outline: none; transition: border-color .15s ease;
-  }
-  #vaultSearch::placeholder { color: var(--muted); }
-  #vaultSearch:focus { border-color: var(--accent); }
-  #vaultSearch::-webkit-search-cancel-button { display: none; }
-  #searchClear {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--line);
-    background: none; color: var(--chip); font-size: 16px; line-height: 1; cursor: pointer;
-  }
-  #searchClear:hover { border-color: var(--accent); color: var(--text); }
-  .no-results { color: var(--muted); font-size: 14px; margin-top: 40px; }
-  .notion-link {
-    position: fixed; top: 14px; right: 14px; z-index: 6;
-    width: 32px; height: 32px;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--muted); opacity: .75;
-    transition: opacity .15s ease, color .15s ease;
-  }
-  .notion-link:hover { opacity: 1; color: var(--text); }
-  .pcard .card-desc {
-    font-size: 11.5px; line-height: 1.55; color: var(--muted); margin-top: 5px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; min-height: 36px;
-  }
-  /* Notion hub: Pages rows + Elsewhere doors */
-  .pages-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
-  @media (max-width: 640px) { .pages-grid { grid-template-columns: 1fr; } }
-  a.page-row {
-    display: flex; align-items: center; gap: 14px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-    padding: 12px 16px 12px 12px; color: var(--text); text-decoration: none;
-    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
-  }
-  a.page-row:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
-  .page-glyph {
-    flex: none; width: 52px; height: 52px; border-radius: 10px;
-    background: var(--panel2); border: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 15px; color: var(--accent2); white-space: pre; text-align: center; line-height: 1.3;
-  }
-  .page-main { flex: 1; min-width: 0; }
-  .page-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 15px; font-weight: 700; }
-  .page-desc { font-size: 11.5px; line-height: 1.55; color: var(--muted); margin-top: 2px; }
-  .page-arrow { flex: none; color: var(--accent); font-size: 16px; }
-  .elsewhere-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; text-align: left; }
-  a.door {
-    position: relative; display: block;
-    background: rgba(232, 135, 58, .06); border: 1px dashed rgba(232, 135, 58, .55);
-    border-radius: 14px; padding: 14px 16px; color: var(--text); text-decoration: none;
-    transition: border-color .15s ease, background .15s ease, transform .15s ease;
-  }
-  a.door:hover { border-color: var(--accent); background: rgba(232, 135, 58, .12); transform: translateY(-2px); }
-  .door-name { font-family: 'Alpha Lyrae', 'Space Mono', monospace; font-size: 14px; font-weight: 700; padding-right: 20px; }
-  .door-domain { font-size: 11px; color: var(--muted); margin-top: 4px; word-break: break-all; }
-  .door-out { position: absolute; top: 10px; right: 14px; color: var(--accent); font-size: 14px; }
-  /* Bookmarks: compact icon tiles */
-  .bookmarks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
-  a.bookmark {
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-    padding: 16px 6px 12px; color: var(--chip); text-decoration: none;
-    font-size: 11px; letter-spacing: .04em; text-align: center;
-    transition: border-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
-  }
-  a.bookmark:hover { border-color: var(--accent); color: var(--text); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
-  a.bookmark img { width: 32px; height: 32px; border-radius: 8px; }
-  /* Search index results panel */
-  .sresults {
-    max-width: 560px; margin: 14px auto 0; text-align: left;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-    padding: 8px; max-height: 420px; overflow-y: auto;
-  }
-  .sresults-head { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); padding: 8px 10px 6px; }
-  a.sresult {
-    display: flex; align-items: center; gap: 10px;
-    padding: 9px 10px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 13.5px;
-  }
-  a.sresult:hover, a.sresult.first { background: var(--panel2); }
-  .sresult-title { flex: 1; min-width: 0; }
-  .sresult-source {
-    flex: none; font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
-    color: var(--accent2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
-  }
-  /* Motion and glow pass: hero rise-in, breathing wave, scroll reveal, cursor glow + tilt */
-  @media (prefers-reduced-motion: no-preference) {
-    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-    main > h1 { animation: rise .7s ease both; }
-    .sub { animation: rise .7s ease .08s both; }
-    .stats { animation: rise .7s ease .16s both; }
-    .searchbar { animation: rise .7s ease .24s both; }
-    nav { animation: rise .7s ease .32s both; }
-    @keyframes waveBreathe { 0%, 100% { opacity: .45; } 50% { opacity: .8; } }
-    .wave { animation: waveBreathe 7s ease-in-out infinite; }
-    @keyframes dotPulse { 0%, 100% { text-shadow: 0 0 0 rgba(232, 135, 58, 0); } 50% { text-shadow: 0 0 14px rgba(232, 135, 58, .55); } }
-    h1 .dot { animation: dotPulse 3.2s ease-in-out infinite; }
-    .rv { opacity: 0; transform: translateY(14px); }
-    .rv.in { opacity: 1; transform: none; transition: opacity .6s ease, transform .6s ease; }
-  }
-  a.pcard { position: relative; }
-  a.pcard::before {
-    content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(162, 77, 255, .14), transparent 65%);
-    opacity: 0; transition: opacity .25s ease;
-  }
-  a.pcard:hover::before { opacity: 1; }
-  a.pcard:hover { box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
-  .prompt-card { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
-  .prompt-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 12px 32px rgba(0, 0, 0, .38); }
-  nav a:hover, .qlinks a:hover { box-shadow: 0 0 18px rgba(232, 135, 58, .18); }
-  details.section > summary:hover { color: var(--text); }
-  footer { color: var(--faint); font-size: 12px; margin-top: 48px; }
+@font-face{font-family:"Alpha Lyrae";src:url("assets/fonts/AlphaLyrae-Medium.woff2") format("woff2"),url("assets/fonts/AlphaLyrae-Medium.woff") format("woff");font-weight:400 700;font-display:swap}
+/* ============================================================
+   COLOURS AND SIZES: the same colours as your vault
+   ============================================================ */
+:root{
+  --bg:#171221; --panel:#241B31; --panel2:#1E1826; --line:#3A3247;
+  --text:#EDE7F2; --muted:#9B8FA8; --chip:#B7AACE; --accent:#E8873A;
+  --use:#F2C94C;      /* one accent for each floor */
+  --play:#E85C8A;
+  --make:#7FB8D9;
+  --explore:#A8CCB3;
+  --build:#E8873A;
+  --use-wall:#372A3B;    /* and the wall behind it */
+  --play-wall:#3A1F40;
+  --make-wall:#232C49;
+  --explore-wall:#233238;
+  --build-wall:#3B2632;
+  --snow:#CFC3E2;     /* moonlit snow */
+  --aurora:.85;       /* northern lights: 1 is brightest, 0 is off */
+  --sign:"Alpha Lyrae","Space Mono",monospace;     /* names and big words */
+  --mono:"Space Mono",ui-monospace,Menlo,monospace; /* everything else */
+  --bar:72px;         /* height of the search bar */
+  --shaft:44px;       /* width of the lift shaft */
+}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark;background:var(--bg);-webkit-text-size-adjust:100%}
+body{color:var(--text);font:400 15px/1.45 var(--mono);min-height:100vh;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+canvas{display:block;image-rendering:pixelated}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#auroraBg{position:fixed;inset:0;width:100%;z-index:0;opacity:.4;pointer-events:none;image-rendering:auto}
+body.home #auroraBg{opacity:var(--aurora)}
+main{position:relative;z-index:1;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.dot{color:var(--c,var(--accent))}
+
+/* ---- search bar ---- */
+.bar{position:sticky;top:0;z-index:20;height:var(--bar);display:flex;align-items:center;gap:14px;padding:0 14px}
+.bar form{flex:1;max-width:420px;position:relative;pointer-events:auto}
+.bar input{width:100%;height:48px;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:0 50px 0 20px;font-size:16px;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+.bar input::-webkit-search-cancel-button{display:none}
+.bar input::placeholder{color:var(--muted);opacity:1}
+.bar input:focus{border-color:var(--accent)}
+.bar .x{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;color:var(--chip);cursor:pointer;display:grid;place-items:center}
+.bar .x::before{content:"\00d7";width:28px;height:28px;border-radius:50%;border:1px solid var(--line);font-size:17px;line-height:25px;text-align:center}
+.bar .x:hover::before{border-color:var(--accent);color:var(--text)}
+.bar .home{font:700 26px/44px var(--sign);letter-spacing:-.01em;margin-left:auto}
+.bar .notion{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--chip);pointer-events:auto}
+.bar .notion:hover{color:var(--text)}
+body.home .bar{pointer-events:none}          /* so floors under the bar can still be tapped */
+body.home .bar .home,body:not(.home) .bar .notion{display:none}
+body:not(.home) .bar{background:rgba(23,18,33,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+/* ---- home: the cutaway ---- */
+.surface{position:relative;margin-top:calc(var(--bar)*-1);overflow:hidden}
+.surface h1{position:absolute;left:calc(var(--shaft) + 14px);top:calc(var(--bar) + 4px);font:700 clamp(68px,13vw,150px)/1 var(--sign);letter-spacing:-.02em}
+.new{position:absolute;left:calc(var(--shaft) + 14px);right:0;bottom:11px;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;color:var(--bg);font:700 16px/44px var(--sign);white-space:nowrap}
+.new::-webkit-scrollbar{display:none}
+.new i{font-style:normal;line-height:28px;background:var(--bg);color:var(--use);padding:0 13px;border-radius:999px;margin-right:4px}
+.new a{padding:0 10px}
+.new a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.floors{position:relative;overflow:hidden}
+.floor{position:relative;display:block;overflow:hidden}
+.floor .w{position:absolute;left:calc(var(--shaft) + 14px);top:7px;font:700 46px/1.1 var(--sign);letter-spacing:-.02em;transition:transform .18s ease-out}
+.floor .n{position:absolute;right:16px;top:15px;font:700 16px/1 var(--mono);color:var(--c)}
+.floor:hover .w{transform:translateX(8px)}
+.floor:focus-visible{outline-offset:-6px}
+#cabin{position:absolute;left:0;top:0;z-index:3;pointer-events:none;transition:transform .7s cubic-bezier(.45,.05,.25,1)}
+.deep{padding:26px 16px calc(110px + env(safe-area-inset-bottom)) calc(var(--shaft) + 14px);background:var(--bg)}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.sites a{border:1px dashed rgba(232,135,58,.55);background:rgba(232,135,58,.06);border-radius:14px;padding:13px 14px;font:700 15px/1.3 var(--sign);transition:border-color .15s,transform .15s}
+.sites a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.marks{margin-top:22px;color:var(--chip)}
+.marks a,.marks summary{line-height:44px}
+.marks a:hover,.marks summary:hover{color:var(--text)}
+.marks summary{cursor:pointer;width:max-content;list-style:none;font-family:var(--sign);font-weight:700}
+.marks summary::-webkit-details-marker,.more summary::-webkit-details-marker{display:none}
+.marks summary::after,.more summary::after{content:"+";font-family:var(--mono);margin-left:10px;color:var(--c,var(--accent))}
+.marks[open] summary::after,.more[open] summary::after{content:"\2212"}
+.marks div{display:flex;flex-wrap:wrap;gap:0 20px}
+
+/* ---- a floor page ---- */
+.head{position:relative;overflow:hidden}
+.head h1{pointer-events:none;position:absolute;left:16px;top:4px;font:700 54px/1.1 var(--sign);letter-spacing:-.02em}
+.chips{position:sticky;top:var(--bar);z-index:10;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;background:rgba(23,18,33,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 14px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--chip);font:700 14px/1 var(--sign);white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s}
+.chips button:hover{color:var(--text)}
+.chips button[aria-current=true]{border-color:var(--c);color:var(--c)}
+.group,.more{padding:22px 14px 0;scroll-margin-top:calc(var(--bar) + 56px)}
+.group h2,.more summary{font:700 21px/1.2 var(--sign);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;min-height:158px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;container-type:inline-size;transition:border-color .15s,transform .15s,box-shadow .15s}
+.tile pre{flex:1;font:700 16px/1.25 var(--mono);font-size:min(19px,calc(84cqw / (var(--w)*.62)));font-variant-ligatures:none;color:var(--c);padding-bottom:10px}
+.tile b{font:700 16px/1.25 var(--sign);overflow-wrap:break-word}
+.tile span{font-size:13px;line-height:1.35;margin-top:4px;color:var(--muted)}
+.tile:hover,.tile:focus-visible{border-color:var(--c);transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,0,0,.38)}
+.more summary{cursor:pointer;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px 18px}
+.more summary:hover{border-color:var(--c)}
+body.home main{padding-bottom:0}
+
+/* ---- search results ---- */
+.found{margin:6px 14px 0;max-width:900px;padding:8px;background:rgba(30,24,38,.95);border:1px solid var(--line);border-radius:18px}
+.hit{display:grid;grid-template-columns:6px 1fr auto;gap:2px 14px;padding:11px 12px;min-height:64px;align-items:center;align-content:center;border-radius:12px}
+.hit i{grid-area:1/1/3/2;align-self:stretch;border-radius:3px;background:var(--h)}
+.hit b{grid-area:1/2;font:700 17px/1.25 var(--sign)}
+.hit em{grid-area:1/3;font-size:13px;font-style:normal;text-align:right;color:var(--h)}
+.hit span{grid-area:2/2/3/4;font-size:14px;color:var(--muted)}
+.hit:hover,.hit.first{background:var(--line)}
+.none{font:700 26px/1.2 var(--sign);padding:30px 12px}
+
+/* ---- lift buttons: bottom on a phone, left side on iPad and computer ---- */
+.lift{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.lift a{height:58px;display:grid;place-items:center;font:700 15px/1 var(--sign);color:var(--b)}
+.lift a[aria-current=page]{background:var(--b);color:var(--bg)}
+
+@media (min-width:700px){
+  :root{--shaft:84px;--bar:80px}
+  .bar{padding:0 24px 0 20px}
+  .floor .w{font-size:clamp(76px,9.4vw,104px);line-height:1;top:auto;bottom:24px;left:calc(var(--shaft) + 20px)}
+  .floor .n{right:auto;left:calc(var(--shaft) + 25px);top:20px;font-size:19px}
+  .surface h1,.new{left:calc(var(--shaft) + 20px)}
+  .new{font-size:18px}
+  .deep{padding:34px 24px 60px calc(var(--shaft) + 22px)}
+  .sites{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .sites a{font-size:17px;padding:16px}
+  body.home .lift{display:none}
+  .lift{right:auto;top:0;width:var(--shaft);grid-template-columns:1fr;grid-template-rows:repeat(5,1fr);padding:0;border-top:0;border-right:1px solid var(--line)}
+  .lift a{height:auto;font-size:17px}
+  body.floorpage .bar,body.floorpage main,body.searching .bar,body.searching main{margin-left:var(--shaft)}
+  body.home:not(.searching) .bar{padding-left:calc(var(--shaft) + 20px)}
+  .head h1{font-size:clamp(84px,10vw,112px);line-height:1;left:20px;top:auto;bottom:22px}
+  .chips{padding:12px 20px}
+  .group,.more{padding:28px 20px 0}
+  .group h2,.more summary{font-size:26px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:14px}
+  .tile{min-height:186px;padding:18px}
+  .tile pre{font-size:min(22px,calc(84cqw / (var(--w)*.62)))}
+  .tile b{font-size:17px}
+  main{padding-bottom:60px}
+  .found{margin-left:20px}
+}
+/* doors opening when you arrive on a floor */
+.open{animation:doors .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes doors{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="home">
 <canvas id="auroraBg" aria-hidden="true"></canvas>
-<a class="notion-link" href="https://app.notion.com/p/408b94d192968171aa96dc3226d48756" target="_blank" rel="noopener" title="Notion dashboard" aria-label="Open the Notion dashboard"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 19.5v-15l11 15v-15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="square"/></svg></a>
-<main>
-  <h1>Vault<span class="dot">.</span></h1>
-
-  <p class="sub">Pages, projects and doors out. Everything built, one click from being used.</p>
-
-  <div class="stats"><b>13</b> Pages<span class="sep">&middot;</span><b>18</b> Projects<span class="sep">&middot;</span><b>6</b> Doors Out</div>
-
-
-  <div class="searchbar">
-    <div class="search-wrap">
-      <input id="vaultSearch" type="search" placeholder="Search everything: projects, prompts, pages" autocomplete="off" aria-label="Search the vault">
-      <button id="searchClear" type="button" aria-label="Clear search" hidden>&times;</button>
-    </div>
-  </div>
-
-  <div id="searchResults" class="sresults" hidden></div>
-
-  <div class="wave" id="waveDiv" aria-hidden="true">..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........~~~~~~~~..........</div>
-
-
-    <details class="section" open>
-    <summary><span>Elsewhere</span><span class="chev">&#9662;</span></summary>
-    <div class="elsewhere-grid">
-      <a class="door" href="https://heycristobal.com/"><span class="door-out">&#8599;</span><div class="door-name">Hey Cristobal</div><div class="door-domain">heycristobal.com</div></a>
-      <a class="door" href="https://heycristobal.com/cristobal-builds/"><span class="door-out">&#8599;</span><div class="door-name">Cristobal Builds</div><div class="door-domain">heycristobal.com/cristobal-builds</div></a>
-      <a class="door" href="https://itsrito.com/"><span class="door-out">&#8599;</span><div class="door-name">itsrito</div><div class="door-domain">itsrito.com</div></a>
-      <a class="door" href="https://holaelena.com/"><span class="door-out">&#8599;</span><div class="door-name">Hola Elena</div><div class="door-domain">holaelena.com</div></a>
-      <a class="door" href="https://heycristobal.com/landing-templates/mark-blog/"><span class="door-out">&#8599;</span><div class="door-name">Mark's Essays</div><div class="door-domain">heycristobal.com/landing-templates/mark-blog</div></a>
-      <a class="door" href="https://dalecri.github.io/family-tree/"><span class="door-out">&#8599;</span><div class="door-name">Family Tree</div><div class="door-domain">dalecri.github.io/family-tree</div></a>
-    </div>
-  </details>
-
-  <details class="section" open>
-    <summary><span>Pages</span><span class="chev">&#9662;</span></summary>
-    <div class="pages-grid">
-      <a class="page-row" href="https://heycristobal.com/vault/prompts/"><span class="page-glyph">>_</span><span class="page-main"><span class="page-name">Prompts</span><div class="page-desc">87 prompts, search, view and copy</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/landing-templates/"><span class="page-glyph">/_\</span><span class="page-main"><span class="page-name">Landing Templates</span><div class="page-desc">9 main templates, 17 in progress</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/games/"><span class="page-glyph">[+]</span><span class="page-main"><span class="page-name">Games</span><div class="page-desc">9 flagship browser games</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/vault/sandbox/"><span class="page-glyph">[_]</span><span class="page-main"><span class="page-name">Sandbox</span><div class="page-desc">21 throwaway experimental games, allowed to be bad</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/tools/"><span class="page-glyph">*--</span><span class="page-main"><span class="page-name">Tools</span><div class="page-desc">7 tools, trackers and generators</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/vault/music/"><span class="page-glyph">~o~</span><span class="page-main"><span class="page-name">Music</span><div class="page-desc">6 sequencers, grooveboxes and voice tools</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/vault/interactive-visual/"><span class="page-glyph">/\/\</span><span class="page-main"><span class="page-name">Interactive &amp; Visual</span><div class="page-desc">52 pieces to inhabit, generate, watch</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/my-style-guide/"><span class="page-glyph">Aa</span><span class="page-main"><span class="page-name">Style Guide</span><div class="page-desc">Quiet Pixel, the house style</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/vault/quiet-pixel-soft-day/"><span class="page-glyph">Aa</span><span class="page-main"><span class="page-name">Style Guide #2</span><div class="page-desc">Quiet Pixel: Soft Day</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/fonts/"><span class="page-glyph">Ff</span><span class="page-main"><span class="page-name">Fonts</span><div class="page-desc">12 fonts with live previews</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/palettes/"><span class="page-glyph">###</span><span class="page-main"><span class="page-name">Palettes</span><div class="page-desc">17 palettes, 131 colours</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/vault/future-projects/"><span class="page-glyph">...</span><span class="page-main"><span class="page-name">Future Projects</span><div class="page-desc">18 saved references for later</div></span><span class="page-arrow">&rarr;</span></a>
-      <a class="page-row" href="https://heycristobal.com/vault/labelle-walking-trails/"><span class="page-glyph">/\</span><span class="page-main"><span class="page-name">LaBelle Walking Trails</span><div class="page-desc">9 trails around LaBelle, map, distance and difficulty</div></span><span class="page-arrow">&rarr;</span></a>
-    </div>
-  </details>
-
-    <details class="section" open>
-    <summary><span>Projects — Apps</span><span class="chev">&#9662;</span></summary>
-  <div class="grid">
-    <a class="pcard" href="https://heycristobal.com/vault/glimmo/">
-      <div class="art c-pink"> ~*~
-[===]</div>
-      <div class="body"><div class="name">Glimmo</div>
-      <p class="card-desc">Tear open a foil card pack and fan out five holographic cards.</p>
-      <div class="meta"><span>Pack Opener</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/Voxel-lofi-room/">
-      <div class="art c-toys"> /\ 
-[__]</div>
-      <div class="body"><div class="name">Lofi Rooms</div>
-      <p class="card-desc">Build and decorate cozy voxel rooms.</p>
-      <div class="meta"><span>Room Decorator</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/Wordnest/">
-      <div class="art c-apps">le chat
- = cat</div>
-      <div class="body"><div class="name">WordNest</div>
-      <p class="card-desc">French flashcard study app.</p>
-      <div class="meta"><span>French Flashcards</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/vault/kotonoha/">
-      <div class="art c-apps">あ い
- = a i</div>
-      <div class="body"><div class="name">Kotonoha</div>
-      <p class="card-desc">Cozy Japanese study app: kana, kanji and flashcards.</p>
-      <div class="meta"><span>Japanese Learning</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/Lamplight/">
-      <div class="art c-toys">  *  
- [o] </div>
-      <div class="body"><div class="name">Lamplight</div>
-      <p class="card-desc">Your cozy RSVP library.</p>
-      <div class="meta"><span>RSVP Library</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/tools/little-folders/">
-      <div class="art c-ambient">[__]
-[__]</div>
-      <div class="body"><div class="name">Little Folders</div>
-      <p class="card-desc">A tiny folder-based organizer for your thoughts.</p>
-      <div class="meta"><span>Organizer</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/tools/paint-pomodoro/">
-      <div class="art c-pink"> ~ ~
-( o )</div>
-      <div class="body"><div class="name">Paint Pomodoro</div>
-      <p class="card-desc">A pomodoro timer inside a natural watercolor studio.</p>
-      <div class="meta"><span>Timer</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/vault/my-shelf/">
-      <div class="art c-ambient">||| o
-[___]</div>
-      <div class="body"><div class="name">My Shelf</div>
-      <p class="card-desc">A 3D virtual shelf of albums, books, pens and objects at real size. Pull items out, drag a record onto the turntable, toggle the lamp and day or night.</p>
-      <div class="meta"><span>Virtual Shelf</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/vault/my-cabinet/">
-      <div class="art c-ambient">[=|=|=]
- |   |</div>
-      <div class="body"><div class="name">My Cabinet</div>
-      <p class="card-desc">A 3D mid-century teak cabinet of playful objects. Slide the glass, open the drawers, drop a record on the turntable, flip the calendar and switch the mushroom lamp.</p>
-      <div class="meta"><span>Virtual Shelf</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/vault/bookshelf-widget/">
-      <div class="art c-pink">||I|H|/
-[_____]</div>
-      <div class="body"><div class="name">Digital Bookshelf</div>
-      <p class="card-desc">Your 37 books in a pink bookcase, each with its own designed spine. Hover or tap a book and it swings around to show its cover. Resizes to fit a Notion embed.</p>
-      <div class="meta"><span>Interactive Bookshelf</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/fashion-rack/">
-      <div class="art c-ambient"> ?  ?  ?
-/|\ |  |</div>
-      <div class="body"><div class="name">Closet</div>
-      <p class="card-desc">Your real clothes on a rail. They swing when you brush past and turn to face you when you point at one. Tap to pull a piece off with a tag that counts your wears.</p>
-      <div class="meta"><span>Wardrobe Rail</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/my-stuff/">
-      <div class="art c-ambient"> .-. .-.
-(x3)(x1)</div>
-      <div class="body"><div class="name">Stash</div>
-      <p class="card-desc">The things you keep at home as cut-out stickers on a dotted board. Paste an item your phone lifted from a photo, sort it into your own categories, and tap to count how many you have.</p>
-      <div class="meta"><span>Home Inventory</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/typing-speed-terrarium/">
-      <div class="art c-ambient">a s d f
- \|/ </div>
-      <div class="body"><div class="name">Typerrium</div>
-      <p class="card-desc">Grow digital flora through speed and precision.</p>
-      <div class="meta"><span>Typing Garden</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/Gloamwood/">
-      <div class="art c-ambient">  /\  *
- /  \
-/____\
-  ||</div>
-      <div class="body"><div class="name">Gloamwood</div>
-      <p class="card-desc">A floating forest terrarium in ASCII. You are the weather: turn the seasons over an island of cats and their groundskeeper, and read its chronicle.</p>
-      <div class="meta"><span>Ambient &amp; Slow Art</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/babelstack/">
-      <div class="art c-math"> /^\
-[#]</div>
-      <div class="body"><div class="name">BABELSTACK</div>
-      <p class="card-desc">Generate seeded impossible towers, or strip one to linework.</p>
-      <div class="meta"><span>Tower Generator</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/tools/castle-wordkeep/">
-      <div class="art c-apps">Aa
----</div>
-      <div class="body"><div class="name">Wordkeep</div>
-      <p class="card-desc">A quiet home for writing and words.</p>
-      <div class="meta"><span>Writing</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/Office-Kanban-Board/">
-      <div class="art c-ambient">[x]
-[ ]</div>
-      <div class="body"><div class="name">The Office Todo</div>
-      <p class="card-desc">Todo app, but make it The Office.</p>
-      <div class="meta"><span>Kanban Board</span><span class="go">View &rarr;</span></div></div>
-    </a>
-    <a class="pcard" href="https://heycristobal.com/Twostorycaptions/">
-      <div class="art c-pink">"..."
-#tag</div>
-      <div class="body"><div class="name">Cue</div>
-      <p class="card-desc">Plan, organize, and save social captions.</p>
-      <div class="meta"><span>Caption Planner</span><span class="go">View &rarr;</span></div></div>
-    </a>
-  </div>
-  </details>
-
-  <details class="section" open>
-    <summary><span>Bookmarks</span><span class="chev">&#9662;</span></summary>
-    <div class="bookmarks-grid">
-      <a class="bookmark" href="https://photos.google.com/"><img src="assets/bookmarks/google-photos.jpg" alt="" width="32" height="32" loading="lazy">Google Photos</a>
-      <a class="bookmark" href="https://mail.google.com/"><img src="assets/bookmarks/gmail.ico" alt="" width="32" height="32" loading="lazy">Gmail</a>
-      <a class="bookmark" href="https://drive.google.com/"><img src="assets/bookmarks/google-drive.png" alt="" width="32" height="32" loading="lazy">Drive</a>
-      <a class="bookmark" href="https://calendar.google.com/"><img src="assets/bookmarks/google-calendar.ico" alt="" width="32" height="32" loading="lazy">Calendar</a>
-      <a class="bookmark" href="https://www.youtube.com/"><img src="assets/bookmarks/youtube.png" alt="" width="32" height="32" loading="lazy">YouTube</a>
-      <a class="bookmark" href="https://github.com/dalecri"><img src="assets/bookmarks/github.png" alt="" width="32" height="32" loading="lazy">GitHub</a>
-      <a class="bookmark" href="https://app.notion.com/"><img src="assets/bookmarks/notion.png" alt="" width="32" height="32" loading="lazy">Notion</a>
-      <a class="bookmark" href="https://chatgpt.com/"><img src="assets/bookmarks/chatgpt.png" alt="" width="32" height="32" loading="lazy">ChatGPT</a>
-      <a class="bookmark" href="https://claude.ai/"><img src="assets/bookmarks/claude.png" alt="" width="32" height="32" loading="lazy">Claude</a>
-    </div>
-  </details>
-
-    
-    <p id="noResults" class="no-results" hidden>No matches.</p>
-  <footer>More sections land here as they are built.</footer>
-</main>
-
+<header class="bar">
+  <form role="search"><label class="sr" for="q">Search</label><input id="q" type="search" placeholder="Search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="x" type="button" aria-label="Clear" hidden></button></form>
+  <a class="home" href="#top">Vault<span class="dot">.</span></a>
+  <a class="notion" href="https://app.notion.com/p/408b94d192968171aa96dc3226d48756" aria-label="Notion"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M6.5 19.5v-15l11 15v-15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="square"/></svg></a>
+</header>
+<main id="main"></main>
+<nav class="lift" aria-label="Floors"></nav>
+<div class="sr" role="status" id="say"></div>
 <script>
-(function () {
-  var el = document.getElementById('waveDiv');
-  if (!el) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var pattern = '..........~~~~~~~~';
-  var base = '';
-  while (base.length < 140) { base += pattern; }
-  var i = 0;
-  function tick() {
-    el.textContent = base.slice(i) + base.slice(0, i);
-    i = (i + 1) % pattern.length;
+/* ============================================================
+   THINGS YOU MIGHT WANT TO CHANGE
+   ============================================================ */
+const DAD_SITE_NAME = "Mark my words";      // the name on your dad's site link
+const NEW_THINGS = ["Closet", "Stash", "My Cabinet", "Digital Bookshelf"];  // shown in the snow at the top
+const SNOW_AMOUNT = 60;                     // snowflakes at the top, 0 for none
+const CAT_SPEED = 5;                        // how fast the cats walk
+const LIFT_FOLLOWS_SCROLL = true;           // false parks the lift at the top floor
+const STORM = 1.5;                          // northern lights: 0.5 is calm, 2 is wild
+
+/* ============================================================
+   YOUR LIST. One line for each thing.
+   To add one: copy a line, paste it below, change the words.
+     name   what it's called        kind   two or three words
+     link   where it opens          about  one sentence, shown in search
+     words  extra words search should know (not shown)
+     art    the little drawing. \n starts a new line, \\ is one backslash
+   Counts and search update by themselves.
+   ============================================================ */
+const FLOORS = [
+{ id:"use", name:"Use", groups:[
+  { name:"Plan", items:[
+    {name:"The Office Todo", kind:"Task board", link:"https://heycristobal.com/Office-Kanban-Board/", about:"A todo board, but make it The Office.", words:"kanban tasks paperwork dunder", art:"[x]\n[ ]"},
+    {name:"TyQuest Retro", kind:"Quest tracker", link:"https://heycristobal.com/tools/tyquest/", about:"A pixel task tracker with room-code sync.", words:"todo tasks chores game", art:"[*] +5\n[ ] ??"},
+    {name:"GardenDo", kind:"Garden todo", link:"https://heycristobal.com/voxel-applications/japanese-voxel-todo/", about:"A voxel garden that holds your todo list.", words:"tasks japanese voxel", art:"\\|/\n[__]"},
+    {name:"StardDo", kind:"Town todo", link:"https://heycristobal.com/voxel-applications/voxel-city-river/", about:"A small voxel river town that holds your todo list.", words:"tasks voxel city", art:"|_|_|\n~~~~~"},
+    {name:"Voxel Task Garden", kind:"Sakura todo", link:"https://heycristobal.com/voxel-applications/sakura-garden-todo/", about:"A todo list under voxel cherry trees.", words:"tasks japanese garden", art:" * *\n[___]"},
+    {name:"Voxel Mesa Oasis", kind:"Desert todo", link:"https://heycristobal.com/voxel-applications/mesa-garden-todo/", about:"A todo list in a desert mesa oasis.", words:"tasks voxel", art:" _|_\n[___]"},
+    {name:"Skybound Flats", kind:"Sky todo", link:"https://heycristobal.com/voxel-applications/floating-apartment-todo/", about:"A todo list in floating apartments.", words:"tasks voxel", art:"[ ] [ ]\n ~ ~ ~"},
+    {name:"Cue", kind:"Post scheduler", link:"https://heycristobal.com/Twostorycaptions/", about:"Plan, write and schedule social posts.", words:"TwoStoryCaptions captions instagram tiktok social calendar", art:"\"...\"\n#tag"},
+  ]},
+  { name:"Home", items:[
+    {name:"Closet", kind:"Wardrobe", link:"https://heycristobal.com/fashion-rack/", about:"Your clothes on a rail. Pull a piece off and build an outfit.", words:"clothes outfit fashion rack", art:" ?  ?  ?\n/|\\ |  |"},
+    {name:"Stash", kind:"Home inventory", link:"https://heycristobal.com/my-stuff/", about:"The things you keep at home, as stickers on a board.", words:"my stuff belongings inventory", art:" .-. .-.\n(x3)(x1)"},
+    {name:"Little Folders", kind:"Collections", link:"https://heycristobal.com/tools/little-folders/", about:"Tiny folders for photos and notes.", words:"organizer pocketful notes", art:"[__]\n[__]"},
+    {name:"Walking Trails", kind:"Map", link:"https://heycristobal.com/vault/labelle-walking-trails/", about:"Walking trails close to home.", words:"hike walk map", art:" /\\  .\n/  \\_.'\n  .'"},
+  ]},
+  { name:"Focus and write", items:[
+    {name:"Pomodoro Terrarium", kind:"Focus timer", link:"https://heycristobal.com/pomodoro-terrarium/", about:"Grow a voxel garden while you focus.", words:"timer pomodoro study", art:".---.\n| Y |\n|_:_|"},
+    {name:"Paint Pomodoro", kind:"Focus timer", link:"https://heycristobal.com/tools/paint-pomodoro/", about:"A focus timer inside a watercolour studio.", words:"timer pomodoro study watercolor", art:" ~ ~\n( o )"},
+    {name:"Slow Coach", kind:"Letter writing", link:"https://heycristobal.com/vault/slow-coach/", about:"Write a letter while landscapes drift past the train window.", words:"train journal letter", art:" _____\n|_o_o_|"},
+    {name:"Wordkeep", kind:"Writing", link:"https://heycristobal.com/tools/castle-wordkeep/", about:"A quiet castle for writing.", words:"notes words castle", art:"Aa\n---"},
+  ]},
+  { name:"Read and learn", items:[
+    {name:"WordNest", kind:"French cards", link:"https://heycristobal.com/Wordnest/", about:"French flashcards for new words.", words:"cartes francais vocabulary study language", art:"le chat\n = cat"},
+    {name:"Kotonoha", kind:"Japanese", link:"https://heycristobal.com/vault/kotonoha/", about:"Kana, kanji and flashcards.", words:"study language flashcards", art:"あ い\n = a i"},
+    {name:"Lamplight", kind:"Book reader", link:"https://heycristobal.com/Lamplight/", about:"Read your own ebooks, one word at a time if you like.", words:"epub rsvp books ebook", art:" *\n[o]"},
+    {name:"Typerrium", kind:"Typing practice", link:"https://heycristobal.com/typing-speed-terrarium/", about:"Grow plants by typing fast and clean.", words:"keyboard speed terrarium", art:"a s d f\n \\|/"},
+  ]},
+  { name:"Quick tools", items:[
+    {name:"Prettycode", kind:"Code pictures", link:"https://heycristobal.com/nimbus-code-beautifier/", about:"Turn a code snippet into a nice picture.", words:"nimbus snippet screenshot", art:"{ ok }\n  ;"},
+    {name:"Maple QR", kind:"QR maker", link:"https://heycristobal.com/QR-Code-generator/", about:"Make a floral QR code.", words:"voxel qr code generator", art:"## #\n # ##\n## #"},
+    {name:"Tamago Pass", kind:"Password maker", link:"https://heycristobal.com/tools/tamagotchi-password-gen/", about:"A password maker you raise like a virtual pet.", words:"tamagotchi password generator", art:" .-.\n( ^ )\n '-'"},
+    {name:"Password Geode", kind:"Password check", link:"https://heycristobal.com/tools/password-geode/", about:"See how strong a password is by cracking a geode.", words:"security strength", art:" /\\\n<**>\n \\/"},
+    {name:"Mobile Preview", kind:"Phone frame", link:"https://heycristobal.com/tools/mobile-render/", about:"See a page inside an iPhone frame.", words:"iphone responsive test", art:" ___\n|   |\n|_o_|"},
+    {name:"Layout Remixer", kind:"Layout ideas", link:"https://heycristobal.com/Layout-remixer/", about:"Shuffle page layouts until one works.", words:"wireframe grid design", art:"[  ][]\n[][  ]"},
+  ]},
+]},
+
+{ id:"play", name:"Play", groups:[
+  { name:"Main games", items:[
+    {name:"Rito Quest", kind:"Adventure", link:"https://heycristobal.com/visualizations/rito-quest/", about:"Find four friends, gather their keys and wake the portal.", words:"itsrito rpg tyler", art:"o-m\n/_\\"},
+    {name:"2048 Bloom", kind:"Number puzzle", link:"https://heycristobal.com/games/cozy-2048/", about:"2048 with seasons and a garden that grows as you play.", words:"cozy 2048 garden", art:"[2][4]\n[8][*]"},
+    {name:"Iso Chess", kind:"Chess", link:"https://heycristobal.com/iso-chess/iso-chess.html", about:"Chess pieces that walk over and fight.", words:"wizard isometric board", art:" +\n(_)\n/_\\"},
+    {name:"Gnomeboy", kind:"Glider", link:"https://heycristobal.com/gnomeboy/", about:"Launch Barnaby the gnome and dive for acorns.", words:"barnaby dandelion gnome", art:"  /\\\n (oo)\n~~~~~>"},
+    {name:"Fall", kind:"Falling game", link:"https://heycristobal.com/games/fall-game/", about:"Drop down a deep shaft and stick the landing.", words:"", art:"|  o |\n|_   |\n|   _|"},
+    {name:"Mirror Run", kind:"Runner", link:"https://heycristobal.com/games/mirror-run/", about:"Steer two mirrored runners at once.", words:"", art:" o | o\n/> | <\\"},
+    {name:"Retro Rubic", kind:"Cube puzzle", link:"https://heycristobal.com/games/rubics-cube/", about:"A Rubik's cube to twist and solve.", words:"rubik rubiks cube", art:" ___\n[#|#]\n[#|#]"},
+    {name:"BOXBOUND", kind:"Card climber", link:"https://heycristobal.com/games/cats-and-ladders/", about:"Pick a card, hop to a box, climb with a cat.", words:"cats and ladders boxes strategy", art:"   ^.^\n  [__]\n[__][_]"},
+    {name:"Boxfort", kind:"Stacker", link:"https://heycristobal.com/games/boxfort/", about:"Stack boxes to keep the cat above the water.", words:"cat fort", art:" [__]\n[__][_]\n~~~~~~"},
+    {name:"Little Vale", kind:"Cozy explorer", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/little-vale.html", about:"Light six lanterns, find four cats, wake the stone circle.", words:"ascii", art:". *\n[!]"},
+    {name:"Gameboy About Me", kind:"About page", link:"https://heycristobal.com/visualizations/Gameboy-about-me/", about:"An about-me page you play inside a Game Boy.", words:"", art:"[::]\n(o)"},
+  ]},
+  { name:"Cards and worlds", items:[
+    {name:"Glimmo", kind:"Card packs", link:"https://heycristobal.com/vault/glimmo/", about:"Tear open a foil pack and fan out five shiny cards.", words:"holographic pokemon opener", art:" ~*~\n[===]"},
+    {name:"TCG Binder", kind:"Card binder", link:"https://heycristobal.com/TCG-binder/", about:"Turn the pages and flip the cards.", words:"eddy cat.exe trading cards", art:"o-[ ]-[ ]\no-[ ]-[ ]"},
+    {name:"Lofi Rooms", kind:"Room builder", link:"https://heycristobal.com/Voxel-lofi-room/", about:"Build and decorate cozy voxel rooms.", words:"voxel lofi decorate", art:" /\\\n[__]"},
+    {name:"Voxel Worlds", kind:"World builder", link:"https://heycristobal.com/voxel-worlds/", about:"Build small worlds with running water and lava.", words:"minecraft blocks", art:" /\\\n/__\\"},
+  ]},
+  { name:"Sandbox", folded:true, items:[
+    {name:"TIDE-AGE", kind:"Experiment", link:"https://heycristobal.com/games/tide-age/", about:"A DOS-glyph roguelike in a drowned fen that floods and drains twice a day: ten classes, five days, and the Warden who hunts by night.", words:"small game", art:"~ ~ ~\n /|\\\n~ ~ ~"},
+    {name:"Keep It Alive", kind:"Experiment", link:"https://heycristobal.com/games/keep-it-alive/", about:"Help a glowing organism survive.", words:"small game", art:" .*.\n(   )\n '-'"},
+    {name:"Fence", kind:"Experiment", link:"https://heycristobal.com/games/fence/", about:"Claim pasture before the slime spreads.", words:"small game", art:"|-|-|\n|-|-|"},
+    {name:"Glide", kind:"Experiment", link:"https://heycristobal.com/games/glide-game/", about:"Ride the air as a paper airplane.", words:"small game", art:"  />\n /\n/"},
+    {name:"Lasso.io", kind:"Experiment", link:"https://heycristobal.com/games/lassoio/", about:"Circle rivals and cut ropes in a western arena.", words:"small game", art:" ___\n(   )\n \\_/"},
+    {name:"Afterimage", kind:"Experiment", link:"https://heycristobal.com/games/afterimage/", about:"Trace a fading route from memory.", words:"small game", art:". . .\n . .\n. . ."},
+    {name:"Last Light", kind:"Experiment", link:"https://heycristobal.com/games/lastlight/", about:"Keep your candle burning through a pixel cave.", words:"small game", art:" *\n( )\n|_|"},
+    {name:"Skip", kind:"Experiment", link:"https://heycristobal.com/games/skip/", about:"Skim and bounce a stone across the water.", words:"small game", art:"  o\n ~  o\n~~~~ o~"},
+    {name:"Loop", kind:"Experiment", link:"https://heycristobal.com/games/loop-game/", about:"Avoid echoes of your previous runs.", words:"small game", art:" __\n/  \\\n\\__/"},
+    {name:"Gravity Well", kind:"Experiment", link:"https://heycristobal.com/games/gravity-well/", about:"Guide stardust into orbit around a growing star.", words:"small game", art:" \\ | /\n-- O --\n / | \\"},
+    {name:"Thread", kind:"Experiment", link:"https://heycristobal.com/games/thread-game/", about:"Wrap a string around pins and catch beads.", words:"small game", art:"o---o\n \\ /\n  o"},
+    {name:"Fold Sheet", kind:"Experiment", link:"https://heycristobal.com/games/fold-sheet/", about:"Fold paper to connect matching dots.", words:"small game", art:"+---+\n|\\  |\n+---+"},
+    {name:"Tether", kind:"Experiment", link:"https://heycristobal.com/games/tether-game/", about:"A one-thumb tether arcade game.", words:"small game", art:"o\n \\\n  \\o"},
+    {name:"Drop", kind:"Experiment", link:"https://heycristobal.com/games/drop-game/", about:"Shift gravity and dodge the crusher.", words:"small game", art:" v\n[ ]\n[ ]"},
+    {name:"Lantern Oil", kind:"Experiment", link:"https://heycristobal.com/games/lantern-oil/", about:"Light village lanterns tile by tile and end at the well.", words:"small game", art:" *\n[ ]\n[_]"},
+    {name:"Moth Lamp", kind:"Experiment", link:"https://heycristobal.com/games/moth-lamp/", about:"Flutter a moth between street lamps, turn by turn.", words:"small game", art:" \\ | /\n-- o --\n / | \\"},
+    {name:"Rooftop Post", kind:"Experiment", link:"https://heycristobal.com/games/rooftop-post/", about:"Deliver letters to lit rooftops with stamp cards.", words:"small game", art:" ___\n/___\\\n |_|"},
+    {name:"Sunbeam Nap", kind:"Experiment", link:"https://heycristobal.com/games/sunbeam-nap/", about:"Chase sunbeams and nap as a cat before sunset.", words:"small game", art:" \\ | /\n-- O --\n / | \\"},
+    {name:"Tide Crab", kind:"Experiment", link:"https://heycristobal.com/games/tide-crab/", about:"A small crab game against the tide.", words:"small game", art:"~ ~ ~\n(o o)\n \\_/"},
+    {name:"Garden Paths", kind:"Experiment", link:"https://heycristobal.com/games/garden-paths/", about:"Lay garden paths, tile by tile.", words:"small game", art:" . .\n. + .\n . ."},
+    {name:"Kite Winds", kind:"Experiment", link:"https://heycristobal.com/games/kite-winds/", about:"Pick a wind card, then tap a glowing square.", words:"small game", art:" /\\\n\\/\n \\"},
+  ]},
+]},
+
+{ id:"make", name:"Make", groups:[
+  { name:"Music", items:[
+    {name:"HYPERGRID", kind:"Beat maker", link:"https://heycristobal.com/hypergrid/", about:"Build a song from clips, on iPad or a computer.", words:"daw groovebox music beats", art:"[>][>][ ]\n[ ][>][>]"},
+    {name:"Loop Forge", kind:"Step sequencer", link:"https://heycristobal.com/Loop-Forge/", about:"A grid that writes Strudel music code, with MP3 export.", words:"strudel music beats", art:"[##][##]\n[##][  ]"},
+    {name:"Loop Forge Lite", kind:"Step sequencer", link:"https://heycristobal.com/strudelator/", about:"The smaller Loop Forge. Code appears as you tap.", words:"strudelator strudel music beats", art:"[#][ ][#]\n[ ][#][ ]"},
+    {name:"GBX-16", kind:"Pad sampler", link:"https://heycristobal.com/Loop-Forge/gbx-16/", about:"Touch pads with genre starters and a key lock.", words:"groovebox music beats ipad", art:"[o][o][o]\n[o][ ][o]"},
+    {name:"DREAMLOOP", kind:"Step sequencer", link:"https://heycristobal.com/tools/dreamloop/", about:"Hazy chords, swing and a melody that drifts.", words:"strudel music dreamy", art:"~ ~ ~ ~\n . o ."},
+    {name:"VoiceForge", kind:"Voice to beats", link:"https://heycristobal.com/vault/voiceforge/", about:"Hum or beatbox and turn it into instruments.", words:"sing beatbox music", art:" ~o~ ~o~\n[___][___]"},
+  ]},
+  { name:"Colouring pages", items:[
+    {name:"Iso Pattern Forge", kind:"Pattern pages", link:"https://dalecri.github.io/procreate-generator/", about:"27 kinds of line art, colour-by-number and PDF packs.", words:"coloring procreate generator", art:" /\\  /\\\n/  \\/  \\\n\\  /\\  /\n \\/  \\/"},
+    {name:"Iso Room", kind:"Room pages", link:"https://heycristobal.com/visualizations/iso-room-colouring-page-generator.html", about:"Random voxel rooms as line art. Reroll until you like one.", words:"coloring procreate generator page", art:"  _\n /_\\\n/___\\"},
+    {name:"Perspective Scene", kind:"Scene pages", link:"https://heycristobal.com/visualizations/perspective-scene-generator.html", about:"Random scenes drawn from real vanishing points.", words:"coloring procreate generator page", art:"\\ | /\n \\|/\n--+--\n /|\\"},
+    {name:"Iso Line Towers", kind:"Tower pages", link:"https://heycristobal.com/visualizations/iso-line-towers/", about:"Line towers ready to colour by hand.", words:"coloring procreate generator", art:" _|_\n[___]"},
+    {name:"BABELSTACK", kind:"Tower maker", link:"https://heycristobal.com/babelstack/", about:"Impossible towers, full colour or lines only.", words:"coloring generator", art:" /^\\\n[#]"},
+  ]},
+  { name:"Pictures and wallpapers", items:[
+    {name:"CHROMODEPTH", kind:"Pixel scenes", link:"https://heycristobal.com/visualizations/chromodepth.html", about:"Pixel scenes with real depth: red floats, blue sinks.", words:"chromostereopsis dos", art:"=R=\n=B="},
+    {name:"GLYPHFIELD", kind:"Tile art", link:"https://heycristobal.com/visualizations/glyphfield/", about:"DOS tile art from a seed, saved as PNG or text.", words:"generative ascii", art:":::\n###"},
+    {name:"CubeWall", kind:"Wallpaper", link:"https://heycristobal.com/visualizations/isometric-cube-wallpaper-generator/", about:"Wallpapers built from coloured cubes.", words:"isometric", art:"[][]\n[][]"},
+    {name:"Soft Gradient Studio", kind:"Gradients", link:"https://heycristobal.com/visualizations/soft-gradient-generator/", about:"Drag and blend soft gradients, then save a PNG.", words:"background wallpaper", art:"≈≈≈\n~~~"},
+    {name:"Polygon Wallpaper", kind:"Wallpaper", link:"https://heycristobal.com/visualizations/polygon-wallpaper-generator/", about:"Random low-poly wallpapers in 4K.", words:"generator triangles", art:" /\\\n/__\\"},
+    {name:"ASCII Wallpaper", kind:"Wallpaper", link:"https://heycristobal.com/visualizations/ASCII-Wallpaper/", about:"Landscapes made of characters, sized as wallpapers.", words:"generator", art:" /\\/\\\n~~~~~"},
+    {name:"Pixel Monster Creator", kind:"Monster maker", link:"https://heycristobal.com/visualizations/pixel-monster-creator/", about:"Soft little pixel monsters.", words:"creature", art:"^ ^\n(o_o)"},
+    {name:"Impasto Paint Lab", kind:"Paint textures", link:"https://heycristobal.com/tools/impasto-paint-lab/", about:"Thick paint strokes for backgrounds.", words:"brush background", art:" ////\n/////\n ////"},
+    {name:"Pixel Splat Renderer", kind:"3D pixels", link:"https://heycristobal.com/visualizations/pixel-splat-renderer.html", about:"Pixel pictures as 3D splats you can orbit.", words:"gaussian", art:". * .\n* . *\n. * ."},
+    {name:"ASCII Photo Booth", kind:"Photo to text", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii_photo_booth.html", about:"Turn any photo into characters and save it.", words:"camera", art:"( @ )\n[___]"},
+    {name:"ASCII Map Generator", kind:"Map maker", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-map-generator.html", about:"Terrain maps from a seed.", words:"world fantasy", art:"~ = ^ #\n# ~ = ~"},
+    {name:"Rito Text Engine", kind:"Text banners", link:"https://heycristobal.com/tools/rito-text/", about:"Type a word, copy a big ASCII banner.", words:"itsrito banner", art:"Aa%\n%%"},
+  ]},
+]},
+
+{ id:"explore", name:"Explore", groups:[
+  { name:"Shelves and rooms", items:[
+    {name:"My Shelf", kind:"3D shelf", link:"https://heycristobal.com/vault/my-shelf/", about:"Albums, books and pens at real size. Put a record on.", words:"records vinyl books", art:"||| o\n[___]"},
+    {name:"My Cabinet", kind:"3D cabinet", link:"https://heycristobal.com/vault/my-cabinet/", about:"A teak cabinet of playful objects. Open the drawers.", words:"mid-century records", art:"[=|=|=]\n |   |"},
+    {name:"Digital Bookshelf", kind:"Bookcase", link:"https://heycristobal.com/vault/bookshelf-widget/", about:"A pink bookcase. Tap a book to see its cover.", words:"books reading widget notion", art:"||I|H|/\n[_____]"},
+    {name:"TwoStoryTails House", kind:"Cat house", link:"https://heycristobal.com/vault/twostorytails-house/", about:"A snowy voxel house with four cats and a laser pointer.", words:"cali neo ramses diego dollhouse", art:" /\\\n/__\\\n|o o|"},
+  ]},
+  { name:"Slow and quiet", items:[
+    {name:"Gloamwood", kind:"Tiny forest", link:"https://heycristobal.com/Gloamwood/", about:"A floating island of cats. You are the weather.", words:"terrarium ascii seasons", art:"  /\\  *\n /  \\\n/____\\\n  ||"},
+    {name:"Kyoto Tram", kind:"Tram ride", link:"https://heycristobal.com/vault/kyoto-tram/", about:"A slow tram ride through trees and soft light.", words:"train japan", art:" ___\n|o-o|"},
+    {name:"Sky Above", kind:"Live planes", link:"https://heycristobal.com/vault/sky-above/", about:"The planes overhead right now, on an LED wall.", words:"flights airplane widget", art:" \\o/\n--+--"},
+    {name:"Full Koi Pond", kind:"Pond", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-fish/", about:"Six koi. Tap the water and they scatter.", words:"fish ascii", art:"><   ~\n  ~   ><"},
+    {name:"ASCII Aurora", kind:"Northern lights", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-aurora.html", about:"Lights over a northern treeline.", words:"sky night", art:"~ ≈ ~ ≈ ~\n ≈ ~ ≈ ~"},
+    {name:"Seasonal Tree", kind:"Tree", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/seasonal-tree.html", about:"One tree going through its four seasons.", words:"ascii", art:" *\n***\n |"},
+    {name:"Rain on Glass", kind:"Rainy window", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/rain-on-glass.html", about:"Drops that run and merge down a window.", words:"ascii weather", art:"' ' ' '\n ' ' ' '"},
+    {name:"Ocean in a Bottle", kind:"Tiny sea", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ocean-in-a-bottle.html", about:"A small sea with waves and weather.", words:"ascii water", art:"~~~~~~\n≈≈≈≈≈≈"},
+    {name:"Life Clock", kind:"Clock", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/life_clock.html", about:"A clock with living digits.", words:"time game of life ascii", art:"11:59\n23:59"},
+    {name:"Pixel Twilight Lantern", kind:"Night scene", link:"https://heycristobal.com/visualizations/pixel-night-lamp/", about:"A lantern at dusk, in pixels.", words:"lamp", art:". *\n [+]"},
+    {name:"Pixel Splat Scenes", kind:"3D scenes", link:"https://heycristobal.com/visualizations/pixel-splat-scenes.html", about:"A sunset lookout, a moss forest and more, in 3D pixels.", words:"gaussian", art:". * .\n* . *\n. * ."},
+  ]},
+  { name:"Patterns and motion", items:[
+    {name:"Murmuration", kind:"Bird flock", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/murmuration.html", about:"Starlings that swirl over a landscape.", words:"ascii birds", art:"^ ^  ^ ^\n ^  ^   ^"},
+    {name:"Reaction-Diffusion Garden", kind:"Coral patterns", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/reaction-diffusion-garden.html", about:"Patterns that grow like coral.", words:"ascii math", art:".oO0Oo.\no0O0Oo0"},
+    {name:"ASCII Terrain Flyover", kind:"Flight", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-terrain-flyover.html", about:"An endless flight over mountains.", words:"landscape", art:" /\\    /\\\n/  \\/\\/  \\"},
+    {name:"Wave Interference Table", kind:"Ripples", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/wave-interference-table.html", about:"Two ripples meeting on water.", words:"ascii math physics", art:"~~~~~~~~\n≈≈≈≈≈≈≈≈"},
+    {name:"Kaleidoscope Loom", kind:"Mirrors", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/kaleidoscope-loom.html", about:"Mirrored patterns that keep moving.", words:"ascii", art:"<>*<>\n*<>*<>"},
+    {name:"Cozy Game of Life", kind:"Living cells", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/cozy_game_of_life.html", about:"Conway's Game of Life as a screensaver.", words:"ascii", art:".#.\n..#\n###"},
+    {name:"ASCII Spinner", kind:"Spinning shapes", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii_spinner.html", about:"A donut, a cube and a ball, spinning.", words:"torus 3d", art:" @@@\n@   @"},
+    {name:"Typographic Weather Loom", kind:"Woven weather", link:"https://heycristobal.com/visualizations/typographic-weather-loom/", about:"Weather woven out of letters.", words:"type", art:"Ww\n ~~~"},
+    {name:"3D Aesthetic Showcase", kind:"3D looks", link:"https://heycristobal.com/visualizations/3d-aesthetic-renders/", about:"A set of 3D render styles.", words:"", art:"<>\n []"},
+  ]},
+]},
+
+{ id:"build", name:"Build", groups:[
+  { name:"Workbench", items:[
+    {name:"Prompts", kind:"Library", link:"https://heycristobal.com/vault/prompts/", about:"Prompts to copy and paste.", words:"ai", art:"> _"},
+    {name:"Landing Templates", kind:"Gallery", link:"https://heycristobal.com/landing-templates/", about:"All the landing pages, with previews.", words:"portfolio", art:".----.\n|==  |\n|____|"},
+    {name:"Quiet Pixel", kind:"Style guide", link:"https://heycristobal.com/my-style-guide/", about:"Colours, type and parts for the Quiet Pixel look.", words:"design system", art:"[][]\n[]##"},
+    {name:"Soft Day", kind:"Style guide", link:"https://heycristobal.com/vault/quiet-pixel-soft-day/", about:"The lighter, softer Quiet Pixel.", words:"design system style guide 2", art:" \\|/\n--O--"},
+    {name:"Fonts", kind:"Type", link:"https://heycristobal.com/fonts/", about:"Fonts to pick from.", words:"typeface", art:"Aa Gg\nRr &"},
+    {name:"Palettes", kind:"Colours", link:"https://heycristobal.com/palettes/", about:"Colour sets to copy.", words:"colors hex", art:"[#][=]\n[:][ ]"},
+    {name:"Future Projects", kind:"Ideas", link:"https://heycristobal.com/vault/future-projects/", about:"Things to try building one day.", words:"references inspiration", art:"?  *\n *  ?"},
+    {name:"Machine States", kind:"Animations", link:"https://heycristobal.com/machine-states/", about:"Small machines for loading and saving states.", words:"loader isometric", art:" ____\n|####|"},
+    {name:"ASCII Engine Demo", kind:"Engine", link:"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-engine-demo.html", about:"See the engine behind the ASCII pages.", words:"asciiengine renderer", art:"{} ; =\n+ * {}"},
+  ]},
+  { name:"Landing templates", folded:true, items:[
+    {name:"Cristobal D'Alessio", kind:"Portfolio", link:"https://heycristobal.com/landing-templates/cristobal-dalessio/", about:"Cris's portfolio.", words:"landing page template portfolio", art:"[o]--<>--*\n |  keychain"},
+    {name:"Cris Studio", kind:"Voxel Room Portfolio", link:"https://heycristobal.com/landing-templates/cris-studio/", about:"Cris's portfolio built around his studio as a small isometric voxel room.", words:"landing page template portfolio", art:" /\\  /\\\n[__][==]"},
+    {name:"Cris Canoe", kind:"Low-Poly Lake Portfolio", link:"https://heycristobal.com/landing-templates/cris-canoe/", about:"Cris's portfolio as a late-90s style 3D game scene.", words:"landing page template portfolio", art:" /\\  /\\  ^\n~~\\_____/~~"},
+    {name:"Cris Home", kind:"House and weather", link:"https://heycristobal.com/landing-templates/cris-home/", about:"A small house drawn with the weather outside.", words:"landing page template portfolio", art:"*  *  *\n /___\\"},
+    {name:"Botanical Koi", kind:"Portfolio", link:"https://heycristobal.com/landing-templates/botanical-koi-portfolio/", about:"The page that started the ASCII series.", words:"landing page template portfolio", art:"✿  ><  ✿\n  ~~~~"},
+    {name:"Petrichor", kind:"Rain on Glass", link:"https://heycristobal.com/landing-templates/petrichor-rain/", about:"A personal portfolio behind a rainy window.", words:"landing page template portfolio", art:"░ o  ' ░\n '  O ░  '"},
+    {name:"Isla Moreau", kind:"Pressed", link:"https://heycristobal.com/landing-templates/isla-moreau-pressed/", about:"A botanical illustrator's portfolio on a dark moss table.", words:"landing page template portfolio", art:" \\|/\n--*--"},
+    {name:"Eirik Solheim", kind:"Cyanotype", link:"https://heycristobal.com/landing-templates/eirik-solheim-cyanotype/", about:"A calm cyanotype portfolio.", words:"landing page template portfolio", art:" \\|/\n--o--"},
+    {name:"Ida Halvorsen", kind:"Bentwood Bands", link:"https://heycristobal.com/landing-templates/ida-halvorsen-bands/", about:"A furniture maker's portfolio as concentric bentwood bands.", words:"landing page template portfolio", art:" (())\n((  ))"},
+    {name:"Meadow Minuit", kind:"3D Night Meadow", link:"https://heycristobal.com/landing-templates/meadow-minuit/", about:"A night meadow in 3D for a flower studio.", words:"landing page template portfolio", art:"* . * . *\n \\|/ \\|/"},
+    {name:"Marisol Ayala", kind:"Weaver", link:"https://heycristobal.com/landing-templates/marisol-ayala-weaver/", about:"A weaver's portfolio built around a working four-shaft loom draft in ASCII.", words:"landing page template portfolio", art:"# . # . #\n= | = | ="},
+    {name:"Mateo Valdés", kind:"Acoustic Plasterwork", link:"https://heycristobal.com/landing-templates/mateo-valdes-acoustic-plasterwork/", about:"An ASCII sound chamber you can play with.", words:"landing page template portfolio", art:"(( (·) ))\n≈ ≈ ≈ ≈"},
+    {name:"Robin Ashe", kind:"Terrain Portfolio", link:"https://heycristobal.com/landing-templates/robin-ashe-terrain/", about:"A mapmaker's portfolio over a slow mountain flight.", words:"landing page template portfolio", art:" / \\  ^\n/   \\/ \\"},
+    {name:"Claire Beaumont", kind:"Aurora Portfolio", link:"https://heycristobal.com/landing-templates/claire-beaumont-aurora/", about:"A night-sky photographer's portfolio under an aurora.", words:"landing page template portfolio", art:" *  ;  *\n;  * +  ;"},
+    {name:"Priya Nair", kind:"Weather Pond Portfolio", link:"https://heycristobal.com/landing-templates/priya-nair-weather-pond/", about:"A personal portfolio for a fictional freshwater ecologist over a live night pond.", words:"landing page template portfolio", art:" ≋ <) ≋\n≋  (  ≋"},
+    {name:"Sól Ragnarsdóttir", kind:"Map Pins", link:"https://heycristobal.com/landing-templates/sol-ragnarsdottir-map/", about:"A cartographer's portfolio arranged as a map.", words:"landing page template portfolio", art:"1   2\n  3"},
+    {name:"Cris Handwriting", kind:"Notebook Portfolio", link:"https://heycristobal.com/landing-templates/cris-handwriting/", about:"Cris's portfolio as a notebook page.", words:"landing page template portfolio", art:"Aa Bb Cc\nDd Ee Ff"},
+    {name:"Apple Finder", kind:"About Me", link:"https://heycristobal.com/landing-templates/apple-finder-aboutme/", about:"An about-me page you browse like Finder.", words:"landing page template portfolio", art:".-------.\n| > _   |\n|_______|"},
+    {name:"Mara Vale", kind:"Ceramics", link:"https://heycristobal.com/landing-templates/mara-vale-ceramics/", about:"A ceramicist's portfolio built around a working potter's wheel.", words:"landing page template portfolio", art:"(_____)\n |   |"},
+    {name:"Soren Lindqvist", kind:"Acoustic Diffusers", link:"https://heycristobal.com/landing-templates/soren-lindqvist-acoustic-diffusers/", about:"An acoustic craftsman's portfolio built around an interactive ASCII standing-wave chamber.", words:"landing page template portfolio", art:"_/‾\\_/‾\\_\n‾\\_/‾\\_/‾"},
+    {name:"Odile Ferreira", kind:"Azulejos", link:"https://heycristobal.com/landing-templates/odile-ferreira-azulejos/", about:"A tile painter's portfolio built around a single hand-painted azulejo the visitor can turn.", words:"landing page template portfolio", art:"_+_+_\n+_+_+"},
+    {name:"Mara Ellison", kind:"Wood Kiln", link:"https://heycristobal.com/landing-templates/mara-ellison-wood-kiln/", about:"A wood-fire ceramicist's portfolio whose headings stir like ash.", words:"landing page template portfolio", art:"_.-._\n\\___/"},
+    {name:"Tomás Arriaga", kind:"Risograph", link:"https://heycristobal.com/landing-templates/tomas-arriaga-risograph/", about:"A two-drum risograph studio's page built on its own flaw.", words:"landing page template portfolio", art:"XX..\n.XX."},
+    {name:"Mira Calder", kind:"Coil Building", link:"https://heycristobal.com/landing-templates/mira-calder-coil-building/", about:"A stoneware potter's portfolio you build the way she builds.", words:"landing page template portfolio", art:"~-~-~\n~-~-~"},
+    {name:"Maren Solberg", kind:"Pigment Extraction", link:"https://heycristobal.com/landing-templates/maren-solberg-pigment-extraction/", about:"A pigment maker's portfolio run like a lab bench.", words:"landing page template portfolio", art:"o . O\n \\\\|/"},
+  ]},
+]},
+
+];
+
+/* Your other sites, shown at the bottom */
+const SITES = [
+  {name:"Hey Cristobal", kind:"Home page", link:"https://heycristobal.com/", about:"Your own front page.", words:"homepage about"},
+  {name:"Cristobal Builds", kind:"Projects", link:"https://heycristobal.com/cristobal-builds/", about:"The projects page.", words:"portfolio"},
+  {name:"itsrito", kind:"Site", link:"https://itsrito.com/", about:"The site for Rito.", words:"rito gift"},
+  {name:"Hola Elena", kind:"Site", link:"https://holaelena.com/", about:"Elena's page.", words:"elena"},
+  {name:DAD_SITE_NAME, kind:"Essays", link:"https://heycristobal.com/landing-templates/mark-blog/", about:"Essays by Mark.", words:"marks essays dad blog writing"},
+  {name:"Family Tree", kind:"Family", link:"https://dalecri.github.io/family-tree/", about:"The family, branch by branch.", words:"d'alessio genealogy"},
+  {name:"Dalenzo", kind:"Shop", link:"https://heycristobal.com/dalenzo/", about:"Handmade rope straps.", words:"rope strap atelier store"},
+];
+
+/* Everyday links, folded away at the very bottom */
+const BOOKMARKS = [
+  ["Notion", "https://app.notion.com/p/408b94d192968171aa96dc3226d48756"],
+  ["Claude", "https://claude.ai/"],
+  ["ChatGPT", "https://chatgpt.com/"],
+  ["GitHub", "https://github.com/dalecri"],
+  ["Gmail", "https://mail.google.com/"],
+  ["Calendar", "https://calendar.google.com/"],
+  ["Drive", "https://drive.google.com/"],
+  ["Photos", "https://photos.google.com/"],
+  ["YouTube", "https://www.youtube.com/"],
+];
+
+/* Only found through search: single prompts, fonts, palettes and older pages */
+const SEARCH_ONLY = {
+  "Prompt":[
+    ["The List, Leave-Home Reminder", "https://heycristobal.com/vault/prompts/?q=The%20List%20%E2%80%94%20Leave-Home%20Reminder"],
+    ["Goal Prompt Builder", "https://heycristobal.com/vault/prompts/?q=Goal%20Prompt%20Builder"],
+    ["Strudel Song Starter", "https://heycristobal.com/vault/prompts/?q=Strudel%20Song%20Starter"],
+    ["Prompt Improver", "https://heycristobal.com/vault/prompts/?q=Prompt%20Improver"],
+    ["Brain Dump Sorter", "https://heycristobal.com/vault/prompts/?q=Brain%20Dump%20Sorter"],
+    ["TL;DR Anything", "https://heycristobal.com/vault/prompts/?q=TL%3BDR%20Anything"],
+    ["Meeting Notes to Actions", "https://heycristobal.com/vault/prompts/?q=Meeting%20Notes%20to%20Actions"],
+    ["Repo Splitter", "https://heycristobal.com/vault/prompts/?q=Repo%20Splitter"],
+    ["ASCII Backdrop", "https://heycristobal.com/vault/prompts/?q=ASCII%20Backdrop"],
+    ["Quiet Pixel Restyle", "https://heycristobal.com/vault/prompts/?q=Quiet%20Pixel%20Restyle"],
+    ["Landing Template", "https://heycristobal.com/vault/prompts/?q=Landing%20Template"],
+    ["Tiny Arcade Game", "https://heycristobal.com/vault/prompts/?q=Tiny%20Arcade%20Game"],
+    ["House Build Brief", "https://heycristobal.com/vault/prompts/?q=House%20Build%20Brief"],
+    ["YouTube to ASCII Player", "https://heycristobal.com/vault/prompts/?q=YouTube%20to%20ASCII%20Player"],
+    ["Minimal Avatar", "https://heycristobal.com/vault/prompts/?q=Minimal%20Avatar"],
+    ["UI/UX Prototype Builder", "https://heycristobal.com/vault/prompts/?q=UI/UX%20Prototype%20Builder"],
+    ["Three.js / R3F Scene Architect", "https://heycristobal.com/vault/prompts/?q=Three.js%20/%20R3F%20Scene%20Architect"],
+    ["Local-First Mobile Web App Scaffold", "https://heycristobal.com/vault/prompts/?q=Local-First%20Mobile%20Web%20App%20Scaffold"],
+    ["Un-Break My Vibe Code Debugger", "https://heycristobal.com/vault/prompts/?q=Un-Break%20My%20Vibe%20Code%20Debugger"],
+    ["Contextual Translator & Breakdown", "https://heycristobal.com/vault/prompts/?q=Contextual%20Translator%20%26%20Breakdown"],
+    ["SLE Level B Oral Simulator", "https://heycristobal.com/vault/prompts/?q=SLE%20Level%20B%20Oral%20Simulator"],
+    ["Bilingual Media Pitch & Inquiry Polisher", "https://heycristobal.com/vault/prompts/?q=Bilingual%20Media%20Pitch%20%26%20Inquiry%20Polisher"],
+    ["Two-Story Cat Content Engine", "https://heycristobal.com/vault/prompts/?q=Two-Story%20Cat%20Content%20Engine"],
+    ["Procreate Isometric & Pixel Art Brief", "https://heycristobal.com/vault/prompts/?q=Procreate%20Isometric%20%26%20Pixel%20Art%20Brief"],
+    ["Silent/Cinematic Vlog Shot List", "https://heycristobal.com/vault/prompts/?q=Silent/Cinematic%20Vlog%20Shot%20List"],
+    ["Woodland DIY & Fairytale Build Planner", "https://heycristobal.com/vault/prompts/?q=Woodland%20DIY%20%26%20Fairytale%20Build%20Planner"],
+    ["Laurentians Paddling & Exploration Blueprint", "https://heycristobal.com/vault/prompts/?q=Laurentians%20Paddling%20%26%20Exploration%20Blueprint"],
+    ["Anti-Hype Voiceover Polisher", "https://heycristobal.com/vault/prompts/?q=Anti-Hype%20Voiceover%20Polisher"],
+    ["Forest ASMR & Foley Capture Checklist", "https://heycristobal.com/vault/prompts/?q=Forest%20ASMR%20%26%20Foley%20Capture%20Checklist"],
+    ["Zone 4b Flora & Microclimate Explainer", "https://heycristobal.com/vault/prompts/?q=Zone%204b%20Flora%20%26%20Microclimate%20Explainer"],
+    ["Cozy/Atmospheric Title & Thumbnail Lab", "https://heycristobal.com/vault/prompts/?q=Cozy/Atmospheric%20Title%20%26%20Thumbnail%20Lab"],
+    ["Procreate Custom Map / Overlay Brief", "https://heycristobal.com/vault/prompts/?q=Procreate%20Custom%20Map%20/%20Overlay%20Brief"],
+    ["Long-Form to Shorts/Reels Slicer", "https://heycristobal.com/vault/prompts/?q=Long-Form%20to%20Shorts/Reels%20Slicer"],
+    ["Seasonal Content Batching Matrix", "https://heycristobal.com/vault/prompts/?q=Seasonal%20Content%20Batching%20Matrix"],
+    ["Indoor/Outdoor Crossover Hook", "https://heycristobal.com/vault/prompts/?q=Indoor/Outdoor%20Crossover%20Hook"],
+    ["Description, Chapters & SEO Generator", "https://heycristobal.com/vault/prompts/?q=Description%2C%20Chapters%20%26%20SEO%20Generator"],
+    ["Raw Vocabulary Pair Array Generation", "https://heycristobal.com/vault/prompts/?q=Raw%20Vocabulary%20Pair%20Array%20Generation"],
+    ["Blog Post From Outline", "https://heycristobal.com/vault/prompts/?q=Blog%20Post%20From%20Outline"],
+    ["Email That Gets Replies", "https://heycristobal.com/vault/prompts/?q=Email%20That%20Gets%20Replies"],
+    ["Rewrite for Different Audiences", "https://heycristobal.com/vault/prompts/?q=Rewrite%20for%20Different%20Audiences"],
+    ["LinkedIn Post Series", "https://heycristobal.com/vault/prompts/?q=LinkedIn%20Post%20Series"],
+    ["Sales Page Copy", "https://heycristobal.com/vault/prompts/?q=Sales%20Page%20Copy"],
+    ["Newsletter Intro", "https://heycristobal.com/vault/prompts/?q=Newsletter%20Intro"],
+    ["Case Study Narrative", "https://heycristobal.com/vault/prompts/?q=Case%20Study%20Narrative"],
+    ["Content Repurposing", "https://heycristobal.com/vault/prompts/?q=Content%20Repurposing"],
+    ["Debug This Code", "https://heycristobal.com/vault/prompts/?q=Debug%20This%20Code"],
+    ["Code Review", "https://heycristobal.com/vault/prompts/?q=Code%20Review"],
+    ["Build a Feature From Scratch", "https://heycristobal.com/vault/prompts/?q=Build%20a%20Feature%20From%20Scratch"],
+    ["Explain This Codebase", "https://heycristobal.com/vault/prompts/?q=Explain%20This%20Codebase"],
+    ["API Endpoint Design", "https://heycristobal.com/vault/prompts/?q=API%20Endpoint%20Design"],
+    ["Write Tests for This Code", "https://heycristobal.com/vault/prompts/?q=Write%20Tests%20for%20This%20Code"],
+    ["Refactor for Readability", "https://heycristobal.com/vault/prompts/?q=Refactor%20for%20Readability"],
+    ["Database Schema Design", "https://heycristobal.com/vault/prompts/?q=Database%20Schema%20Design"],
+    ["Competitive Analysis", "https://heycristobal.com/vault/prompts/?q=Competitive%20Analysis"],
+    ["Financial Model", "https://heycristobal.com/vault/prompts/?q=Financial%20Model"],
+    ["Business Plan One-Pager", "https://heycristobal.com/vault/prompts/?q=Business%20Plan%20One-Pager"],
+    ["Meeting Agenda and Follow-Up", "https://heycristobal.com/vault/prompts/?q=Meeting%20Agenda%20and%20Follow-Up"],
+    ["Pricing Strategy", "https://heycristobal.com/vault/prompts/?q=Pricing%20Strategy"],
+    ["Pitch Deck Script", "https://heycristobal.com/vault/prompts/?q=Pitch%20Deck%20Script"],
+    ["SOP for a Business Process", "https://heycristobal.com/vault/prompts/?q=SOP%20for%20a%20Business%20Process"],
+    ["Quarterly OKR Framework", "https://heycristobal.com/vault/prompts/?q=Quarterly%20OKR%20Framework"],
+    ["SEO Content Brief", "https://heycristobal.com/vault/prompts/?q=SEO%20Content%20Brief"],
+    ["Ad Copy Variations", "https://heycristobal.com/vault/prompts/?q=Ad%20Copy%20Variations"],
+    ["Product Launch Checklist", "https://heycristobal.com/vault/prompts/?q=Product%20Launch%20Checklist"],
+    ["Customer Persona", "https://heycristobal.com/vault/prompts/?q=Customer%20Persona"],
+    ["A/B Test Plan", "https://heycristobal.com/vault/prompts/?q=A/B%20Test%20Plan"],
+    ["Email Marketing Funnel", "https://heycristobal.com/vault/prompts/?q=Email%20Marketing%20Funnel"],
+    ["Brand Voice Guide", "https://heycristobal.com/vault/prompts/?q=Brand%20Voice%20Guide"],
+    ["Social Media Content Calendar", "https://heycristobal.com/vault/prompts/?q=Social%20Media%20Content%20Calendar"],
+    ["Literature Review", "https://heycristobal.com/vault/prompts/?q=Literature%20Review"],
+    ["Data Analysis Prompt", "https://heycristobal.com/vault/prompts/?q=Data%20Analysis%20Prompt"],
+    ["Industry Trend Report", "https://heycristobal.com/vault/prompts/?q=Industry%20Trend%20Report"],
+    ["Decision Framework", "https://heycristobal.com/vault/prompts/?q=Decision%20Framework"],
+    ["Process Documentation From Scratch", "https://heycristobal.com/vault/prompts/?q=Process%20Documentation%20From%20Scratch"],
+    ["Survey Design", "https://heycristobal.com/vault/prompts/?q=Survey%20Design"],
+    ["Learn Any Skill in 30 Days", "https://heycristobal.com/vault/prompts/?q=Learn%20Any%20Skill%20in%2030%20Days"],
+    ["Weekly Review Template", "https://heycristobal.com/vault/prompts/?q=Weekly%20Review%20Template"],
+    ["Automate My Workflow", "https://heycristobal.com/vault/prompts/?q=Automate%20My%20Workflow"],
+    ["Meeting Notes to Action Items", "https://heycristobal.com/vault/prompts/?q=Meeting%20Notes%20to%20Action%20Items"],
+    ["Complex Spreadsheet Formula", "https://heycristobal.com/vault/prompts/?q=Complex%20Spreadsheet%20Formula"],
+    ["Negotiation Prep", "https://heycristobal.com/vault/prompts/?q=Negotiation%20Prep"],
+    ["DALL-E Image for a Specific Use Case", "https://heycristobal.com/vault/prompts/?q=DALL-E%20Image%20for%20a%20Specific%20Use%20Case"],
+    ["Story or Narrative Structure", "https://heycristobal.com/vault/prompts/?q=Story%20or%20Narrative%20Structure"],
+    ["Creative Brief", "https://heycristobal.com/vault/prompts/?q=Creative%20Brief"],
+    ["Worldbuilding for Fiction", "https://heycristobal.com/vault/prompts/?q=Worldbuilding%20for%20Fiction"],
+    ["Brainstorm With Constraints", "https://heycristobal.com/vault/prompts/?q=Brainstorm%20With%20Constraints"],
+    ["Prompt Engineering Prompt", "https://heycristobal.com/vault/prompts/?q=Prompt%20Engineering%20Prompt"],
+  ],
+  "Palette":[
+    ["Quiet Pixel", "https://heycristobal.com/palettes/#quiet-pixel"],
+    ["Vault · Violet Storm", "https://heycristobal.com/palettes/#vault-violet"],
+    ["Vault · Classic", "https://heycristobal.com/palettes/#vault-classic"],
+    ["Vault · Blood Sky", "https://heycristobal.com/palettes/#vault-blood"],
+    ["Atelier Noir", "https://heycristobal.com/palettes/#atelier-noir"],
+    ["Ida Halvorsen Bands", "https://heycristobal.com/palettes/#ida-halvorsen"],
+    ["itsrito · Forest", "https://heycristobal.com/palettes/#rito-forest"],
+    ["itsrito · Game Boy", "https://heycristobal.com/palettes/#rito-gameboy"],
+    ["itsrito · Meadow", "https://heycristobal.com/palettes/#rito-meadow"],
+    ["itsrito · Midnight Pines", "https://heycristobal.com/palettes/#rito-pines"],
+    ["CGA Classic", "https://heycristobal.com/palettes/#gf-cga"],
+    ["Amber Terminal", "https://heycristobal.com/palettes/#gf-amber"],
+    ["Green Phosphor", "https://heycristobal.com/palettes/#gf-phosphor"],
+    ["EGA Meadow", "https://heycristobal.com/palettes/#gf-meadow"],
+    ["Ice Cave", "https://heycristobal.com/palettes/#gf-ice"],
+    ["Violet Storm", "https://heycristobal.com/palettes/#gf-violet"],
+    ["Paper & Ink", "https://heycristobal.com/palettes/#gf-paper"],
+  ],
+  "Idea":[
+    ["Pattern generator tool, by Tirth", "https://x.com/madtirth/status/2115552223111610590"],
+    ["A time picker you actually want to drag, by Jay Dwivedi", "https://x.com/jaydwivedi_/status/2115707716073361540"],
+    ["Interactive magazine for The Reading Room, by Mashiat", "https://x.com/marvelgirl_eth/status/2115589132055724249"],
+    ["Stitch Loader, by Egor (Artificial Societies)", "https://societies.ai/stitch-loader"],
+    ["Arlan's Vault", "https://www.arlan.me/vault"],
+    ["DOS-AGE, by MEK.txt", "https://mektxt.com/works/dos-age-game"],
+    ["Thymer, the IDE for tasks, notes and planning", "https://thymer.com/"],
+    ["Pixel Grove, CC0 pixel art library", "https://goemon-labs.github.io/pixel-grove/"],
+    ["Scrolltide, animated React components and templates", "https://www.scrolltide.co/"],
+    ["Blueprint", "https://blueprint.page/"],
+    ["Park, a new browser for Mac", "https://parkweb.co/"],
+    ["AutoDraw, by Google", "https://www.autodraw.com/"],
+    ["PNGimg, free transparent PNGs", "https://pngimg.com/"],
+    ["Terraink, map posters and wallpapers", "https://terraink.app/"],
+    ["React Bits, animated React components", "https://reactbits.dev/"],
+    ["TextMatchCut, text match cut video editor", "https://www.textmatchcut.app/"],
+    ["SVGConverter, raster to vector converter", "https://svgconverter.app/"],
+    ["Game UI Kits, nine game interface kits", "https://heycristobal.com/vault/future-projects/game-ui-kits.html"],
+  ],
+  "Older pages":[
+    ["HYPERGRID v1 (old)", "https://heycristobal.com/tools/hypergrid/"],
+    ["HYPERGRID v2 (old)", "https://heycristobal.com/tools/hypergrid-v2/"],
+    ["ASCII Rendering Engine", "https://github.com/dalecri/ASCII-VISUAL-PROJECTS/blob/main/ascii_rendering_engine.js"],
+    ["Games", "https://heycristobal.com/games/"],
+    ["Sandbox", "https://heycristobal.com/vault/sandbox/"],
+    ["Tools", "https://heycristobal.com/tools/"],
+    ["Music", "https://heycristobal.com/vault/music/"],
+    ["Interactive & Visual", "https://heycristobal.com/vault/interactive-visual/"],
+  ],
+};
+
+/* ============================================================
+   THE PIXEL DRAWINGS
+   Every drawing is made of small rectangles: box(x, y, width, height, colour).
+   y is the floor, so drawings go up from it with minus numbers.
+   ============================================================ */
+const K="#120D1B",C="#EDE7F2",Y="#F2C94C",O="#E8873A",B="#7FB8D9",T="#5C5170",P="#E85C8A",G="#A8CCB3",N="#8C5A5E",W="#FFFFFF",L="#C9BCDD";
+const S="#9B8FA8",V="#A24DFF",D="#643F4C";   /* S metal, V violet, D dark wood */
+let g; const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+const now=()=>new Date(new Date().toLocaleString("en-US",{timeZone:"America/Toronto"}));
+const season=()=>{const m=now().getMonth();return m<2||m>9?"winter":m<5?"spring":m<8?"summer":"autumn"};
+
+/* w = how wide it is. up:1 means it hangs from the ceiling. */
+const DRAW={
+ use:[
+  {w:38,d(x,y,t){box(x,y-34,2,34,S);box(x+36,y-34,2,34,S);box(x-1,y-34,40,2,S);box(x-3,y-1,8,1,S);box(x+33,y-1,8,1,S);
+    [O,B,C,V,P].forEach((c,i)=>{const s=Math.round(Math.sin(t*1.6+i*.8)*.8),q=x+4+i*6;box(q+2,y-32,1,2,S);box(q,y-30,6,5,c);box(q+s,y-25,6,i%2?15:9,c);if(i==2)for(let j=0;j<4;j++)box(q+s,y-23+j*3,6,1,B);if(i==0)box(q+2,y-30,2,9,K)})}},
+  {w:36,d(x,y,t){box(x,y-15,36,3,N);box(x+2,y-12,3,12,N);box(x+31,y-12,3,12,N);box(x+20,y-12,11,9,D);box(x+24,y-9,3,1,Y);
+    box(x+8,y-33,20,14,S);box(x+16,y-19,4,4,S);box(x+10,y-31,16,10,C);for(let i=0;i<3;i++){const on=(t*.7|0)%4>i;box(x+11,y-30+i*3,2,2,on?G:P);box(x+14,y-30+i*3,on?6:9,1,K)}
+    box(x+30,y-19,4,4,O);box(x+34,y-18,1,2,O)}},
+  {w:18,d(x,y,t){box(x+2,y-8,14,2,N);box(x+3,y-6,2,6,N);box(x+13,y-6,2,6,N);box(x+3,y-26,12,1,C);box(x+2,y-25,1,17,C);box(x+15,y-25,1,17,C);box(x+3,y-12,12,4,N);
+    const h=5+((t*.5|0)%5);box(x+8,y-12-h,2,h,G);box(x+5,y-12-h,3,2,G);box(x+10,y-13-h,3,2,G);box(x+8,y-15-h,2,3,O)}},
+  {w:18,d(x,y){[[O,18],[C,14],[B,17],[V,13],[P,16]].forEach(([c,w],i)=>{box(x+(i%2),y-4-i*4,w,4,c);box(x+(i%2)+2,y-3-i*4,1,2,K)});box(x+4,y-25,7,5,C);box(x+11,y-24,2,2,C);box(x+6,y-28,1,2,W)}},
+  {w:18,d(x,y){box(x,y-24,18,24,T);for(let i=0;i<3;i++){box(x+1,y-23+i*8,16,7,"#75698C");box(x+6,y-20+i*8,6,2,C)}box(x+3,y-29,12,5,N);box(x+3,y-29,12,1,C)}},
+  {w:12,d(x,y){box(x+5,y-30,2,30,S);box(x+2,y-1,8,1,S);box(x+2,y-36,8,2,Y);box(x+1,y-34,10,4,Y)}}],
+ useUp:[{w:16,d(x,y){box(x,y,16,16,C);box(x,y,16,4,O);const d=String(now().getDate());g.fillStyle=K;tiny(d,x+(d.length>1?4:6),y+7)}}],
+ play:[
+  {w:18,d(x,y,t){box(x,y-36,18,36,"#6B3FA8");box(x,y-36,18,6,Y);box(x+3,y-34,12,2,K);box(x+2,y-28,14,11,K);const b=Math.abs((t*9|0)%20-10);box(x+4+b*.9,y-26+Math.abs((t*7|0)%12-6),2,2,W);box(x+3,y-19,4,1,L);box(x-1,y-16,20,3,V);box(x+3,y-19,1,4,C);box(x+9,y-15,2,1,O);box(x+12,y-15,2,1,Y);box(x+7,y-8,4,5,K)}},
+  {w:40,d(x,y,t){const bx=(a,b,w,h)=>{box(a,b,w,h,"#C98A5A");box(a,b,w,2,"#A06A44");box(a+w/2-1,b,3,h,"#E0B48C")};bx(x,y-14,18,14);bx(x+20,y-12,20,12);bx(x+9,y-27,17,13);
+    const u=Math.max(0,Math.round(Math.sin(t*.8)*4));box(x+13,y-28-u,2,2,K);box(x+19,y-28-u,2,2,K);if(u>1){box(x+13,y-26-u,8,u,"#C98A5A");box(x+15,y-26-u,1,1,K);box(x+18,y-26-u,1,1,K)}}},
+  {w:16,d(x,y){box(x+1,y-4,14,4,C);box(x+3,y-7,10,3,C);box(x+5,y-13,8,6,C);box(x+4,y-20,10,7,C);box(x+2,y-18,5,4,C);box(x+6,y-25,7,5,C);box(x+8,y-28,2,3,C);box(x+12,y-23,2,14,L);box(x+6,y-20,2,2,K)}},
+  {w:30,d(x,y,t){box(x,y-9,30,9,N);box(x+3,y-6,8,2,Y);box(x+4,y-28,22,17,C);box(x+6,y-26,18,13,"#2E1060");const s=t*8|0;for(let i=0;i<6;i++)box(x+6+((i*4-s%4+24)%18),y-15,2,2,G);box(x+11,y-20-Math.abs(Math.sin(t*3))*4,3,3,O);box(x+10,y-11,3,2,K);box(x+18,y-11,3,2,K);box(x+9,y-33,1,5,S);box(x+20,y-33,1,5,S)}},
+  {w:16,d(x,y,t){const c=[Y,B,W,G,P,V];for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(x+1+i*5,y-15+j*5,4,4,c[(i*2+j*3+(t*.6|0)*(j==1?1:0))%6])}},
+  {w:26,d(x,y){[[0,B],[8,Y],[16,C]].forEach(([a,c],i)=>{const u=i==1?22:18;box(x+a,y-u,10,14,K);box(x+a+1,y-u+1,8,12,c);box(x+a+3,y-u+4,4,4,i==2?O:W)});box(x-1,y-5,28,5,N)}}],
+ playUp:[{w:34,d(x,y,t){for(let i=0;i<9;i++)box(x+i*4,y+3+[0,2,3,4,4,4,3,2,0][i],2,2,(i+(t*2|0))%3?Y:W);box(x,y,1,3,S);box(x+33,y,1,3,S)}}],
+ make:[
+  {w:40,d(x,y,t){box(x+5,y-12,2,12,S);box(x+33,y-12,2,12,S);box(x+5,y-6,30,1,S);box(x,y-22,40,10,K);box(x+1,y-21,38,4,O);for(let i=0;i<4;i++)box(x+3+i*4,y-20,2,2,C);box(x+22,y-20,14,2,(t*2|0)%2?Y:"#9A5A2A");
+    const n=(t*4|0);for(let i=0;i<12;i++)box(x+2+i*3,y-17,2,5,i==(n*5)%12||i==(n*7+4)%12?Y:W);for(let i=0;i<11;i++)if(![2,6,9].includes(i))box(x+4+i*3,y-17,1,3,K)}},
+  {w:24,d(x,y,t){box(x+3,y-8,2,8,N);box(x+19,y-8,2,8,N);box(x+11,y-36,2,6,N);box(x+1,y-30,22,20,C);box(x,y-10,24,2,N);box(x+4,y-24,8,8,Y);box(x+4,y-17,16,4,G);box(x+12,y-22,6,6,O);const p=(t*3|0)%14;box(x+4+p,y-27,p<10?3:1,1,B)}},
+  {w:16,d(x,y,t){const p=(t*2.4%1)<.25?1:0;box(x,y-30,16,30,"#6B3FA8");box(x+5,y-27,6,6,C);box(x+7,y-25,2,2,K);box(x+3-p,y-17-p,10+2*p,10+2*p,Y);box(x+6,y-14,4,4,K);box(x+5,y-3,6,1,C)}},
+  {w:26,d(x,y,t){box(x,y-13,26,13,N);box(x+2,y-11,10,9,D);box(x+14,y-11,10,9,D);box(x-1,y-16,28,3,C);box(x+4,y-20,14,4,K);const a=(t*5|0)%2;box(x+8+a*3,y-19,3,1,Y);box(x+10,y-22,2,2,O);box(x+20,y-23,2,7,C);box(x+16,y-22,5,1,C)}},
+  {w:22,d(x,y){[[0,O],[7,Y],[14,P]].forEach(([a,c],i)=>{const h=i==1?12:9;box(x+a,y-h,7,h,C);box(x+a,y-h,7,3,c);box(x+a+1+i,y-h+3,2,3+i,c);if(i==1){box(x+a+3,y-24,1,9,N);box(x+a+2,y-16,3,4,K)}})}},
+  {w:12,d(x,y){box(x+3,y-28,6,22,Y);box(x+5,y-28,2,22,"#D2A636");box(x+3,y-32,6,4,P);box(x+3,y-29,6,1,C);box(x+3,y-6,6,3,C);box(x+5,y-3,2,3,K)}}],
+ makeUp:[{w:22,d(x,y){[[O,8],[Y,12],[P,6],[G,10],[C,9]].forEach(([c,h],i)=>{box(x+i*4,y,4,h,c);box(x+i*4+1,y+h,2,2,c)})}}],
+ explore:[
+  {w:44,d(x,y,t){const s=Math.round(Math.sin(t*3)*.6);box(x-2,y-2,48,1,S);box(x,y-26+s,44,21,O);box(x,y-28+s,44,3,C);box(x,y-13+s,44,2,C);for(let i=0;i<4;i++){box(x+3+i*10,y-23+s,8,8,"#FFE3A3");box(x+3+i*10+((t*5+i*3|0)%8),y-21+s,1,6,"#D2A04E")}box(x+5,y-5,6,4,K);box(x+33,y-5,6,4,K);box(x+21,y-34,1,6,C);box(x+17,y-35,9,1,C)}},
+  {w:22,d(x,y,t){const c={winter:C,spring:P,summer:G,autumn:O}[season()];box(x+10,y-22,3,22,N);box(x+5,y-19,6,2,N);box(x+12,y-22,6,2,N);[[3,26,9,7],[10,33,9,9],[13,26,8,7],[6,29,10,6]].forEach(([a,b,w,h])=>box(x+a,y-b,w,h,c));for(let i=0;i<3;i++){const f=(t*3+i*9)%26;box(x+4+i*6+Math.sin(t+i)*2,y-26+f,1,1,c)}}},
+  {w:30,d(x,y){box(x,y-32,30,30,N);box(x+2,y-2,2,2,K);box(x+26,y-2,2,2,K);box(x+2,y-30,26,12,K);box(x+2,y-17,12,14,D);box(x+16,y-17,12,14,D);box(x+7,y-11,2,2,Y);box(x+21,y-11,2,2,Y);[P,Y,L,O,C,G].forEach((c,i)=>box(x+3+i*2,y-28+i%2*2,2,10-i%2*2,c));box(x+18,y-23,4,5,L);box(x+23,y-25,3,7,O)}},
+  {w:18,d(x,y,t){box(x+1,y-8,16,2,N);box(x+3,y-6,2,6,N);box(x+13,y-6,2,6,N);box(x+4,y-22,10,1,C);box(x+2,y-20,14,12,B);box(x+2,y-20,14,2,W);const f=Math.sin(t*.9),q=x+7+Math.round(f*3);box(q,y-14,4,2,O);box(Math.cos(t*.9)>0?q-1:q+4,y-15,1,4,O);box(x+4,y-9,3,1,G)}},
+  {w:20,d(x,y){box(x+9,y-16,2,16,C);box(x+4,y-8,2,8,C);box(x+14,y-8,2,8,C);box(x+5,y-10,10,2,C);[0,1,2,3,4,5,6].forEach(i=>box(x+2+i*2,y-17-i*2,5,5,i>4?Y:P))}},
+  {w:14,d(x,y,t){box(x+3,y-14,8,14,"#FFE3A3");box(x+5,y-12,4,10,(t*3|0)%3?Y:O);box(x+2,y-16,10,2,S);box(x+2,y-1,10,1,S);box(x+5,y-19,4,3,S)}}],
+ exploreUp:[{w:34,d(x,y,t){box(x,y+4,34,18,C);box(x+2,y+6,30,14,"#1A1030");for(let i=0;i<28;i++){const h=4+Math.sin(i*.5+t)*2+Math.sin(i*.23-t*.7)*2;box(x+3+i,y+8+Math.sin(i*.3+t*.5)*1.5,1,h,i%5<2?"#F4D2FF":V)}box(x+16,y+4,2,18,C)}}],
+ build:[
+  {w:42,d(x,y,t){box(x,y-15,42,3,N);box(x+3,y-12,4,12,D);box(x+35,y-12,4,12,D);box(x+7,y-5,28,2,D);box(x+4,y-21,8,6,B);box(x+6,y-23,4,2,B);const h=(t*2.2%1)<.3?0:4;box(x+24,y-20-h,8,3,S);box(x+27,y-20-h,2,8+0,O);box(x+18,y-17,4,2,L);box(x+14,y-3,8,3,C)}},
+  {w:24,d(x,y){box(x,y-13,12,13,P);box(x+13,y-11,11,11,B);box(x+4,y-26,13,13,C);g.fillStyle=K;tiny("A",x+4,y-9);tiny("T",x+17,y-8);g.fillStyle=K;tiny("C",x+9,y-22)}},
+  {w:28,d(x,y,t){box(x,y-20,28,20,"#6B3FA8");box(x+2,y-18,10,7,K);for(let i=0;i<4;i++)box(x+3+i*2,y-12-((t*4+i*2|0)%5),1,1+((t*4+i*2|0)%5),Y);const a=(t*2|0)%2;box(x+15,y-16,10,10,C);if(a){box(x+19,y-18,2,14,C);box(x+13,y-12,14,2,C)}else{box(x+14,y-17,3,3,C);box(x+23,y-17,3,3,C);box(x+14,y-8,3,3,C);box(x+23,y-8,3,3,C)}box(x+18,y-13,4,4,O);box(x+5,y-28,4,8,"#6B3FA8");box(x+5+((t*2|0)%3),y-31-((t*2|0)%3),3,2,W);box(x-2,y-3,32,3,S)}},
+  {w:14,d(x,y){box(x+1,y-38,2,38,N);box(x+11,y-38,2,38,N);for(let i=0;i<6;i++)box(x+2,y-35+i*6,10,2,D)}},
+  {w:20,d(x,y){box(x,y-10,20,10,N);box(x,y-10,20,1,D);box(x+3,y-26,3,16,W);box(x+8,y-30,3,20,C);box(x+13,y-24,3,14,L);box(x+4,y-26,1,16,B);box(x+9,y-30,1,20,O)}}],
+ buildUp:[{w:30,d(x,y){[[Y,O],[B,L],[V,G],[C,P]].forEach((c,i)=>{box(x+i*8,y+5,6,6,c[0]);box(x+i*8,y+11,6,6,c[1])})}}]
+};
+/* 3 by 5 pixel letters for the calendar and the wooden blocks */
+const TINY={0:"75557",1:"26227",2:"71747",3:"71317",4:"55711",5:"74717",6:"74757",7:"71122",8:"75757",9:"75717",A:"75755",C:"74447",T:"72222"};
+function tiny(s,x,y){[...s].forEach((c,k)=>[...TINY[c]].forEach((r,j)=>{for(let i=0;i<3;i++)if(+r>>(2-i)&1)g.fillRect(x+k*5+i,y+j,1,1)}))}
+
+/* The cats. Each letter is one part of the body, coat() picks its colour. */
+const CAT=["............e..e.",".t..........hhhhh","t...........hhohh","t..bbbbbbbbbhhhhn",".tbbbbbbbbbbbhhw.","..bbbbbbbbbbbw...","..bbbbbbbbbbb...."],LEGS=[["..bb.b....bb.b...","..b..b....b..b..."],["..bbb.....bbb....","...bb......bb...."]];
+const COATS={
+ Ramses:(p,x,y)=>p=="w"?"#FBE9C4":p=="e"||(p=="t"&&y<3)||((x*3+y*5)%7==0&&p=="b")?"#3A2517":"#E0A85A",
+ Diego:(p,x,y)=>p=="w"?"#F6DDB2":p=="e"||p=="t"||(p=="b"&&(x+y*2)%4==0)||(p=="h"&&y==1&&x%2==0)?"#40240F":"#C07A35",
+ Cali:(p,x,y)=>p=="w"?W:p=="e"&&x<14||(p=="b"&&x>7&&x<11&&y<6)||p=="t"?"#33272A":p=="e"||(p=="b"&&x<6&&y<6)||(p=="h"&&x>14&&y<3)?"#E08A3C":"#FFFAF0",
+ Neo:(p,x,y)=>p=="e"||(p=="h"&&y<2)||p=="t"?(x%2?"#4A4038":"#6E6154"):"#FFFDF8"};
+const WHO={use:"Ramses",play:"Diego",make:"Cali",build:"Neo"};
+function cat(name,x,y,left,step,hop){const rows=[...CAT,...LEGS[step]];rows.forEach((r,j)=>[...r].forEach((p,i)=>{if(p==".")return;const c=p=="o"?"#1C1414":p=="n"?"#D9828A":COATS[name](p,i,j);box(left?x+16-i:x+i,y-9+j-hop,1,1,c)}))}
+
+/* ---- one floor of the building ---- */
+function drawFloor(cv,id,t){
+  const {W:w,H:h,from}=cv.v; g=cv.x; const y=h-4;
+  box(0,0,w,h,cv.v.col); g.globalAlpha=.1; for(let j=6;j<y-2;j+=8)for(let i=(j%16?0:6);i<w;i+=12)box(i,j,2,2,cv.v.acc); g.globalAlpha=1;
+  box(0,0,w,2,K); box(0,y,w,4,K); box(0,y,w,1,cv.v.acc);
+  const up=DRAW[id+"Up"][0], items=cv.v.items;
+  if(cv.v.up!=null) up.d(cv.v.up,2,t);
+  items.forEach(([s,x])=>s.d(x,y,t));
+  const c=WHO[id];
+  if(c){const a=from+2,span=Math.max(10,w-a-24-cv.v.rock),p=(t*CAT_SPEED+cv.v.off)%(span*2+40);
+    let x,left=false,sit=false; if(p<span)x=p;else if(p<span+20){x=span;sit=true}else if(p<span*2+20){x=span*2+20-p;left=true}else{x=0;left=true;sit=true}
+    const hop=cv.v.hop&&performance.now()-cv.v.hop<600?Math.round(Math.sin((performance.now()-cv.v.hop)/600*Math.PI)*12):0;
+    cv.v.cat=a+x; cat(c,a+x,y,left,sit?0:(t*5|0)%2,hop)}
+  /* rock on the right edge */
+  for(let j=0;j<h;j++){const e=cv.v.rock+((Math.sin(j*.7+cv.v.off)*2+Math.sin(j*.23)*3)|0);if(cv.v.rock)box(w-e,j,e,1,"#171221")}
+}
+function setFloor(cv,id,cssW,from){
+  const px=innerWidth<700?2:3,H=innerWidth<700?70:62,wide=innerWidth>=700;
+  size(cv,cssW,H,px); const w=cv.width; const rock=wide&&cssW>1000?14:0;
+  const start=Math.ceil(from/px)+(wide?8:2), room=w-start-rock-4; let used=0,items=[];
+  for(const s of DRAW[id]){if(used+s.w+4*items.length<=room){items.push(s);used+=s.w}}
+  const gap=items.length>1?Math.min(26,(room-used)/(items.length-(wide?0:1)||1)):0; let x=start+(wide?gap/2:0);
+  const laid=items.map(s=>{const r=[s,Math.round(x)];x+=s.w+gap;return r});
+  const u=DRAW[id+"Up"][0]; let upx=null;
+  if(wide){let best=0;laid.forEach(([s,a],i)=>{const nx=laid[i+1]?laid[i+1][1]:w-rock,free=nx-(a+s.w);if(free>best){best=free}});
+    /* hang it over the lowest drawing so nothing touches */
+    const low=laid.find(([s,a],i)=>i>1)||laid[0]; upx=low?Math.round(low[1]+low[0].w/2-u.w/2):null; if(best<0)upx=null}
+  cv.v={W:w,H,items:laid,from:start,rock,off:id.length*37,up:wide?upx:null,col:css(id+"-wall"),acc:css(id)};
+}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue("--"+n).trim();
+function size(cv,cssW,H,px){cv.width=Math.ceil(cssW/px);cv.height=H;cv.style.width=cv.width*px+"px";cv.style.height=H*px+"px";cv.x=cv.getContext("2d")}
+
+/* ---- the snow, hills and sky at the top ---- */
+function drawSurface(cv,t){
+  const w=cv.width,h=cv.height,win=season()=="winter",gy=h-cv.ground; g=cv.x; g.clearRect(0,0,w,h);
+  const mx=w*.84|0,my=gy*.3|0;box(mx-6,my-8,12,16,"#F4E9FF");box(mx-8,my-6,16,12,"#F4E9FF");box(mx-3,my-4,3,3,L);box(mx+3,my+2,2,2,L);
+  const hill=(a,f,o,c,cap)=>{for(let x=0;x<w;x++){const y=gy-a-(Math.sin(x*f+o)+Math.sin(x*f*2.3+o*2)*.4)*a*.5|0;box(x,y,1,gy-y+2,c);if(cap)box(x,y,1,2+((x*7)%3),cap)}};
+  hill(gy*.2,.021,1,"#33294A",win?S:0);
+  hill(gy*.11,.034,3.4,"#241B36",0);
+  for(let i=0;i<w/9;i++){const x=i*9+(i*31%7),z=9+(i*17%9);if(x<cv.shaft+10)continue;for(let j=0;j<z;j++){const q=1+(j/3|0)+j%3;box(x-q/2,gy-z+j+1,q,1,"#120D1B");if(win&&j%3==0)box(x-q/2,gy-z+j+1,q,1,L)}box(x,gy,1,2,N)}
+  const gr=win?css("snow"):season()=="autumn"?"#B8763F":"#7FA08C";box(0,gy,w,cv.ground,gr);for(let x=0;x<w;x++)box(x,gy-1-((Math.sin(x*.09)+1)|0),1,3,gr);
+  for(let x=0;x<w;x++)box(x,h-2-((x*13%5)>2?1:0),1,4,K);
+  /* the little hut on top of the lift */
+  const a=2,hw=cv.shaft-4;box(a,gy-20,hw,h,N);for(let i=0;i<4;i++)box(a,gy-17+i*5,hw,1,D);for(let i=0;i<7;i++)box(a-2+i,gy-21-i,hw+4-i*2,1,win?C:O);box(a-2,gy-20,hw+4,1,K);
+  box(a+hw/2-5,gy-15,10,h,K);box(a+hw/2-4,gy-14,8,8,"#FFE3A3");
+  if(win)for(let i=0;i<SNOW_AMOUNT;i++){const y=(i*37+t*(5+i%4))%gy,x=(i*61+Math.sin(t*.6+i)*5+w)%w;box(x,y,i%5?1:2,i%5?1:2,C)}
+}
+function drawCabin(cv){g=cv.x;const w=cv.width,h=cv.height;g.clearRect(0,0,w,h);const m=(w>>1);box(m,0,1,6,S);box(3,5,w-6,h-5,Y);box(5,8,w-10,h-13,"#FFE3A3");box(3,5,w-6,2,O);box(m-1,8,2,h-13,Y);box(3,h-4,w-6,4,O);box(5,8,2,2,W)}
+
+/* ============================================================
+   THE PAGES
+   ============================================================ */
+const $=s=>document.querySelector(s),main=$("#main"),input=$("#q"),bar=$(".lift");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const things=f=>f.groups.flatMap(x=>x.items);
+const every=FLOORS.flatMap(f=>f.groups.flatMap(x=>x.items.map(i=>({...i,floor:f,group:x.name}))));
+let paint=[],homeY=0,last=null;
+
+bar.innerHTML=FLOORS.map(f=>`<a href="#${f.id}" style="--b:var(--${f.id})">${f.name}</a>`).join("");
+
+function tile(i){const L=i.art.split("\n"),w=Math.max(...L.map(l=>l.length),5);return `<a class="tile" href="${esc(i.link)}"><pre aria-hidden="true" style="--w:${w}">${esc(L.join("\n"))}</pre><b>${esc(i.name)}</b><span>${esc(i.kind)}</span></a>`}
+
+function showHome(){
+  document.body.className="home"; document.body.removeAttribute("style");
+  const fresh=NEW_THINGS.map(n=>every.find(i=>i.name==n)).filter(Boolean);
+  main.innerHTML=`<section class="surface"><canvas aria-hidden="true"></canvas><h1>Vault<span class="dot">.</span></h1><div class="new"><i>New</i>${fresh.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</div></section>
+  <nav class="floors" aria-label="Floors">${FLOORS.map(f=>`<a class="floor" href="#${f.id}" data-id="${f.id}" style="--c:var(--${f.id})"><canvas aria-hidden="true"></canvas><span class="w">${f.name}<span class="dot">.</span></span><span class="n">${things(f).length}</span></a>`).join("")}<canvas id="shaft" aria-hidden="true" style="position:absolute;left:0;top:0;z-index:2;pointer-events:none"></canvas><canvas id="cabin" aria-hidden="true"></canvas></nav>
+  <section class="deep"><div class="sites">${SITES.map(s=>`<a href="${esc(s.link)}">${esc(s.name)}</a>`).join("")}</div><details class="marks"><summary>Bookmarks</summary><div>${BOOKMARKS.map(([n,u])=>`<a href="${esc(u)}">${esc(n)}</a>`).join("")}</div></details></section>`;
+  layout(); scrollTo(0,homeY);
+}
+function showFloor(f){
+  document.body.className="floorpage"; document.body.style.cssText=`--c:var(--${f.id})`;
+  main.innerHTML=`<div class="open"><div class="head"><canvas aria-hidden="true"></canvas><h1>${f.name}<span class="dot">.</span></h1></div></div>
+  <div class="chips">${f.groups.map((x,i)=>`<button type="button" data-g="${i}">${x.name}</button>`).join("")}</div>
+  ${f.groups.map((x,i)=>x.folded?`<details class="more" id="g${i}"><summary>${x.name} ${x.items.length}</summary><div class="grid">${x.items.map(tile).join("")}</div></details>`:`<section class="group" id="g${i}"><h2>${x.name}</h2><div class="grid">${x.items.map(tile).join("")}</div></section>`).join("")}`;
+  main.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{const el=$("#g"+b.dataset.g);if(el.tagName=="DETAILS")el.open=true;el.scrollIntoView({behavior:calm?"auto":"smooth"})});
+  $(".head canvas").onclick=e=>{const cv=e.target,x=e.offsetX/(cv.clientWidth/cv.width);if(cv.v.cat!=null&&Math.abs(x-cv.v.cat-8)<16)cv.v.hop=performance.now()};
+  layout(); scrollTo(0,0);
+}
+
+/* ---- search ---- */
+const flat=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2019']/g,"").toLowerCase();
+const book=[...every.map(i=>({n:i.name,k:i.kind,d:i.about,u:i.link,h:i.floor.id,w:i.words+" "+i.group+" "+i.floor.name,r:0})),
+ ...SITES.map(i=>({n:i.name,k:"Site",d:i.about,u:i.link,h:"accent",w:i.words+" site",r:0})),
+ ...Object.entries(SEARCH_ONLY).flatMap(([k,l])=>l.map(([n,u])=>({n,k,d:"",u,h:k=="Older pages"?"muted":"build",w:"",r:6}))),
+ ...BOOKMARKS.map(([n,u])=>({n,k:"Bookmark",d:"",u,h:"muted",w:"",r:3}))].map(e=>({...e,N:" "+flat(e.n),A:" "+flat(e.k+" "+e.w),D:" "+flat(e.d)}));
+function look(q){
+  const words=flat(q).split(/[^\p{L}\p{N}.&-]+/u).filter(Boolean); if(!words.length)return [];
+  const out=[];
+  for(const e of book){let score=e.r;for(const w of words){
+      const at=(s,v)=>s.includes(" "+w)?v:w.length>2&&s.includes(w)?v+1.5:99;
+      const p=Math.min(e.N.startsWith(" "+w)?0:99,at(e.N,1),at(e.A,2.2),at(e.D,4)); if(p>90){score=99;break} score+=p}
+    if(score<90)out.push([score,e])}
+  return out.sort((a,b)=>a[0]-b[0]).map(o=>o[1]);
+}
+function showSearch(q){
+  const r=look(q); document.body.className="searching"; document.body.removeAttribute("style"); paint=[];
+  main.innerHTML=`<div class="found">${r.slice(0,60).map((e,i)=>`<a class="hit${i?"":" first"}" href="${esc(e.u)}" style="--h:var(--${e.h})"><i></i><b>${esc(e.n)}</b><em>${esc(e.k)}</em>${e.d?`<span>${esc(e.d)}</span>`:""}</a>`).join("")||`<p class="none">Nothing found.</p>`}</div>`;
+  $("#say").textContent=r.length+" found"; scrollTo(0,0); if(window.auroraFit)auroraFit();
+}
+
+/* ---- which page to show ---- */
+function route(){
+  const q=input.value.trim(),id=location.hash.slice(1),f=FLOORS.find(x=>x.id==id);
+  $(".x").hidden=!input.value;
+  if(last=="home"&&document.body.classList.contains("home"))homeY=scrollY;
+  bar.querySelectorAll("a").forEach((a,i)=>FLOORS[i]==f&&!q?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  document.title=f&&!q?f.name+" · Vault":"Vault · Cristobal D'Alessio";
+  if(q){last="search";showSearch(q)}else if(f){last="floor";showFloor(f)}else{last="home";showHome()}
+}
+input.addEventListener("input",route);
+$(".x").onclick=()=>{input.value="";route();input.focus()};
+$(".bar form").onsubmit=e=>{e.preventDefault();const a=$(".hit");if(a)a.click()};
+const go=()=>{input.value="";route()};
+addEventListener("hashchange",go);
+bar.onclick=e=>{const a=e.target.closest("a");if(a&&a.hash==location.hash&&input.value){e.preventDefault();go()}};
+$(".bar .home").onclick=e=>{if(!input.value&&!location.hash)return;homeY=0;if(input.value&&!FLOORS.some(f=>"#"+f.id==location.hash)){e.preventDefault();go()}};
+addEventListener("keydown",e=>{if(e.key=="/"&&document.activeElement!=input){e.preventDefault();input.focus()}if(e.key=="Escape"&&input.value){input.value="";route()}});
+
+/* ---- sizes, lift and animation ---- */
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function layout(){
+  paint=[]; const px=innerWidth<700?2:3,W=document.documentElement.clientWidth,sh=innerWidth<700?44:84;
+  if(document.body.classList.contains("home")){
+    const s=$(".surface canvas");size(s,W,Math.ceil((innerWidth<700?330:Math.min(470,innerHeight*.52))/px),px);s.shaft=Math.ceil(sh/px);s.ground=Math.ceil(66/px);
+    paint.push([s,t=>drawSurface(s,t)]);
+    const F=[...document.querySelectorAll(".floor")];
+    F.forEach(a=>{const cv=a.querySelector("canvas"),lab=a.querySelector(".w");setFloor(cv,a.dataset.id,W,innerWidth<700?sh+8:sh+20+lab.offsetWidth);paint.push([cv,t=>drawFloor(cv,a.dataset.id,t)]);a.onmouseenter=()=>ride(a);a.onfocus=()=>ride(a)});
+    const c=$("#shaft"),H=$(".floors").offsetHeight;size(c,sh,Math.ceil(H/px),px);g=c.x;const w=c.width,m=w>>1;box(0,0,w,c.height,"#120D1B");box(0,0,2,c.height,"#3A3247");box(w-2,0,2,c.height,"#3A3247");box(4,0,1,c.height,"#5C5170");box(w-5,0,1,c.height,"#5C5170");box(m,0,1,c.height,"#9B8FA8");for(let y=0;y<c.height;y+=10)box(2,y,w-4,1,"#241B31");
+    const k=$("#cabin");size(k,sh,innerWidth<700?40:44,px);drawCabin(k);liftNow();
+  }else if(document.body.classList.contains("floorpage")){
+    const cv=$(".head canvas"),id=location.hash.slice(1),side=innerWidth<700?0:sh;setFloor(cv,id,W-side,innerWidth<700?0:24+$(".head h1").offsetWidth);paint.push([cv,t=>drawFloor(cv,id,t)]);marks();
   }
-  tick();
-  var timer = setInterval(tick, 140);
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { clearInterval(timer); timer = null; }
-    else if (!timer) { timer = setInterval(tick, 140); }
-  });
-})();
+  frame(performance.now(),true); if(window.auroraFit)auroraFit();
+}
+function ride(a){const k=$("#cabin");if(k)k.style.transform=`translateY(${a.offsetTop+a.offsetHeight-k.offsetHeight-8}px)`}
+function liftNow(){const F=[...document.querySelectorAll(".floor")];if(!F.length)return;let pick=F[0];if(LIFT_FOLLOWS_SCROLL){const mid=innerHeight*.55;pick=F.reduce((a,b)=>{const d=e=>{const r=e.getBoundingClientRect();return Math.abs(r.top+r.height/2-mid)};return d(b)<d(a)?b:a})}ride(pick)}
+function marks(){const B=[...document.querySelectorAll(".chips button")];if(!B.length)return;let on=0;B.forEach((b,i)=>{if($("#g"+i).getBoundingClientRect().top<innerHeight*.4)on=i});B.forEach((b,i)=>b.setAttribute("aria-current",i==on))}
+addEventListener("scroll",()=>{liftNow();marks()},{passive:true});
+let wide=innerWidth;addEventListener("resize",()=>{if(innerWidth!=wide){wide=innerWidth;layout()}});
+let then=0;function frame(ms,once){if(once||(ms-then>80&&!document.hidden)){then=ms;const t=ms/1000+20;for(const [cv,f] of paint){const r=cv.getBoundingClientRect();if(once||(r.bottom>0&&r.top<innerHeight))f(t)}}if(!once)requestAnimationFrame(frame)}
+route(); if(!calm)requestAnimationFrame(frame);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layout());
 </script>
 <script>
 // ASCII Aurora "Violet Storm" backdrop, adapted from Cris's ASCII-Aurora piece.
@@ -585,7 +779,6 @@
   var skyCss = 'rgb(' + BG[0] + ',' + BG[1] + ',' + BG[2] + ')';
   var STAR_COLOR = '#CFE0FF';
   var LV = 24, EV = 4, NB = LV * EV;
-  var STORM = 1.5;
   var layers = [
     { base: .10, depth: .58, f1: .021, f2: .083, speed:  .045, inten: 1.00, seed: 11.3, p0: 0 },
     { base: .20, depth: .48, f1: .033, f2: .061, speed: -.032, inten: .82,  seed: 47.9, p0: 3 },
@@ -618,7 +811,7 @@
   function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 
-  var W, H, cols, rows, ox, oy, grid, edge, stars = [], lut = [], hazeColor = '#171221';
+  var home, W, H, cols, rows, ox, oy, grid, edge, stars = [], lut = [], hazeColor = '#171221';
   var buckets = [];
   for (var k = 0; k < NB; k++) buckets.push([]);
 
@@ -649,7 +842,10 @@
   }
 
   function resize() {
-    W = window.innerWidth; H = window.innerHeight;
+    /* on the front page the lights fill just the sky, so they always show above the hills */
+    var sky = document.querySelector('.surface'); home = !!sky;
+    W = document.documentElement.clientWidth || window.innerWidth; H = sky ? Math.ceil(sky.offsetHeight * 1.2) : window.innerHeight;
+    canvas.style.height = H + 'px';
     canvas.width = W; canvas.height = H;
     cols = Math.max(12, Math.floor(W / CW));
     rows = Math.max(12, Math.floor(H / CH));
@@ -675,7 +871,7 @@
     grid.fill(0); edge.fill(0);
     var sb = 0.45 + 0.4 * STORM;
     var rc = Math.min(0.6, 0.18 + 0.12 * STORM);
-    var thr = 0.22 - 0.05 * STORM;
+    var thr = (home ? 0.04 : 0.22) - 0.05 * STORM;
     for (var li = 0; li < layers.length; li++) {
       var L = layers[li];
       var depthR = L.depth * rows;
@@ -759,6 +955,7 @@
 
   buildColors();
   resize();
+  window.auroraFit = function () { if (home !== !!document.querySelector('.surface') || home) { resize(); render(reduce ? 37 : simT, twT, reduce); } };
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) {
@@ -777,6 +974,8 @@
     simT += dt; twT += dt;
     if (ts - lastRender < 33) return;
     lastRender = ts;
+    /* skip the work while the sky is out of view */
+    if (document.body.classList.contains("home") && window.scrollY > window.innerHeight) return;
     render(simT, twT, false);
   }
   rafId = requestAnimationFrame(frame);
@@ -788,162 +987,6 @@
   window.addEventListener('resize', function () {
     clearTimeout(rzT);
     rzT = setTimeout(resize, 150);
-  });
-})();
-</script>
-
-
-<script>
-(function () {
-  var input = document.getElementById('vaultSearch');
-  var clearBtn = document.getElementById('searchClear');
-  var noResults = document.getElementById('noResults');
-  if (!input) return;
-  var sections = Array.prototype.slice.call(document.querySelectorAll('details.section'));
-
-  function cardText(card) {
-    var t = card.textContent.toLowerCase();
-    var key = card.querySelector('[data-copykey]');
-    if (key && typeof PROMPTS !== 'undefined') {
-      t += ' ' + (PROMPTS[key.getAttribute('data-copykey')] || '').toLowerCase();
-    }
-    return t;
-  }
-
-  function apply() {
-    var q = input.value.trim().toLowerCase();
-    clearBtn.hidden = !q;
-    var anyVisible = false;
-
-    sections.forEach(function (sec) {
-      var cards = sec.querySelectorAll('a.pcard, a.page-row, a.door, a.bookmark');
-      var visible = 0;
-      cards.forEach(function (card) {
-        var show = !q || cardText(card).indexOf(q) !== -1;
-        card.style.display = show ? '' : 'none';
-        if (show) visible++;
-      });
-      sec.querySelectorAll('.band-label').forEach(function (label) {
-        var grid = label.nextElementSibling;
-        var any = grid && Array.prototype.some.call(grid.querySelectorAll('a.pcard'), function (c) { return c.style.display !== 'none'; });
-        label.style.display = any ? '' : 'none';
-        if (grid) grid.style.display = any ? '' : 'none';
-      });
-      sec.style.display = visible ? '' : 'none';
-      if (q && visible) { sec.open = true; anyVisible = true; }
-      if (!q) anyVisible = true;
-    });
-
-    noResults.hidden = !(q && !anyVisible);
-  }
-
-  input.addEventListener('input', apply);
-  input.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { input.value = ''; apply(); }
-  });
-  clearBtn.addEventListener('click', function () {
-    input.value = ''; apply(); input.focus();
-  });
-})();
-</script>
-
-<script>
-(function () {
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var nums = document.querySelectorAll('.stats b');
-  if (!reduce && nums.length) {
-    nums.forEach(function (el) {
-      var target = parseInt(el.textContent, 10);
-      if (isNaN(target)) return;
-      var t0 = null, dur = 1000;
-      function step(ts) {
-        if (!t0) t0 = ts;
-        var p = Math.min((ts - t0) / dur, 1);
-        var e = 1 - Math.pow(1 - p, 3);
-        el.textContent = Math.round(target * e);
-        if (p < 1) requestAnimationFrame(step);
-      }
-      el.textContent = '0';
-      requestAnimationFrame(step);
-    });
-  }
-  var items = document.querySelectorAll('.pcard, .prompt-card, .sec-label');
-  if (!reduce && 'IntersectionObserver' in window && items.length) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var el = en.target;
-        el.classList.add('in');
-        io.unobserve(el);
-        setTimeout(function () { el.classList.remove('rv', 'in'); el.style.transitionDelay = ''; }, 750);
-      });
-    }, { threshold: 0.12 });
-    items.forEach(function (el) {
-      var sib = Array.prototype.indexOf.call(el.parentNode.children, el);
-      el.style.transitionDelay = (Math.min(Math.max(sib, 0), 8) * 45) + 'ms';
-      el.classList.add('rv');
-      io.observe(el);
-    });
-  }
-  if (!reduce && window.matchMedia('(pointer: fine)').matches) {
-    document.querySelectorAll('a.pcard').forEach(function (card) {
-      card.addEventListener('mousemove', function (e) {
-        var r = card.getBoundingClientRect();
-        var x = e.clientX - r.left, y = e.clientY - r.top;
-        card.style.setProperty('--mx', x + 'px');
-        card.style.setProperty('--my', y + 'px');
-        var rx = ((y / r.height) - 0.5) * -3;
-        var ry = ((x / r.width) - 0.5) * 3;
-        card.style.transform = 'perspective(700px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-2px)';
-      });
-      card.addEventListener('mouseleave', function () { card.style.transform = ''; });
-    });
-  }
-})();
-</script>
-
-<script>
-/*SEARCH-INDEX-START*/var SEARCH_INDEX = [{"t":"Digital Bookshelf","u":"https://heycristobal.com/vault/bookshelf-widget/","s":"Interactive & Visual"},{"t":"Sky Above","u":"https://heycristobal.com/vault/sky-above/","s":"Interactive & Visual"},{"t":"LaBelle Walking Trails","u":"https://heycristobal.com/vault/labelle-walking-trails/","s":"Vault Pages"},{"t":"Cristobal D'Alessio, Portfolio","u":"https://heycristobal.com/landing-templates/cristobal-dalessio/","s":"Landing Templates"},{"t":"Cris Home, a Quiet Corner in Labelle","u":"https://heycristobal.com/landing-templates/cris-home/","s":"Landing Templates"},{"t":"Ida Halvorsen, Bentwood Bands","u":"https://heycristobal.com/landing-templates/ida-halvorsen-bands/","s":"Landing Templates"},{"t":"Meadow Minuit, 3D Night Meadow","u":"https://heycristobal.com/landing-templates/meadow-minuit/","s":"Landing Templates"},{"t":"Botanical Koi Portfolio","u":"https://heycristobal.com/landing-templates/botanical-koi-portfolio/","s":"Landing Templates"},{"t":"Marisol Ayala, Weaver","u":"https://heycristobal.com/landing-templates/marisol-ayala-weaver/","s":"Landing Templates"},{"t":"Mateo Valdés, Acoustic Plasterwork","u":"https://heycristobal.com/landing-templates/mateo-valdes-acoustic-plasterwork/","s":"Landing Templates"},{"t":"Dalenzo, Rope Strap Atelier","u":"https://heycristobal.com/dalenzo/","s":"Landing Templates"},{"t":"Petrichor, Rain on Glass","u":"https://heycristobal.com/landing-templates/petrichor-rain/","s":"Landing Templates"},{"t":"Robin Ashe, Terrain Portfolio","u":"https://heycristobal.com/landing-templates/robin-ashe-terrain/","s":"Landing Templates"},{"t":"Claire Beaumont, Aurora Portfolio","u":"https://heycristobal.com/landing-templates/claire-beaumont-aurora/","s":"Landing Templates"},{"t":"Priya Nair, Weather Pond Portfolio","u":"https://heycristobal.com/landing-templates/priya-nair-weather-pond/","s":"Landing Templates"},{"t":"Sól Ragnarsdóttir, Map Pins","u":"https://heycristobal.com/landing-templates/sol-ragnarsdottir-map/","s":"Landing Templates"},{"t":"Cris Handwriting, Notebook Portfolio","u":"https://heycristobal.com/landing-templates/cris-handwriting/","s":"Landing Templates"},{"t":"Apple Finder, About Me","u":"https://heycristobal.com/landing-templates/apple-finder-aboutme/","s":"Landing Templates"},{"t":"Mara Vale, Ceramics","u":"https://heycristobal.com/landing-templates/mara-vale-ceramics/","s":"Landing Templates"},{"t":"Soren Lindqvist, Acoustic Diffusers","u":"https://heycristobal.com/landing-templates/soren-lindqvist-acoustic-diffusers/","s":"Landing Templates"},{"t":"Odile Ferreira, Azulejos","u":"https://heycristobal.com/landing-templates/odile-ferreira-azulejos/","s":"Landing Templates"},{"t":"Mara Ellison, Wood Kiln","u":"https://heycristobal.com/landing-templates/mara-ellison-wood-kiln/","s":"Landing Templates"},{"t":"Tomás Arriaga, Risograph","u":"https://heycristobal.com/landing-templates/tomas-arriaga-risograph/","s":"Landing Templates"},{"t":"Mira Calder, Coil Building","u":"https://heycristobal.com/landing-templates/mira-calder-coil-building/","s":"Landing Templates"},{"t":"Isla Moreau, Pressed","u":"https://heycristobal.com/landing-templates/isla-moreau-pressed/","s":"Landing Templates"},{"t":"Maren Solberg, Pigment Extraction","u":"https://heycristobal.com/landing-templates/maren-solberg-pigment-extraction/","s":"Landing Templates"},{"t":"Eirik Solheim, Cyanotype","u":"https://heycristobal.com/landing-templates/eirik-solheim-cyanotype/","s":"Landing Templates"},{"t":"Rito Quest","u":"https://heycristobal.com/visualizations/rito-quest/","s":"Games"},{"t":"Iso Chess","u":"https://heycristobal.com/iso-chess/iso-chess.html","s":"Games"},{"t":"Gnomeboy","u":"https://heycristobal.com/gnomeboy/","s":"Games"},{"t":"Lasso.io","u":"https://heycristobal.com/games/lassoio/","s":"Sandbox"},{"t":"Afterimage","u":"https://heycristobal.com/games/afterimage/","s":"Sandbox"},{"t":"Fence","u":"https://heycristobal.com/games/fence/","s":"Sandbox"},{"t":"Last Light","u":"https://heycristobal.com/games/lastlight/","s":"Sandbox"},{"t":"Glide","u":"https://heycristobal.com/games/glide-game/","s":"Sandbox"},{"t":"Fall","u":"https://heycristobal.com/games/fall-game/","s":"Games"},{"t":"Skip","u":"https://heycristobal.com/games/skip/","s":"Sandbox"},{"t":"Loop","u":"https://heycristobal.com/games/loop-game/","s":"Sandbox"},{"t":"Gravity Well","u":"https://heycristobal.com/games/gravity-well/","s":"Sandbox"},{"t":"Thread","u":"https://heycristobal.com/games/thread-game/","s":"Sandbox"},{"t":"Fold Sheet","u":"https://heycristobal.com/games/fold-sheet/","s":"Sandbox"},{"t":"Mirror Run","u":"https://heycristobal.com/games/mirror-run/","s":"Games"},{"t":"Keep It Alive","u":"https://heycristobal.com/games/keep-it-alive/","s":"Sandbox"},{"t":"Tether","u":"https://heycristobal.com/games/tether-game/","s":"Sandbox"},{"t":"Drop","u":"https://heycristobal.com/games/drop-game/","s":"Sandbox"},{"t":"2048 Bloom","u":"https://heycristobal.com/games/cozy-2048/","s":"Games"},{"t":"Retro Rubic","u":"https://heycristobal.com/games/rubics-cube/","s":"Games"},{"t":"BOXBOUND","u":"https://heycristobal.com/games/cats-and-ladders/","s":"Games"},{"t":"Boxfort","u":"https://heycristobal.com/games/boxfort/","s":"Games"},{"t":"Lantern Oil","u":"https://heycristobal.com/games/lantern-oil/","s":"Sandbox"},{"t":"Moth Lamp","u":"https://heycristobal.com/games/moth-lamp/","s":"Sandbox"},{"t":"Rooftop Post","u":"https://heycristobal.com/games/rooftop-post/","s":"Sandbox"},{"t":"Sunbeam Nap","u":"https://heycristobal.com/games/sunbeam-nap/","s":"Sandbox"},{"t":"Tide Crab","u":"https://heycristobal.com/games/tide-crab/","s":"Sandbox"},{"t":"Garden Paths","u":"https://heycristobal.com/games/garden-paths/","s":"Sandbox"},{"t":"Kite Winds","u":"https://heycristobal.com/games/kite-winds/","s":"Sandbox"},{"t":"TIDE-AGE","u":"https://heycristobal.com/games/tide-age/","s":"Sandbox"},{"t":"Pomodoro Terrarium","u":"https://heycristobal.com/pomodoro-terrarium/","s":"Tools"},{"t":"Prettycode","u":"https://heycristobal.com/nimbus-code-beautifier/","s":"Tools"},{"t":"Maple QR","u":"https://heycristobal.com/QR-Code-generator/","s":"Tools"},{"t":"TyQuest Retro","u":"https://heycristobal.com/tools/tyquest/","s":"Tools"},{"t":"Tamago Pass","u":"https://heycristobal.com/tools/tamagotchi-password-gen/","s":"Tools"},{"t":"Password Geode","u":"https://heycristobal.com/tools/password-geode/","s":"Tools"},{"t":"Mobile Preview","u":"https://heycristobal.com/tools/mobile-render/","s":"Tools"},{"t":"The List — Leave-Home Reminder","u":"https://heycristobal.com/vault/prompts/?q=The%20List%20%E2%80%94%20Leave-Home%20Reminder","s":"Prompts"},{"t":"Goal Prompt Builder","u":"https://heycristobal.com/vault/prompts/?q=Goal%20Prompt%20Builder","s":"Prompts"},{"t":"Strudel Song Starter","u":"https://heycristobal.com/vault/prompts/?q=Strudel%20Song%20Starter","s":"Prompts"},{"t":"Prompt Improver","u":"https://heycristobal.com/vault/prompts/?q=Prompt%20Improver","s":"Prompts"},{"t":"Brain Dump Sorter","u":"https://heycristobal.com/vault/prompts/?q=Brain%20Dump%20Sorter","s":"Prompts"},{"t":"TL;DR Anything","u":"https://heycristobal.com/vault/prompts/?q=TL%3BDR%20Anything","s":"Prompts"},{"t":"Meeting Notes to Actions","u":"https://heycristobal.com/vault/prompts/?q=Meeting%20Notes%20to%20Actions","s":"Prompts"},{"t":"Repo Splitter","u":"https://heycristobal.com/vault/prompts/?q=Repo%20Splitter","s":"Prompts"},{"t":"ASCII Backdrop","u":"https://heycristobal.com/vault/prompts/?q=ASCII%20Backdrop","s":"Prompts"},{"t":"Quiet Pixel Restyle","u":"https://heycristobal.com/vault/prompts/?q=Quiet%20Pixel%20Restyle","s":"Prompts"},{"t":"Landing Template","u":"https://heycristobal.com/vault/prompts/?q=Landing%20Template","s":"Prompts"},{"t":"Tiny Arcade Game","u":"https://heycristobal.com/vault/prompts/?q=Tiny%20Arcade%20Game","s":"Prompts"},{"t":"House Build Brief","u":"https://heycristobal.com/vault/prompts/?q=House%20Build%20Brief","s":"Prompts"},{"t":"YouTube to ASCII Player","u":"https://heycristobal.com/vault/prompts/?q=YouTube%20to%20ASCII%20Player","s":"Prompts"},{"t":"Minimal Avatar","u":"https://heycristobal.com/vault/prompts/?q=Minimal%20Avatar","s":"Prompts"},{"t":"UI/UX Prototype Builder","u":"https://heycristobal.com/vault/prompts/?q=UI/UX%20Prototype%20Builder","s":"Prompts"},{"t":"Three.js / R3F Scene Architect","u":"https://heycristobal.com/vault/prompts/?q=Three.js%20/%20R3F%20Scene%20Architect","s":"Prompts"},{"t":"Local-First Mobile Web App Scaffold","u":"https://heycristobal.com/vault/prompts/?q=Local-First%20Mobile%20Web%20App%20Scaffold","s":"Prompts"},{"t":"Un-Break My Vibe Code Debugger","u":"https://heycristobal.com/vault/prompts/?q=Un-Break%20My%20Vibe%20Code%20Debugger","s":"Prompts"},{"t":"Contextual Translator & Breakdown","u":"https://heycristobal.com/vault/prompts/?q=Contextual%20Translator%20%26%20Breakdown","s":"Prompts"},{"t":"SLE Level B Oral Simulator","u":"https://heycristobal.com/vault/prompts/?q=SLE%20Level%20B%20Oral%20Simulator","s":"Prompts"},{"t":"Bilingual Media Pitch & Inquiry Polisher","u":"https://heycristobal.com/vault/prompts/?q=Bilingual%20Media%20Pitch%20%26%20Inquiry%20Polisher","s":"Prompts"},{"t":"Two-Story Cat Content Engine","u":"https://heycristobal.com/vault/prompts/?q=Two-Story%20Cat%20Content%20Engine","s":"Prompts"},{"t":"Procreate Isometric & Pixel Art Brief","u":"https://heycristobal.com/vault/prompts/?q=Procreate%20Isometric%20%26%20Pixel%20Art%20Brief","s":"Prompts"},{"t":"Silent/Cinematic Vlog Shot List","u":"https://heycristobal.com/vault/prompts/?q=Silent/Cinematic%20Vlog%20Shot%20List","s":"Prompts"},{"t":"Woodland DIY & Fairytale Build Planner","u":"https://heycristobal.com/vault/prompts/?q=Woodland%20DIY%20%26%20Fairytale%20Build%20Planner","s":"Prompts"},{"t":"Laurentians Paddling & Exploration Blueprint","u":"https://heycristobal.com/vault/prompts/?q=Laurentians%20Paddling%20%26%20Exploration%20Blueprint","s":"Prompts"},{"t":"Anti-Hype Voiceover Polisher","u":"https://heycristobal.com/vault/prompts/?q=Anti-Hype%20Voiceover%20Polisher","s":"Prompts"},{"t":"Forest ASMR & Foley Capture Checklist","u":"https://heycristobal.com/vault/prompts/?q=Forest%20ASMR%20%26%20Foley%20Capture%20Checklist","s":"Prompts"},{"t":"Zone 4b Flora & Microclimate Explainer","u":"https://heycristobal.com/vault/prompts/?q=Zone%204b%20Flora%20%26%20Microclimate%20Explainer","s":"Prompts"},{"t":"Cozy/Atmospheric Title & Thumbnail Lab","u":"https://heycristobal.com/vault/prompts/?q=Cozy/Atmospheric%20Title%20%26%20Thumbnail%20Lab","s":"Prompts"},{"t":"Procreate Custom Map / Overlay Brief","u":"https://heycristobal.com/vault/prompts/?q=Procreate%20Custom%20Map%20/%20Overlay%20Brief","s":"Prompts"},{"t":"Long-Form to Shorts/Reels Slicer","u":"https://heycristobal.com/vault/prompts/?q=Long-Form%20to%20Shorts/Reels%20Slicer","s":"Prompts"},{"t":"Seasonal Content Batching Matrix","u":"https://heycristobal.com/vault/prompts/?q=Seasonal%20Content%20Batching%20Matrix","s":"Prompts"},{"t":"Indoor/Outdoor Crossover Hook","u":"https://heycristobal.com/vault/prompts/?q=Indoor/Outdoor%20Crossover%20Hook","s":"Prompts"},{"t":"Description, Chapters & SEO Generator","u":"https://heycristobal.com/vault/prompts/?q=Description%2C%20Chapters%20%26%20SEO%20Generator","s":"Prompts"},{"t":"Raw Vocabulary Pair Array Generation","u":"https://heycristobal.com/vault/prompts/?q=Raw%20Vocabulary%20Pair%20Array%20Generation","s":"Prompts"},{"t":"Blog Post From Outline","u":"https://heycristobal.com/vault/prompts/?q=Blog%20Post%20From%20Outline","s":"Prompts"},{"t":"Email That Gets Replies","u":"https://heycristobal.com/vault/prompts/?q=Email%20That%20Gets%20Replies","s":"Prompts"},{"t":"Rewrite for Different Audiences","u":"https://heycristobal.com/vault/prompts/?q=Rewrite%20for%20Different%20Audiences","s":"Prompts"},{"t":"LinkedIn Post Series","u":"https://heycristobal.com/vault/prompts/?q=LinkedIn%20Post%20Series","s":"Prompts"},{"t":"Sales Page Copy","u":"https://heycristobal.com/vault/prompts/?q=Sales%20Page%20Copy","s":"Prompts"},{"t":"Newsletter Intro","u":"https://heycristobal.com/vault/prompts/?q=Newsletter%20Intro","s":"Prompts"},{"t":"Case Study Narrative","u":"https://heycristobal.com/vault/prompts/?q=Case%20Study%20Narrative","s":"Prompts"},{"t":"Content Repurposing","u":"https://heycristobal.com/vault/prompts/?q=Content%20Repurposing","s":"Prompts"},{"t":"Debug This Code","u":"https://heycristobal.com/vault/prompts/?q=Debug%20This%20Code","s":"Prompts"},{"t":"Code Review","u":"https://heycristobal.com/vault/prompts/?q=Code%20Review","s":"Prompts"},{"t":"Build a Feature From Scratch","u":"https://heycristobal.com/vault/prompts/?q=Build%20a%20Feature%20From%20Scratch","s":"Prompts"},{"t":"Explain This Codebase","u":"https://heycristobal.com/vault/prompts/?q=Explain%20This%20Codebase","s":"Prompts"},{"t":"API Endpoint Design","u":"https://heycristobal.com/vault/prompts/?q=API%20Endpoint%20Design","s":"Prompts"},{"t":"Write Tests for This Code","u":"https://heycristobal.com/vault/prompts/?q=Write%20Tests%20for%20This%20Code","s":"Prompts"},{"t":"Refactor for Readability","u":"https://heycristobal.com/vault/prompts/?q=Refactor%20for%20Readability","s":"Prompts"},{"t":"Database Schema Design","u":"https://heycristobal.com/vault/prompts/?q=Database%20Schema%20Design","s":"Prompts"},{"t":"Competitive Analysis","u":"https://heycristobal.com/vault/prompts/?q=Competitive%20Analysis","s":"Prompts"},{"t":"Financial Model","u":"https://heycristobal.com/vault/prompts/?q=Financial%20Model","s":"Prompts"},{"t":"Business Plan One-Pager","u":"https://heycristobal.com/vault/prompts/?q=Business%20Plan%20One-Pager","s":"Prompts"},{"t":"Meeting Agenda and Follow-Up","u":"https://heycristobal.com/vault/prompts/?q=Meeting%20Agenda%20and%20Follow-Up","s":"Prompts"},{"t":"Pricing Strategy","u":"https://heycristobal.com/vault/prompts/?q=Pricing%20Strategy","s":"Prompts"},{"t":"Pitch Deck Script","u":"https://heycristobal.com/vault/prompts/?q=Pitch%20Deck%20Script","s":"Prompts"},{"t":"SOP for a Business Process","u":"https://heycristobal.com/vault/prompts/?q=SOP%20for%20a%20Business%20Process","s":"Prompts"},{"t":"Quarterly OKR Framework","u":"https://heycristobal.com/vault/prompts/?q=Quarterly%20OKR%20Framework","s":"Prompts"},{"t":"SEO Content Brief","u":"https://heycristobal.com/vault/prompts/?q=SEO%20Content%20Brief","s":"Prompts"},{"t":"Ad Copy Variations","u":"https://heycristobal.com/vault/prompts/?q=Ad%20Copy%20Variations","s":"Prompts"},{"t":"Product Launch Checklist","u":"https://heycristobal.com/vault/prompts/?q=Product%20Launch%20Checklist","s":"Prompts"},{"t":"Customer Persona","u":"https://heycristobal.com/vault/prompts/?q=Customer%20Persona","s":"Prompts"},{"t":"A/B Test Plan","u":"https://heycristobal.com/vault/prompts/?q=A/B%20Test%20Plan","s":"Prompts"},{"t":"Email Marketing Funnel","u":"https://heycristobal.com/vault/prompts/?q=Email%20Marketing%20Funnel","s":"Prompts"},{"t":"Brand Voice Guide","u":"https://heycristobal.com/vault/prompts/?q=Brand%20Voice%20Guide","s":"Prompts"},{"t":"Social Media Content Calendar","u":"https://heycristobal.com/vault/prompts/?q=Social%20Media%20Content%20Calendar","s":"Prompts"},{"t":"Literature Review","u":"https://heycristobal.com/vault/prompts/?q=Literature%20Review","s":"Prompts"},{"t":"Data Analysis Prompt","u":"https://heycristobal.com/vault/prompts/?q=Data%20Analysis%20Prompt","s":"Prompts"},{"t":"Industry Trend Report","u":"https://heycristobal.com/vault/prompts/?q=Industry%20Trend%20Report","s":"Prompts"},{"t":"Decision Framework","u":"https://heycristobal.com/vault/prompts/?q=Decision%20Framework","s":"Prompts"},{"t":"Process Documentation From Scratch","u":"https://heycristobal.com/vault/prompts/?q=Process%20Documentation%20From%20Scratch","s":"Prompts"},{"t":"Survey Design","u":"https://heycristobal.com/vault/prompts/?q=Survey%20Design","s":"Prompts"},{"t":"Learn Any Skill in 30 Days","u":"https://heycristobal.com/vault/prompts/?q=Learn%20Any%20Skill%20in%2030%20Days","s":"Prompts"},{"t":"Weekly Review Template","u":"https://heycristobal.com/vault/prompts/?q=Weekly%20Review%20Template","s":"Prompts"},{"t":"Automate My Workflow","u":"https://heycristobal.com/vault/prompts/?q=Automate%20My%20Workflow","s":"Prompts"},{"t":"Meeting Notes to Action Items","u":"https://heycristobal.com/vault/prompts/?q=Meeting%20Notes%20to%20Action%20Items","s":"Prompts"},{"t":"Complex Spreadsheet Formula","u":"https://heycristobal.com/vault/prompts/?q=Complex%20Spreadsheet%20Formula","s":"Prompts"},{"t":"Negotiation Prep","u":"https://heycristobal.com/vault/prompts/?q=Negotiation%20Prep","s":"Prompts"},{"t":"DALL-E Image for a Specific Use Case","u":"https://heycristobal.com/vault/prompts/?q=DALL-E%20Image%20for%20a%20Specific%20Use%20Case","s":"Prompts"},{"t":"Story or Narrative Structure","u":"https://heycristobal.com/vault/prompts/?q=Story%20or%20Narrative%20Structure","s":"Prompts"},{"t":"Creative Brief","u":"https://heycristobal.com/vault/prompts/?q=Creative%20Brief","s":"Prompts"},{"t":"Worldbuilding for Fiction","u":"https://heycristobal.com/vault/prompts/?q=Worldbuilding%20for%20Fiction","s":"Prompts"},{"t":"Brainstorm With Constraints","u":"https://heycristobal.com/vault/prompts/?q=Brainstorm%20With%20Constraints","s":"Prompts"},{"t":"Prompt Engineering Prompt","u":"https://heycristobal.com/vault/prompts/?q=Prompt%20Engineering%20Prompt","s":"Prompts"},{"t":"Alpha Lyrae Medium","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Rito Block","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Cris Handwritten","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Space Mono","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Figtree","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Archivo","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"IBM Plex Mono","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"VT323","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Dosage","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Space Grotesk","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Plus Jakarta Sans","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"JetBrains Mono","u":"https://heycristobal.com/fonts/","s":"Fonts"},{"t":"Quiet Pixel","u":"https://heycristobal.com/palettes/#quiet-pixel","s":"Palettes"},{"t":"Vault · Violet Storm","u":"https://heycristobal.com/palettes/#vault-violet","s":"Palettes"},{"t":"Vault · Classic","u":"https://heycristobal.com/palettes/#vault-classic","s":"Palettes"},{"t":"Vault · Blood Sky","u":"https://heycristobal.com/palettes/#vault-blood","s":"Palettes"},{"t":"Atelier Noir","u":"https://heycristobal.com/palettes/#atelier-noir","s":"Palettes"},{"t":"Ida Halvorsen Bands","u":"https://heycristobal.com/palettes/#ida-halvorsen","s":"Palettes"},{"t":"itsrito · Forest","u":"https://heycristobal.com/palettes/#rito-forest","s":"Palettes"},{"t":"itsrito · Game Boy","u":"https://heycristobal.com/palettes/#rito-gameboy","s":"Palettes"},{"t":"itsrito · Meadow","u":"https://heycristobal.com/palettes/#rito-meadow","s":"Palettes"},{"t":"itsrito · Midnight Pines","u":"https://heycristobal.com/palettes/#rito-pines","s":"Palettes"},{"t":"CGA Classic","u":"https://heycristobal.com/palettes/#gf-cga","s":"Palettes"},{"t":"Amber Terminal","u":"https://heycristobal.com/palettes/#gf-amber","s":"Palettes"},{"t":"Green Phosphor","u":"https://heycristobal.com/palettes/#gf-phosphor","s":"Palettes"},{"t":"EGA Meadow","u":"https://heycristobal.com/palettes/#gf-meadow","s":"Palettes"},{"t":"Ice Cave","u":"https://heycristobal.com/palettes/#gf-ice","s":"Palettes"},{"t":"Violet Storm","u":"https://heycristobal.com/palettes/#gf-violet","s":"Palettes"},{"t":"Paper & Ink","u":"https://heycristobal.com/palettes/#gf-paper","s":"Palettes"},{"t":"Pattern generator tool, by Tirth","u":"https://x.com/madtirth/status/2115552223111610590","s":"Future Projects"},{"t":"A time picker you actually want to drag, by Jay Dwivedi","u":"https://x.com/jaydwivedi_/status/2115707716073361540","s":"Future Projects"},{"t":"Interactive magazine for The Reading Room, by Mashiat","u":"https://x.com/marvelgirl_eth/status/2115589132055724249","s":"Future Projects"},{"t":"Stitch Loader, by Egor (Artificial Societies)","u":"https://societies.ai/stitch-loader","s":"Future Projects"},{"t":"Arlan's Vault","u":"https://www.arlan.me/vault","s":"Future Projects"},{"t":"DOS-AGE, by MEK.txt","u":"https://mektxt.com/works/dos-age-game","s":"Future Projects"},{"t":"Thymer, the IDE for tasks, notes and planning","u":"https://thymer.com/","s":"Future Projects"},{"t":"Pixel Grove, CC0 pixel art library","u":"https://goemon-labs.github.io/pixel-grove/","s":"Future Projects"},{"t":"Scrolltide, animated React components and templates","u":"https://www.scrolltide.co/","s":"Future Projects"},{"t":"Blueprint","u":"https://blueprint.page/","s":"Future Projects"},{"t":"Park, a new browser for Mac","u":"https://parkweb.co/","s":"Future Projects"},{"t":"AutoDraw, by Google","u":"https://www.autodraw.com/","s":"Future Projects"},{"t":"PNGimg, free transparent PNGs","u":"https://pngimg.com/","s":"Future Projects"},{"t":"Terraink, map posters and wallpapers","u":"https://terraink.app/","s":"Future Projects"},{"t":"React Bits, animated React components","u":"https://reactbits.dev/","s":"Future Projects"},{"t":"TextMatchCut, text match cut video editor","u":"https://www.textmatchcut.app/","s":"Future Projects"},{"t":"SVGConverter, raster to vector converter","u":"https://svgconverter.app/","s":"Future Projects"},{"t":"Game UI Kits, nine game interface kits","u":"https://heycristobal.com/vault/future-projects/game-ui-kits.html","s":"Future Projects"},{"t":"Loop Forge","u":"https://heycristobal.com/Loop-Forge/","s":"Music"},{"t":"GBX-16","u":"https://heycristobal.com/Loop-Forge/gbx-16/","s":"Music"},{"t":"Loop Forge Lite","u":"https://heycristobal.com/strudelator/","s":"Music"},{"t":"DREAMLOOP","u":"https://heycristobal.com/tools/dreamloop/","s":"Music"},{"t":"HYPERGRID","u":"https://heycristobal.com/hypergrid/","s":"Music"},{"t":"HYPERGRID v1 (old)","u":"https://heycristobal.com/tools/hypergrid/","s":"Music"},{"t":"HYPERGRID v2 (old)","u":"https://heycristobal.com/tools/hypergrid-v2/","s":"Music"},{"t":"Slow Coach","u":"https://heycristobal.com/vault/slow-coach/","s":"Interactive & Visual"},{"t":"Kyoto Tram","u":"https://heycristobal.com/vault/kyoto-tram/","s":"Interactive & Visual"},{"t":"TwoStoryTails House","u":"https://heycristobal.com/vault/twostorytails-house/","s":"Interactive & Visual"},{"t":"Little Vale","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/little-vale.html","s":"Interactive & Visual"},{"t":"Gameboy About Me","u":"https://heycristobal.com/visualizations/Gameboy-about-me/","s":"Interactive & Visual"},{"t":"Voxel Worlds","u":"https://heycristobal.com/voxel-worlds/","s":"Interactive & Visual"},{"t":"TCG Binder","u":"https://heycristobal.com/TCG-binder/","s":"Interactive & Visual"},{"t":"GardenDo","u":"https://heycristobal.com/voxel-applications/japanese-voxel-todo/","s":"Interactive & Visual"},{"t":"StardDo","u":"https://heycristobal.com/voxel-applications/voxel-city-river/","s":"Interactive & Visual"},{"t":"Full Koi Pond","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-fish/","s":"Interactive & Visual"},{"t":"Voxel Task Garden","u":"https://heycristobal.com/voxel-applications/sakura-garden-todo/","s":"Interactive & Visual"},{"t":"Voxel Mesa Oasis","u":"https://heycristobal.com/voxel-applications/mesa-garden-todo/","s":"Interactive & Visual"},{"t":"Skybound Flats","u":"https://heycristobal.com/voxel-applications/floating-apartment-todo/","s":"Interactive & Visual"},{"t":"ASCII Map Generator","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-map-generator.html","s":"Interactive & Visual"},{"t":"ASCII Rendering Engine","u":"https://github.com/dalecri/ASCII-VISUAL-PROJECTS/blob/main/ascii_rendering_engine.js","s":"Interactive & Visual"},{"t":"Iso Room Colouring Page Generator","u":"https://heycristobal.com/visualizations/iso-room-colouring-page-generator.html","s":"Interactive & Visual"},{"t":"Perspective Scene Generator","u":"https://heycristobal.com/visualizations/perspective-scene-generator.html","s":"Interactive & Visual"},{"t":"Machine States","u":"https://heycristobal.com/machine-states/","s":"Interactive & Visual"},{"t":"CHROMODEPTH","u":"https://heycristobal.com/visualizations/chromodepth.html","s":"Interactive & Visual"},{"t":"Impasto Paint Lab","u":"https://heycristobal.com/tools/impasto-paint-lab/","s":"Interactive & Visual"},{"t":"Iso Pattern Forge","u":"https://dalecri.github.io/procreate-generator/","s":"Interactive & Visual"},{"t":"Iso Line Towers","u":"https://heycristobal.com/visualizations/iso-line-towers/","s":"Interactive & Visual"},{"t":"Rito Text Engine","u":"https://heycristobal.com/tools/rito-text/","s":"Interactive & Visual"},{"t":"GLYPHFIELD","u":"https://heycristobal.com/visualizations/glyphfield/","s":"Interactive & Visual"},{"t":"CubeWall","u":"https://heycristobal.com/visualizations/isometric-cube-wallpaper-generator/","s":"Interactive & Visual"},{"t":"Soft Gradient Studio","u":"https://heycristobal.com/visualizations/soft-gradient-generator/","s":"Interactive & Visual"},{"t":"Polygon Wallpaper Generator","u":"https://heycristobal.com/visualizations/polygon-wallpaper-generator/","s":"Interactive & Visual"},{"t":"Pixel Monster Creator","u":"https://heycristobal.com/visualizations/pixel-monster-creator/","s":"Interactive & Visual"},{"t":"ASCII Wallpaper Generator","u":"https://heycristobal.com/visualizations/ASCII-Wallpaper/","s":"Interactive & Visual"},{"t":"ASCII Photo Booth","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii_photo_booth.html","s":"Interactive & Visual"},{"t":"AsciiEngine Demo","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-engine-demo.html","s":"Interactive & Visual"},{"t":"Pixel Splat Renderer","u":"https://heycristobal.com/visualizations/pixel-splat-renderer.html","s":"Interactive & Visual"},{"t":"Pixel Splat Scenes","u":"https://heycristobal.com/visualizations/pixel-splat-scenes.html","s":"Interactive & Visual"},{"t":"Pixel Twilight Lantern","u":"https://heycristobal.com/visualizations/pixel-night-lamp/","s":"Interactive & Visual"},{"t":"3D Aesthetic Showcase","u":"https://heycristobal.com/visualizations/3d-aesthetic-renders/","s":"Interactive & Visual"},{"t":"Typographic Weather Loom","u":"https://heycristobal.com/visualizations/typographic-weather-loom/","s":"Interactive & Visual"},{"t":"Reaction-Diffusion Garden","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/reaction-diffusion-garden.html","s":"Interactive & Visual"},{"t":"Murmuration","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/murmuration.html","s":"Interactive & Visual"},{"t":"ASCII Terrain Flyover","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-terrain-flyover.html","s":"Interactive & Visual"},{"t":"Wave Interference Table","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/wave-interference-table.html","s":"Interactive & Visual"},{"t":"Kaleidoscope Loom","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/kaleidoscope-loom.html","s":"Interactive & Visual"},{"t":"ASCII Aurora","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii-aurora.html","s":"Interactive & Visual"},{"t":"Seasonal Tree","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/seasonal-tree.html","s":"Interactive & Visual"},{"t":"Rain on Glass","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/rain-on-glass.html","s":"Interactive & Visual"},{"t":"Life Clock","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/life_clock.html","s":"Interactive & Visual"},{"t":"Cozy Game of Life","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/cozy_game_of_life.html","s":"Interactive & Visual"},{"t":"Ocean in a Bottle","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ocean-in-a-bottle.html","s":"Interactive & Visual"},{"t":"ASCII Spinner","u":"https://heycristobal.com/ASCII-VISUAL-PROJECTS/ascii_spinner.html","s":"Interactive & Visual"},{"t":"Lofi Rooms","u":"https://heycristobal.com/Voxel-lofi-room/","s":"Vault"},{"t":"WordNest","u":"https://heycristobal.com/Wordnest/","s":"Vault"},{"t":"Kotonoha","u":"https://heycristobal.com/vault/kotonoha/","s":"Vault"},{"t":"VoiceForge","u":"https://heycristobal.com/vault/voiceforge/","s":"Music"},{"t":"Glimmo","u":"https://heycristobal.com/vault/glimmo/","s":"Vault"},{"t":"Lamplight","u":"https://heycristobal.com/Lamplight/","s":"Vault"},{"t":"Little Folders","u":"https://heycristobal.com/tools/little-folders/","s":"Vault"},{"t":"Paint Pomodoro","u":"https://heycristobal.com/tools/paint-pomodoro/","s":"Vault"},{"t":"My Shelf","u":"https://heycristobal.com/vault/my-shelf/","s":"Vault"},{"t":"My Cabinet","u":"https://heycristobal.com/vault/my-cabinet/","s":"Vault"},{"t":"Closet","u":"https://heycristobal.com/fashion-rack/","s":"Vault"},{"t":"Stash","u":"https://heycristobal.com/my-stuff/","s":"Vault"},{"t":"Typerrium","u":"https://heycristobal.com/typing-speed-terrarium/","s":"Vault"},{"t":"Gloamwood","u":"https://heycristobal.com/Gloamwood/","s":"Vault"},{"t":"BABELSTACK","u":"https://heycristobal.com/babelstack/","s":"Vault"},{"t":"Wordkeep","u":"https://heycristobal.com/tools/castle-wordkeep/","s":"Vault"},{"t":"The Office Todo","u":"https://heycristobal.com/Office-Kanban-Board/","s":"Vault"},{"t":"Cue","u":"https://heycristobal.com/Twostorycaptions/","s":"Vault"},{"t":"Prompts","u":"https://heycristobal.com/vault/prompts/","s":"Vault Pages"},{"t":"Landing Templates","u":"https://heycristobal.com/landing-templates/","s":"Vault Pages"},{"t":"Games","u":"https://heycristobal.com/games/","s":"Vault Pages"},{"t":"Sandbox","u":"https://heycristobal.com/vault/sandbox/","s":"Vault Pages"},{"t":"Tools","u":"https://heycristobal.com/tools/","s":"Vault Pages"},{"t":"Music","u":"https://heycristobal.com/vault/music/","s":"Vault Pages"},{"t":"Interactive & Visual","u":"https://heycristobal.com/vault/interactive-visual/","s":"Vault Pages"},{"t":"Style Guide","u":"https://heycristobal.com/my-style-guide/","s":"Vault Pages"},{"t":"Style Guide #2","u":"https://heycristobal.com/vault/quiet-pixel-soft-day/","s":"Vault Pages"},{"t":"Fonts","u":"https://heycristobal.com/fonts/","s":"Vault Pages"},{"t":"Palettes","u":"https://heycristobal.com/palettes/","s":"Vault Pages"},{"t":"Future Projects","u":"https://heycristobal.com/vault/future-projects/","s":"Vault Pages"},{"t":"Hey Cristobal","u":"https://heycristobal.com/","s":"Elsewhere"},{"t":"Cristobal Builds","u":"https://heycristobal.com/cristobal-builds/","s":"Elsewhere"},{"t":"itsrito","u":"https://itsrito.com/","s":"Elsewhere"},{"t":"Hola Elena","u":"https://holaelena.com/","s":"Elsewhere"},{"t":"Mark's Essays","u":"https://heycristobal.com/landing-templates/mark-blog/","s":"Elsewhere"},{"t":"Family Tree","u":"https://dalecri.github.io/family-tree/","s":"Elsewhere"}];/*SEARCH-INDEX-END*/
-(function () {
-  var input = document.getElementById('vaultSearch');
-  var panel = document.getElementById('searchResults');
-  if (!input || !panel) return;
-  function render() {
-    var q = input.value.trim().toLowerCase();
-    if (q.length < 2) { panel.hidden = true; panel.innerHTML = ''; return; }
-    var hits = SEARCH_INDEX.filter(function (e) {
-      return e.t.toLowerCase().indexOf(q) !== -1 || e.s.toLowerCase().indexOf(q) !== -1;
-    });
-    hits.sort(function (a, b) {
-      var as = a.t.toLowerCase().indexOf(q) === 0 ? 0 : 1;
-      var bs = b.t.toLowerCase().indexOf(q) === 0 ? 0 : 1;
-      return as - bs || a.t.localeCompare(b.t);
-    });
-    var shown = hits.slice(0, 40);
-    if (!shown.length) {
-      panel.innerHTML = '<div class="sresults-head">No matches in the index</div>';
-      panel.hidden = false;
-      return;
-    }
-    var html = '<div class="sresults-head">' + hits.length + (hits.length === 1 ? ' match' : ' matches') + ' across all pages</div>';
-    shown.forEach(function (e, i) {
-      html += '<a class="sresult' + (i === 0 ? ' first' : '') + '" href="' + e.u + '"><span class="sresult-title"></span><span class="sresult-source"></span></a>';
-    });
-    panel.innerHTML = html;
-    var rows = panel.querySelectorAll('a.sresult');
-    shown.forEach(function (e, i) {
-      rows[i].querySelector('.sresult-title').textContent = e.t;
-      rows[i].querySelector('.sresult-source').textContent = e.s;
-    });
-    panel.hidden = false;
-  }
-  input.addEventListener('input', render);
-  input.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      var first = panel.querySelector('a.sresult');
-      if (first && !panel.hidden) { window.location.href = first.href; }
-    }
-    if (e.key === 'Escape') { panel.hidden = true; }
   });
 })();
 </script>
