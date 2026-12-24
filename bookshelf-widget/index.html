@@ -149,11 +149,17 @@ body{background:var(--wood);overflow-x:hidden;-webkit-text-size-adjust:100%;-web
 .tag{position:absolute;top:0;height:100%;display:flex;align-items:center;gap:.7em;white-space:nowrap;
   font-weight:800;opacity:0;transform:translateY(35%);transition:opacity .18s,transform .3s cubic-bezier(.2,.9,.3,1)}
 .tag i{font-style:normal;font-weight:600}
-.tag.on{opacity:1;transform:none}
+.tag{color:inherit;text-decoration:none;pointer-events:none}
+.tag.on{opacity:1;transform:none;pointer-events:auto}
+.tag .go{font-weight:800;text-decoration:underline;text-underline-offset:3px}
 
 /* a slot never moves, so the pointer can't make books flicker. The book inside it does the moving. */
-.slot{position:absolute;cursor:pointer;outline:none;touch-action:manipulation}
+.slot{position:absolute;cursor:pointer;outline:none;touch-action:manipulation;color:inherit;text-decoration:none;-webkit-touch-callout:none}
 .slot *{pointer-events:none}
+/* when a book is pinned out on touch, its whole pulled-out cover is the tap target,
+   not just the narrow spine slot it came from */
+.slot .hit{position:absolute}
+.slot.pinned .hit{pointer-events:auto}
 .cast{position:absolute;background:var(--shade)}      /* flat shadow on the back wall */
 .book{position:absolute;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
   transition:transform var(--speed) cubic-bezier(.25,1.15,.4,1)}
@@ -374,7 +380,7 @@ function build(){
   p.rows.forEach((ids,r)=>{
     const row=document.createElement("div");row.className="row";row.style.height=rowH+"px";
     const board=document.createElement("div");board.className="board";board.style.height=LIP+"px";
-    const tag=document.createElement("div");tag.className="tag";tag.style.fontSize=clamp(LIP*.44,12,16)+"px";board.append(tag);
+    const tag=document.createElement("a");tag.className="tag";tag.target="_blank";tag.rel="noopener noreferrer";tag.addEventListener("click",e=>e.stopPropagation());tag.style.fontSize=clamp(LIP*.44,12,16)+"px";board.append(tag);
     /* sizes first, so the shelf can be centred */
     const things=ids.map(i=>{const it=ITEMS[i];
       if(it.stack){const bs=it.books.map(b=>({b,w:b.look.w*kx,h:Math.min(b.look.h*ky,b.look.w*kx*8.2)}));return {bs,flat:true,w:Math.max(...bs.map(x=>x.h))}}
@@ -398,8 +404,9 @@ function build(){
   $case.classList.add("ready")}
 
 function addSlot(row,tag,q,o){
-  const {b,w,h}=q,L=b.look,el=document.createElement("div");
-  el.className="slot";el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label",`${b.title}, ${b.author}, ${b.year}. Open in Jellyfin`);el.title="Open in Jellyfin";
+  const {b,w,h}=q,L=b.look,el=document.createElement("a");
+  el.className="slot";el.setAttribute("aria-label",`${b.title}, ${b.author}, ${b.year}. Open in Jellyfin`);
+  const url0=jfUrl(b);if(url0){el.href=url0;el.target="_blank";el.rel="noopener noreferrer";el.title="Open in Jellyfin"}
   el.style.cssText=`left:${o.x}px;bottom:${o.y}px;width:${o.sw+GAP}px;height:${o.sh}px`;
   /* rest position: the book sits in the middle of its slot, turned if it lies flat or leans */
   const cx=o.sw/2,cy=o.sh/2,rz=o.flat?-90:-o.lean*180/Math.PI;
@@ -418,6 +425,7 @@ function addSlot(row,tag,q,o){
   el.innerHTML=
    `<div class="cast" style="left:${o.flat?5:7}px;bottom:0;width:${o.lean?o.sw*.8:o.sw}px;height:${o.sh-(o.flat?0:4)}px"></div>
     <div class="floor" style="left:${target-o.x-wide/2+9}px;bottom:${-o.y}px;width:${wide}px;height:${h*S*.985}px"></div>
+    <div class="hit" style="left:${target-wide/2-o.x}px;top:${cy+ty-h*S/2}px;width:${wide}px;height:${h*S}px"></div>
     <div class="book" style="left:${cx-w/2}px;top:${cy-h/2}px;width:${w}px;height:${h}px;--bg:${L.bg};--fg:${L.ink};transform:${rest(0)}">
       <div class="cover" style="width:${cw}px"><b style="${fontCSS(f,big)}">${esc(ct)}</b>${svg(L.art,`color:${L.acc}`)}</div>
       <div class="spine">${spineHTML(b,w,h)}</div>
@@ -427,12 +435,16 @@ function addSlot(row,tag,q,o){
   el.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!pinned)show(me)});
   let downType="mouse";
   el.addEventListener("pointerdown",e=>{downType=e.pointerType});
-  el.addEventListener("click",()=>{
+  el.addEventListener("click",e=>{
     const url=jfUrl(b);
     /* mouse: hover already pulled it out, click opens Jellyfin.
-       touch: first tap pulls it out, second tap opens. */
-    if(url&&(downType==="mouse"||(current===me&&pinned))){window.open(url,"_blank","noopener");return}
-    if(current===me&&pinned){pinned=false;show(null)}else{show(me);pinned=true}});
+       touch: first tap pulls it out (no navigation), second tap anywhere on the
+       pulled-out cover follows the real link, which phone browsers and the
+       Notion embed frame allow where window.open gets blocked. */
+    if(url&&(downType==="mouse"||(current===me&&pinned)))return;
+    e.preventDefault();
+    if(current===me&&pinned){pinned=false;el.classList.remove("pinned");show(null)}
+    else{show(me);pinned=true;el.classList.add("pinned")}});
   el.addEventListener("focus",()=>{if(el.matches(":focus-visible")){pinned=false;show(me)}});
   slots.push(me);row.append(el);loadCover(me)}
 
@@ -446,14 +458,15 @@ function sharper(m){if(m.sharp||!m.img||!/-M\.jpg$/.test(m.b.cover))return;m.sha
 function show(m){
   if(m===current)return;
   const old=current;current=m;
-  if(old){old.el.classList.remove("open");old.row.classList.remove("open");old.tag.classList.remove("on")}
+  if(old){old.el.classList.remove("open","pinned");old.row.classList.remove("open");old.tag.classList.remove("on")}
   for(const s of slots){
     let push=0;
     if(m&&s!==m&&s.row===m.row&&s.x!==m.x){const d=Math.abs(s.x-m.x);push=Math.sign(s.x-m.x)*Math.max(0,10-d/26)}
     if(s!==m)s.book.style.transform=s.rest(push)}
   if(!m)return;
   m.el.classList.add("open");m.row.classList.add("open");m.book.style.transform=m.open;sharper(m);
-  const t=m.tag;t.innerHTML=`<span>${esc(m.b.title)}</span><i>${esc(m.b.author)}</i><i>${esc(m.b.year)}</i>`;
+  const t=m.tag,u=jfUrl(m.b);if(u)t.href=u;
+  t.innerHTML=`<span>${esc(m.b.title)}</span><i>${esc(m.b.author)}</i><i>${esc(m.b.year)}</i>`+(u?`<span class="go">Open \u2197</span>`:"");
   const tw=t.offsetWidth;t.style.left=clamp(m.mid-tw/2,8,Math.max(8,m.W-tw-8))+"px";t.classList.add("on")}
 
 /* let go: pointer leaves, tap on the wall, Escape. Arrow keys walk along the shelf. */
@@ -464,7 +477,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"){pinned=false;show(null);return}
   const i=slots.findIndex(s=>s.el===document.activeElement);if(i<0)return;
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();slots[clamp(i+(e.key==="ArrowRight"?1:-1),0,slots.length-1)].el.focus()}
-  if(e.key==="Enter"||e.key===" "){e.preventDefault();const u=jfUrl(slots[i].b);if(u)window.open(u,"_blank","noopener");else slots[i].el.click()}});
+  if(e.key===" "){e.preventDefault();slots[i].el.click()}});   // Enter follows the link natively
 
 /* draw once the lettering is ready (or after a second), and again when the frame changes size */
 let lastW=0,lastH=0,timer;
