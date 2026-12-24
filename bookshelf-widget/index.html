@@ -23,6 +23,12 @@ const SETTINGS = {
   lean:      true         // let a book lean at the end of a shelf
 };
 
+/* Clicking a book opens its Jellyfin page (private, Tailscale only, via the
+   shelf proxy). jf in each book line is the Jellyfin item id. */
+const JF_BASE="https://cristobal.tail3dbc25.ts.net/jellyfin/web/#/details?id=";
+const JF_SERVER="&serverId=6040b93cde734e0a8ed3550d8d5e2e19";
+const jfUrl=b=>b.jf?JF_BASE+b.jf+JF_SERVER:null;
+
 /* You can also try a colour from Notion without touching this file:
    add  ?paint=8fc1e3  to the end of the embed address (the colour code without the #). */
 { const m=/[?&]paint=([0-9a-f]{6})\b/i.exec(location.search); if(m) SETTINGS.paint="#"+m[1]; }
@@ -42,79 +48,79 @@ const SETTINGS = {
    }
    ===================================================================== */
 const BOOKS = [
- {title:"Alchemised",cover:"https://covers.openlibrary.org/b/id/15137810-M.jpg",author:"SenLinYu",publisher:"",year:2025,type:"ebook",
+ {title:"Alchemised",jf:"9e2c49c2003522e92b095e9f368260f3",cover:"https://covers.openlibrary.org/b/id/15137810-M.jpg",author:"SenLinYu",publisher:"",year:2025,type:"ebook",
   look:{bg:"#1d3a47",ink:"#e3bd62",acc:"#e3bd62",font:"roman",style:"bars",art:"flask",w:44,h:99}},
- {title:"Shroud",cover:"https://covers.openlibrary.org/b/id/15093927-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2025,type:"ebook",
+ {title:"Shroud",jf:"dc645fe88beac6105da95b8a58e66af1",cover:"https://covers.openlibrary.org/b/id/15093927-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2025,type:"ebook",
   look:{bg:"#2a1f3d",ink:"#f0573f",acc:"#d9c93b",font:"wide",style:"zigzag",art:"eye",w:32,h:95}},
- {title:"The Only One Left",cover:"https://covers.openlibrary.org/b/id/13189306-M.jpg",author:"Riley Sager",publisher:"",year:2023,type:"ebook",
+ {title:"The Only One Left",jf:"a3717913e679db048b63cce3e1502b7c",cover:"https://covers.openlibrary.org/b/id/13189306-M.jpg",author:"Riley Sager",publisher:"",year:2023,type:"ebook",
   look:{bg:"#e8431f",ink:"#3b2a8c",acc:"#3b2a8c",font:"fat",style:"foot",art:"house",w:32,h:92}},
- {title:"Whalefall",cover:"https://covers.openlibrary.org/b/id/13467650-M.jpg",author:"Daniel Kraus",publisher:"",year:2023,type:"ebook",
+ {title:"Whalefall",jf:"2753b70828f701c85935b4ff6108f238",cover:"https://covers.openlibrary.org/b/id/13467650-M.jpg",author:"Daniel Kraus",publisher:"",year:2023,type:"ebook",
   look:{bg:"#0f4a4c",ink:"#e9e4b8",acc:"#3fa69a",font:"wide",style:"waves",art:"whale",w:29,h:96}},
- {title:"Fruit Fly",cover:"https://covers.openlibrary.org/b/id/15286510-M.jpg",author:"Josh Silver",publisher:"",year:2023,type:"ebook",
+ {title:"Fruit Fly",jf:"df115320fd888d06a25d09d211003861",cover:"https://covers.openlibrary.org/b/id/15286510-M.jpg",author:"Josh Silver",publisher:"",year:2023,type:"ebook",
   look:{bg:"#86c81e",ink:"#163d12",acc:"#e8622a",font:"chunky",style:"foot",art:"fly",w:30,h:90}},
- {title:"Hidden Pictures",cover:"https://covers.openlibrary.org/b/id/12775985-M.jpg",author:"Jason Rekulak",publisher:"",year:2022,type:"ebook",
+ {title:"Hidden Pictures",jf:"25d653ba7420e17de7b30f923d9d4083",cover:"https://covers.openlibrary.org/b/id/12775985-M.jpg",author:"Jason Rekulak",publisher:"",year:2022,type:"ebook",
   look:{bg:"#5a2417",ink:"#ff7a4d",acc:"#ff7a4d",font:"tall",style:"cap",art:"pencil",w:32,h:93}},
- {title:"Empire of Pain",cover:"https://covers.openlibrary.org/b/id/10678221-M.jpg",author:"Patrick Radden Keefe",publisher:"",year:2021,type:"ebook",
+ {title:"Empire of Pain",jf:"37d0a51e9a3233f2dac8beab7f9ae4c5",cover:"https://covers.openlibrary.org/b/id/10678221-M.jpg",author:"Patrick Radden Keefe",publisher:"",year:2021,type:"ebook",
   look:{bg:"#2b2612",ink:"#d9c27a",acc:"#d9c27a",font:"fat",style:"split",art:"pill",w:38,h:98}},
- {title:"Piranesi",cover:"https://covers.openlibrary.org/b/id/10226290-M.jpg",author:"Susanna Clarke",publisher:"",year:2020,type:"ebook",
+ {title:"Piranesi",jf:"6d7cef1361d7450774f9162cf4a0b54f",cover:"https://covers.openlibrary.org/b/id/10226290-M.jpg",author:"Susanna Clarke",publisher:"",year:2020,type:"ebook",
   look:{bg:"#2b2148",ink:"#e8a07f",acc:"#e8a07f",font:"roman",style:"bars",art:"column",w:27,h:86}},
- {title:"Dungeon Crawler Carl",cover:"https://covers.openlibrary.org/b/id/15143022-M.jpg",author:"Matt Dinniman",publisher:"",year:2020,type:"ebook",
+ {title:"Dungeon Crawler Carl",jf:"6673de1ad8ba297dd2f1f4fffd34e394",cover:"https://covers.openlibrary.org/b/id/15143022-M.jpg",author:"Matt Dinniman",publisher:"",year:2020,type:"ebook",
   look:{bg:"#16121f",ink:"#f0c24b",acc:"#e8267f",font:"arcade",style:"checks",art:"sword",w:34,h:97}},
- {title:"Iron Gold",cover:"https://covers.openlibrary.org/b/id/14511722-M.jpg",author:"Pierce Brown",publisher:"",year:2018,type:"ebook",
+ {title:"Iron Gold",jf:"34872e325c5978e0f293238f52c55b26",cover:"https://covers.openlibrary.org/b/id/14511722-M.jpg",author:"Pierce Brown",publisher:"",year:2018,type:"ebook",
   look:{bg:"#9fb9c4",ink:"#7a1c12",acc:"#e0541f",font:"anton",style:"cap",art:"flame",w:38,h:94,stack:"rising"}},
- {title:"Stolen Tongues",cover:"https://covers.openlibrary.org/b/id/10313692-M.jpg",author:"Felix Blackwell",publisher:"",year:2017,type:"ebook",
+ {title:"Stolen Tongues",jf:"0663be1217604b47e3ed4ead9782605f",cover:"https://covers.openlibrary.org/b/id/10313692-M.jpg",author:"Felix Blackwell",publisher:"",year:2017,type:"ebook",
   look:{bg:"#d8a53a",ink:"#33240f",acc:"#33240f",font:"gothic",style:"foot",art:"pines",w:27,h:88}},
- {title:"The Nightingale",cover:"https://covers.openlibrary.org/b/id/8314147-M.jpg",author:"Kristin Hannah",publisher:"",year:2015,type:"ebook",
+ {title:"The Nightingale",jf:"9934c070b537f342b6e6b2271773e17d",cover:"https://covers.openlibrary.org/b/id/8314147-M.jpg",author:"Kristin Hannah",publisher:"",year:2015,type:"ebook",
   look:{bg:"#2f4744",ink:"#f0b93a",acc:"#f0b93a",font:"italic",style:"plain",art:"bird",w:34,h:100}},
- {title:"Children of Time",cover:"https://covers.openlibrary.org/b/id/8264706-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2015,type:"ebook",
+ {title:"Children of Time",jf:"04d935c271c9df587803c1bfb9f26569",cover:"https://covers.openlibrary.org/b/id/8264706-M.jpg",author:"Adrian Tchaikovsky",publisher:"",year:2015,type:"ebook",
   look:{bg:"#0d3b2e",ink:"#d6f2dd",acc:"#4fc08a",font:"wide",style:"cap",art:"spider",w:36,h:96}},
- {title:"A Little Life",cover:"https://covers.openlibrary.org/b/id/12065783-M.jpg",author:"Hanya Yanagihara",publisher:"",year:2015,type:"ebook",
+ {title:"A Little Life",jf:"6a9bfe8d0caa39f9639710d440abe4dc",cover:"https://covers.openlibrary.org/b/id/12065783-M.jpg",author:"Hanya Yanagihara",publisher:"",year:2015,type:"ebook",
   look:{bg:"#3d4540",ink:"#f1eee4",acc:"#a9b3a4",font:"fat",style:"plain",art:"drop",w:42,h:98}},
- {title:"A Court of Thorns and Roses",cover:"https://covers.openlibrary.org/b/id/15254465-M.jpg",author:"Sarah J. Maas",publisher:"",year:2015,type:"ebook",
+ {title:"A Court of Thorns and Roses",jf:"9381ce29e2f62feb7673728412a5020a",cover:"https://covers.openlibrary.org/b/id/15254465-M.jpg",author:"Sarah J. Maas",publisher:"",year:2015,type:"ebook",
   look:{bg:"#b3121b",ink:"#ffe2c9",acc:"#1c0b0c",font:"italic",style:"foot",art:"rose",w:34,h:92}},
- {title:"Golden Son",cover:"https://covers.openlibrary.org/b/id/8454351-M.jpg",author:"Pierce Brown",publisher:"",year:2015,type:"ebook",
+ {title:"Golden Son",jf:"f7474bb02d7864790eb49483291dc515",cover:"https://covers.openlibrary.org/b/id/8454351-M.jpg",author:"Pierce Brown",publisher:"",year:2015,type:"ebook",
   look:{bg:"#4a210f",ink:"#f5a524",acc:"#f5a524",font:"anton",style:"cap",art:"laurel",w:34,h:94,stack:"rising"}},
- {title:"Red Rising",cover:"https://covers.openlibrary.org/b/id/7316188-M.jpg",author:"Pierce Brown",publisher:"",year:2014,type:"ebook",
+ {title:"Red Rising",jf:"1eb425b0001bac687830665e4389d2d5",cover:"https://covers.openlibrary.org/b/id/7316188-M.jpg",author:"Pierce Brown",publisher:"",year:2014,type:"ebook",
   look:{bg:"#d63a1c",ink:"#fff0d8",acc:"#6b5a1c",font:"anton",style:"cap",art:"wing",w:32,h:94,stack:"rising"}},
- {title:"The Art of Thinking Clearly",cover:"https://covers.openlibrary.org/b/id/8270423-M.jpg",author:"Rolf Dobelli",publisher:"",year:2013,type:"ebook",
+ {title:"The Art of Thinking Clearly",jf:"16ca700b36098ae62446d8375b665a89",cover:"https://covers.openlibrary.org/b/id/8270423-M.jpg",author:"Rolf Dobelli",publisher:"",year:2013,type:"ebook",
   look:{bg:"#fbe9df",ink:"#1f1b1a",acc:"#c79a2b",font:"tall",style:"plain",art:"ring",w:27,h:84}},
- {title:"Aristotle and Dante Discover the Secrets of the Universe",cover:"https://covers.openlibrary.org/b/id/12313804-M.jpg",author:"Benjamin Alire Sáenz",publisher:"",year:2012,type:"ebook",
+ {title:"Aristotle and Dante Discover the Secrets of the Universe",jf:"bed04386949e24dba7492e2d135d278e",cover:"https://covers.openlibrary.org/b/id/12313804-M.jpg",author:"Benjamin Alire Sáenz",publisher:"",year:2012,type:"ebook",
   look:{bg:"#152238",ink:"#dfe9f2",acc:"#6fb3d9",font:"italic",style:"dots",art:"stars",w:37,h:95}},
- {title:"The Song of Achilles",cover:"https://covers.openlibrary.org/b/id/7098465-M.jpg",author:"Madeline M. Miller",publisher:"",year:2011,type:"ebook",
+ {title:"The Song of Achilles",jf:"269d5d3a154296f6deeea39a75cd541c",cover:"https://covers.openlibrary.org/b/id/7098465-M.jpg",author:"Madeline M. Miller",publisher:"",year:2011,type:"ebook",
   look:{bg:"#a08a1f",ink:"#fff6cf",acc:"#3a3209",font:"roman",style:"bars",art:"lyre",w:33,h:91}},
- {title:"The Egg",cover:"https://covers.openlibrary.org/b/id/8445948-M.jpg",author:"Andy Weir",publisher:"",year:2009,type:"ebook",
+ {title:"The Egg",jf:"fae470f070dd357065424d9a82d07763",cover:"https://covers.openlibrary.org/b/id/8445948-M.jpg",author:"Andy Weir",publisher:"",year:2009,type:"ebook",
   look:{bg:"#dfe5d2",ink:"#26312a",acc:"#3d7f78",font:"fat",style:"plain",art:"egg",w:21,h:79}},
- {title:"Mistborn",cover:"https://covers.openlibrary.org/b/id/11329782-M.jpg",author:"Brandon Sanderson",publisher:"",year:2006,type:"ebook",
+ {title:"Mistborn",jf:"5c8591c4eac7fb7000072506bcda8082",cover:"https://covers.openlibrary.org/b/id/11329782-M.jpg",author:"Brandon Sanderson",publisher:"",year:2006,type:"ebook",
   look:{bg:"#7a5a45",ink:"#f7e9d6",acc:"#2c1c14",font:"deco",style:"foot",art:"mist",w:42,h:93}},
- {title:"Tuesdays with Morrie",cover:"https://covers.openlibrary.org/b/id/12560417-M.jpg",author:"Mitch Albom",publisher:"",year:1997,type:"ebook",
+ {title:"Tuesdays with Morrie",jf:"a1d4c3cbf51e7064cde9ce538dc0cd2c",cover:"https://covers.openlibrary.org/b/id/12560417-M.jpg",author:"Mitch Albom",publisher:"",year:1997,type:"ebook",
   look:{bg:"#cdbcb4",ink:"#7c2340",acc:"#5b4a86",font:"italic",style:"label",art:"cup",w:24,h:80}},
- {title:"The Rise of Endymion",cover:"https://covers.openlibrary.org/b/id/4910012-M.jpg",author:"Dan Simmons",publisher:"",year:1997,type:"ebook",
+ {title:"The Rise of Endymion",jf:"d23845d6bde6968ac976b070f6dfcc0b",cover:"https://covers.openlibrary.org/b/id/4910012-M.jpg",author:"Dan Simmons",publisher:"",year:1997,type:"ebook",
   look:{bg:"#4a2352",ink:"#f3d9ee",acc:"#e07fc0",font:"retro",style:"split",art:"sunrise",w:40,h:97}},
- {title:"Endymion",cover:"https://covers.openlibrary.org/b/id/975059-M.jpg",author:"Dan Simmons",publisher:"",year:1996,type:"ebook",
+ {title:"Endymion",jf:"7adbe9a18a26a671d9e5c9a4bdc6975e",cover:"https://covers.openlibrary.org/b/id/975059-M.jpg",author:"Dan Simmons",publisher:"",year:1996,type:"ebook",
   look:{bg:"#8d7cc4",ink:"#1f1838",acc:"#cfe0da",font:"retro",style:"split",art:"moon",w:36,h:97}},
- {title:"A Game of Thrones",cover:"https://covers.openlibrary.org/b/id/9269962-M.jpg",author:"George R. R. Martin",publisher:"",year:1996,type:"ebook",
+ {title:"A Game of Thrones",jf:"6f627531bc1c18f9229f6095d1910eed",cover:"https://covers.openlibrary.org/b/id/9269962-M.jpg",author:"George R. R. Martin",publisher:"",year:1996,type:"ebook",
   look:{bg:"#c9c0a6",ink:"#7d1a17",acc:"#3a3b38",font:"roman",style:"foot",art:"crown",w:44,h:94}},
- {title:"The Fall of Hyperion",cover:"https://covers.openlibrary.org/b/id/484900-M.jpg",author:"Dan Simmons",publisher:"",year:1990,type:"ebook",
+ {title:"The Fall of Hyperion",jf:"cf159156dd4b3a7605ce418cf5ef8979",cover:"https://covers.openlibrary.org/b/id/484900-M.jpg",author:"Dan Simmons",publisher:"",year:1990,type:"ebook",
   look:{bg:"#1a1512",ink:"#f04a32",acc:"#f0a92e",font:"retro",style:"split",art:"meteor",w:35,h:97}},
- {title:"Hyperion",cover:"https://covers.openlibrary.org/b/id/380332-M.jpg",author:"Dan Simmons",publisher:"",year:1989,type:"ebook",
+ {title:"Hyperion",jf:"686fab75e68b51f254733dd6ba07222a",cover:"https://covers.openlibrary.org/b/id/380332-M.jpg",author:"Dan Simmons",publisher:"",year:1989,type:"ebook",
   look:{bg:"#f2c21b",ink:"#17443f",acc:"#1f6a60",font:"retro",style:"split",art:"sun",w:34,h:97}},
- {title:"The Alchemist",cover:"https://covers.openlibrary.org/b/id/11556106-M.jpg",author:"Paulo Coelho",publisher:"",year:1988,type:"ebook",
+ {title:"The Alchemist",jf:"1bd846f36a548cf50f783c57ea20d2a3",cover:"https://covers.openlibrary.org/b/id/11556106-M.jpg",author:"Paulo Coelho",publisher:"",year:1988,type:"ebook",
   look:{bg:"#e9dfc0",ink:"#8c2f1d",acc:"#4d7f94",font:"deco",style:"foot",art:"pyramid",w:24,h:83}},
- {title:"Neuromancer",cover:"https://covers.openlibrary.org/b/id/283860-M.jpg",author:"William Gibson",publisher:"",year:1984,type:"ebook",
+ {title:"Neuromancer",jf:"8b9e0ff6f9bf0720fb4e4d66c14fb053",cover:"https://covers.openlibrary.org/b/id/283860-M.jpg",author:"William Gibson",publisher:"",year:1984,type:"ebook",
   look:{bg:"#1f5f96",ink:"#d3f4ff",acc:"#0c2742",font:"mono",style:"checks",art:"chip",w:28,h:87}},
- {title:"Pet Sematary",cover:"https://covers.openlibrary.org/b/id/12015500-M.jpg",author:"Stephen King",publisher:"",year:1983,type:"ebook",
+ {title:"Pet Sematary",jf:"e8a32ccc3a900f45736f5686ff54ac61",cover:"https://covers.openlibrary.org/b/id/12015500-M.jpg",author:"Stephen King",publisher:"",year:1983,type:"ebook",
   look:{bg:"#2a0c0d",ink:"#f2ded0",acc:"#d3231c",font:"gothic",style:"cap",art:"paw",w:36,h:89}},
- {title:"Cosmos",cover:"https://covers.openlibrary.org/b/id/8283901-M.jpg",author:"Carl Sagan",publisher:"",year:1980,type:"ebook",
+ {title:"Cosmos",jf:"5056411d9e0fd43d326a549fb44acc41",cover:"https://covers.openlibrary.org/b/id/8283901-M.jpg",author:"Carl Sagan",publisher:"",year:1980,type:"ebook",
   look:{bg:"#2c1f4f",ink:"#f7b7a0",acc:"#e2543a",font:"deco",style:"dots",art:"planet",w:33,h:96}},
- {title:"Dune",cover:"https://covers.openlibrary.org/b/id/11481354-M.jpg",author:"Frank Herbert",publisher:"",year:1965,type:"ebook",
+ {title:"Dune",jf:"043a2427b035a4ca6468eef0a146e1f6",cover:"https://covers.openlibrary.org/b/id/11481354-M.jpg",author:"Frank Herbert",publisher:"",year:1965,type:"ebook",
   look:{bg:"#e07b28",ink:"#3a2340",acc:"#5f5474",font:"anton",style:"waves",art:"dune",w:40,h:90}},
- {title:"Atlas Shrugged",cover:"https://covers.openlibrary.org/b/id/362277-M.jpg",author:"Ayn Rand",publisher:"",year:1957,type:"ebook",
+ {title:"Atlas Shrugged",jf:"a0fad416bcf514ca9a806b843f3c82b4",cover:"https://covers.openlibrary.org/b/id/362277-M.jpg",author:"Ayn Rand",publisher:"",year:1957,type:"ebook",
   look:{bg:"#4f7a5b",ink:"#fdf3dc",acc:"#e2492f",font:"tall",style:"cap",art:"globe",w:46,h:91}},
- {title:"The Lord of the Rings",cover:"https://covers.openlibrary.org/b/id/14625765-M.jpg",author:"J.R.R. Tolkien",publisher:"",year:1954,type:"ebook",
+ {title:"The Lord of the Rings",jf:"354c7533d7c6b1ad4b9ea34ab6133127",cover:"https://covers.openlibrary.org/b/id/14625765-M.jpg",author:"J.R.R. Tolkien",publisher:"",year:1954,type:"ebook",
   look:{bg:"#6e1a1c",ink:"#e6c77b",acc:"#e6c77b",font:"roman",style:"bars",art:"ring",w:46,h:100}},
- {title:"Man's Search for Meaning",cover:"https://covers.openlibrary.org/b/id/11203708-M.jpg",author:"Viktor E. Frankl",publisher:"",year:1946,type:"ebook",
+ {title:"Man's Search for Meaning",jf:"2e96de263eec862412ab8e584d511ff2",cover:"https://covers.openlibrary.org/b/id/11203708-M.jpg",author:"Viktor E. Frankl",publisher:"",year:1946,type:"ebook",
   look:{bg:"#4b3563",ink:"#ffd2b8",acc:"#f0805a",font:"tall",style:"foot",art:"wire",w:25,h:82}},
- {title:"Narrative of the Life of Frederick Douglass",cover:"https://covers.openlibrary.org/b/id/8247724-M.jpg",author:"Frederick Douglass",publisher:"",year:1845,type:"ebook",
+ {title:"Narrative of the Life of Frederick Douglass",jf:"d17f361f9bbd4ac02c18aebc372e0889",cover:"https://covers.openlibrary.org/b/id/8247724-M.jpg",author:"Frederick Douglass",publisher:"",year:1845,type:"ebook",
   look:{bg:"#5b3413",ink:"#f3d9a4",acc:"#f3d9a4",font:"fat",style:"label",art:"chain",w:30,h:88}}
 ];
 /* =====================  END OF THE EASY PART  ===================== */
@@ -393,7 +399,7 @@ function build(){
 
 function addSlot(row,tag,q,o){
   const {b,w,h}=q,L=b.look,el=document.createElement("div");
-  el.className="slot";el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label",`${b.title}, ${b.author}, ${b.year}`);
+  el.className="slot";el.tabIndex=0;el.setAttribute("role","button");el.setAttribute("aria-label",`${b.title}, ${b.author}, ${b.year}. Open in Jellyfin`);el.title="Open in Jellyfin";
   el.style.cssText=`left:${o.x}px;bottom:${o.y}px;width:${o.sw+GAP}px;height:${o.sh}px`;
   /* rest position: the book sits in the middle of its slot, turned if it lies flat or leans */
   const cx=o.sw/2,cy=o.sh/2,rz=o.flat?-90:-o.lean*180/Math.PI;
@@ -419,7 +425,14 @@ function addSlot(row,tag,q,o){
   const me={el,row,tag,b,book:el.querySelector(".book"),coverEl:el.querySelector(".cover"),rest,open,
     mid:target,x:o.x+cx,W:o.W,flat:o.flat,y:o.y};
   el.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!pinned)show(me)});
-  el.addEventListener("click",()=>{if(current===me&&pinned){pinned=false;show(null)}else{show(me);pinned=true}});
+  let downType="mouse";
+  el.addEventListener("pointerdown",e=>{downType=e.pointerType});
+  el.addEventListener("click",()=>{
+    const url=jfUrl(b);
+    /* mouse: hover already pulled it out, click opens Jellyfin.
+       touch: first tap pulls it out, second tap opens. */
+    if(url&&(downType==="mouse"||(current===me&&pinned))){window.open(url,"_blank","noopener");return}
+    if(current===me&&pinned){pinned=false;show(null)}else{show(me);pinned=true}});
   el.addEventListener("focus",()=>{if(el.matches(":focus-visible")){pinned=false;show(me)}});
   slots.push(me);row.append(el);loadCover(me)}
 
@@ -451,7 +464,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"){pinned=false;show(null);return}
   const i=slots.findIndex(s=>s.el===document.activeElement);if(i<0)return;
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();slots[clamp(i+(e.key==="ArrowRight"?1:-1),0,slots.length-1)].el.focus()}
-  if(e.key==="Enter"||e.key===" "){e.preventDefault();slots[i].el.click()}});
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();const u=jfUrl(slots[i].b);if(u)window.open(u,"_blank","noopener");else slots[i].el.click()}});
 
 /* draw once the lettering is ready (or after a second), and again when the frame changes size */
 let lastW=0,lastH=0,timer;
