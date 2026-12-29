@@ -72,6 +72,10 @@ body:not(.home) .bar{background:rgba(23,18,33,.9);-webkit-backdrop-filter:blur(1
 .new i{font-style:normal;line-height:28px;background:var(--bg);color:var(--use);padding:0 13px;border-radius:999px;margin-right:4px}
 .new a{padding:0 10px}
 .new a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.flagships{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 16px 14px calc(var(--shaft) + 14px);background:var(--bg)}
+.flagships h2{font:700 15px/1 var(--sign);color:var(--chip);margin-right:4px}
+.flagships a{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:11px 18px;font:700 15px/1 var(--sign);transition:border-color .15s,transform .15s}
+.flagships a:hover,.flagships a:focus-visible{border-color:var(--accent);transform:translateY(-2px)}
 .floors{position:relative;overflow:hidden}
 .floor{position:relative;display:block;overflow:hidden}
 .floor .w{position:absolute;left:calc(var(--shaft) + 14px);top:7px;font:700 46px/1.1 var(--sign);letter-spacing:-.02em;transition:transform .18s ease-out}
@@ -134,6 +138,7 @@ body.home main{padding-bottom:0}
   .floor .n{right:auto;left:calc(var(--shaft) + 25px);top:20px;font-size:19px}
   .surface h1,.new{left:calc(var(--shaft) + 20px)}
   .new{font-size:18px}
+  .flagships{padding:16px 24px 16px calc(var(--shaft) + 20px)}
   .deep{padding:34px 24px 60px calc(var(--shaft) + 22px)}
   .sites{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
   .sites a{font-size:17px;padding:16px}
@@ -174,7 +179,11 @@ body.home main{padding-bottom:0}
    THINGS YOU MIGHT WANT TO CHANGE
    ============================================================ */
 const DAD_SITE_NAME = "Mark my words";      // the name on your dad's site link
-const NEW_THINGS = ["Closet", "Stash", "My Cabinet", "Digital Bookshelf"];  // shown in the snow at the top
+const NEW_THINGS = ["Polilla", "Stash", "My Cabinet", "Digital Bookshelf"];  // shown in the snow at the top
+const FLAGSHIP_APPS = [  // plain buttons under the snow
+  {name:"Polilla", link:"https://heycristobal.com/fashion-rack/"},
+  {name:"Lamplight", link:"https://heycristobal.com/Lamplight/"},
+];
 const SNOW_AMOUNT = 60;                     // snowflakes at the top, 0 for none
 const CAT_SPEED = 5;                        // how fast the cats walk
 const LIFT_FOLLOWS_SCROLL = true;           // false parks the lift at the top floor
@@ -202,7 +211,7 @@ const FLOORS = [
     {name:"Cue", kind:"Post scheduler", link:"https://heycristobal.com/Twostorycaptions/", about:"Plan, write and schedule social posts.", words:"TwoStoryCaptions captions instagram tiktok social calendar", art:"\"...\"\n#tag"},
   ]},
   { name:"Home", items:[
-    {name:"Closet", kind:"Wardrobe", link:"https://heycristobal.com/fashion-rack/", about:"Your clothes on a rail. Pull a piece off and build an outfit.", words:"clothes outfit fashion rack", art:" ?  ?  ?\n/|\\ |  |"},
+    {name:"Polilla", kind:"Wardrobe", link:"https://heycristobal.com/fashion-rack/", about:"Your clothes on a rail. Pull a piece off and build an outfit.", words:"closet clothes outfit fashion rack moth", art:" ?  ?  ?\n/|\\ |  |"},
     {name:"Stash", kind:"Home inventory", link:"https://heycristobal.com/my-stuff/", about:"The things you keep at home, as stickers on a board.", words:"my stuff belongings inventory", art:" .-. .-.\n(x3)(x1)"},
     {name:"Little Folders", kind:"Collections", link:"https://heycristobal.com/tools/little-folders/", about:"Tiny folders for photos and notes.", words:"organizer pocketful notes", art:"[__]\n[__]"},
     {name:"Walking Trails", kind:"Map", link:"https://heycristobal.com/vault/labelle-walking-trails/", about:"Walking trails close to home.", words:"hike walk map", art:" /\\  .\n/  \\_.'\n  .'"},
@@ -689,6 +698,7 @@ function showHome(){
   document.body.className="home"; document.body.removeAttribute("style");
   const fresh=NEW_THINGS.map(n=>every.find(i=>i.name==n)).filter(Boolean);
   main.innerHTML=`<section class="surface"><canvas aria-hidden="true"></canvas><h1>Vault<span class="dot">.</span></h1><div class="new"><i>New</i>${fresh.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</div></section>
+  <section class="flagships" aria-label="Flagship apps"><h2>Flagship apps</h2>${FLAGSHIP_APPS.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</section>
   <nav class="floors" aria-label="Floors">${FLOORS.map(f=>`<a class="floor" href="#${f.id}" data-id="${f.id}" style="--c:var(--${f.id})"><canvas aria-hidden="true"></canvas><span class="w">${f.name}<span class="dot">.</span></span><span class="n">${things(f).length}</span></a>`).join("")}<canvas id="shaft" aria-hidden="true" style="position:absolute;left:0;top:0;z-index:2;pointer-events:none"></canvas><canvas id="cabin" aria-hidden="true"></canvas></nav>
   <section class="deep"><div class="sites">${SITES.map(s=>`<a href="${esc(s.link)}">${esc(s.name)}</a>`).join("")}</div><details class="marks"><summary>Bookmarks</summary><div>${BOOKMARKS.map(([n,u])=>`<a href="${esc(u)}">${esc(n)}</a>`).join("")}</div></details></section>`;
   layout(); scrollTo(0,homeY);
