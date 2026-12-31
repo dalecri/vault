@@ -5283,23 +5283,59 @@ function App({hello = ''}) {
                   const rawSrc = block.getAttribute('src') || block.getAttribute('href') || block.getAttributeNS?.('http://www.w3.org/1999/xlink', 'href') || '';
                   const fileName = decodeURIComponent((rawSrc.split('#')[0].split('/').pop() || '')).toLowerCase();
                   const wAttr = parseInt(block.getAttribute('width') || '', 10), hAttr = parseInt(block.getAttribute('height') || '', 10);
-                  if (!rawSrc || /spacer|blank|pixel|tracking/.test(fileName) || (wAttr > 0 && wAttr < 40) || (hAttr > 0 && hAttr < 40)) continue;
+                  if (!rawSrc || /spacer|blank|pixel|tracking/.test(fileName) || /^cover/.test(fileName) || /^logo\./.test(fileName) || (wAttr > 0 && wAttr < 40) || (hAttr > 0 && hAttr < 40)) continue;
                   if (coverName && fileName === coverName) continue;
                   if (extractedPlates.length >= 160 || platesBytes > 12000000) continue;
                   let blob = null;
                   try {
                     if (/^(blob:|data:)/.test(rawSrc)) blob = await (await fetch(rawSrc)).blob();
                     else {
-                      const clean = decodeURIComponent(rawSrc.split('#')[0]);
-                      const dir = (item.href || '').split('/').slice(0, -1).join('/');
-                      const candidates = [clean, clean.replace(/^\.\//, ''), dir ? dir + '/' + clean : clean, clean.split('/').pop()];
+                      // Resolve ../Images/... against the spine document's folder.
+                      // epub.js archive paths are absolute ("/OEBPS/Images/x.jpg"):
+                      // getBlob strips the first character, so a relative candidate
+                      // like "../Images/x.jpg" or "OEBPS/Text/../Images/x.jpg" never
+                      // matches a zip entry. Normalize first, then look the entry up
+                      // in the zip directly, with getBlob("/" + path) as fallback.
+                      const clean = decodeURIComponent(rawSrc.split('#')[0].split('?')[0]);
+                      const hrefPath = decodeURIComponent((item.href || '').split('#')[0]).replace(/^\//, '');
+                      const dirParts = hrefPath.split('/').slice(0, -1);
+                      const resolve = srcPath => {
+                        const parts = srcPath.startsWith('/') ? [] : [...dirParts];
+                        for (const seg of srcPath.split('/')) {
+                          if (!seg || seg === '.') continue;
+                          if (seg === '..') parts.pop(); else parts.push(seg);
+                        }
+                        return parts.join('/');
+                      };
+                      const resolved = resolve(clean);
+                      const candidates = [...new Set([resolved, resolve('/' + clean.replace(/^\.?\//, '')), clean.replace(/^\.?\//, '')])];
+                      const mime = {jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml'}[(fileName.split('.').pop() || '')] || 'image/jpeg';
+                      const zip = book.archive && book.archive.zip;
                       for (const cand of candidates) {
-                        try { blob = await book.archive.getBlob(cand); if (blob) break; } catch (e) { /* try next path */ }
+                        if (blob) break;
+                        try {
+                          const entry = zip && zip.file(cand);
+                          if (entry) blob = new Blob([await entry.async('uint8array')], {type: mime});
+                        } catch (e) { /* try next path */ }
+                      }
+                      if (!blob && zip && zip.files) {
+                        // Last resort: unique zip entry ending with the image filename.
+                        const hits = Object.keys(zip.files).filter(name => name.toLowerCase().endsWith('/' + fileName));
+                        if (hits.length === 1) {
+                          try { blob = new Blob([await zip.file(hits[0]).async('uint8array')], {type: mime}); } catch (e) { /* give up on this plate */ }
+                        }
+                      }
+                      if (!blob) {
+                        for (const cand of candidates) {
+                          try { blob = await book.archive.getBlob('/' + cand); if (blob) break; } catch (e) { /* try next path */ }
+                        }
                       }
                     }
                   } catch (e) { blob = null; }
                   const src = blob ? await plateDataUrl(blob) : null;
-                  if (!src || extractedPlates.some(pl => pl.src === src)) continue;
+                  // The same ornament/signature may legitimately recur at several
+                  // positions; only drop an exact repeat at the same word index.
+                  if (!src || extractedPlates.some(pl => pl.src === src && pl.index === baseIndex + cleanWords.length)) continue;
                   const fig = block.closest?.('figure');
                   const caption = ((fig?.querySelector?.('figcaption')?.textContent || '') || block.getAttribute('alt') || block.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 500);
                   extractedPlates.push({index: baseIndex + cleanWords.length, src, caption});
@@ -5344,7 +5380,7 @@ function App({hello = ''}) {
           const dup = prev.find(b => b.title.trim().toLowerCase() === title.trim().toLowerCase() && (b.author || '').trim().toLowerCase() === (author || '').trim().toLowerCase());
           if (dup) {
             wasDuplicate = true;
-            if (!dup.plates?.length && localBook.plates?.length) {
+            if (localBook.plates?.length && localBook.plates.length > (dup.plates?.length || 0)) {
               mergedBook = {...dup, plates: localBook.plates, cover: dup.cover || localBook.cover};
               return prev.map(b => b.id === dup.id ? mergedBook : b);
             }
@@ -5354,11 +5390,11 @@ function App({hello = ''}) {
         });
         if (wasDuplicate) {
           if (mergedBook) await idbPutBook(mergedBook).catch(err => console.error('Could not save plates to device storage:', err));
-          resolve({ok: true, duplicate: !mergedBook, title});
+          resolve({ok: true, duplicate: !mergedBook, title, plates: mergedBook ? mergedBook.plates.length : (localBook.plates?.length || 0)});
           return;
         }
         await idbPutBook(localBook).catch(err => console.error('Could not save book to device storage:', err));
-        resolve({ok: true});
+        resolve({ok: true, title, plates: localBook.plates?.length || 0});
       } catch (error) {
         console.error("Error parsing epub:", error);
         resolve({ok: false, name: file.name});
@@ -5434,14 +5470,17 @@ function App({hello = ''}) {
     setIsParsing(true);
     const failed = [];
     const duplicates = [];
+    const plateNotes = [];
     for (const file of files) {
       const result = /\.epub$/i.test(file.name) ? await parseEpubFile(file) : await parseDocumentFile(file);
       if (!result.ok) failed.push(result.name);
       else if (result.duplicate) duplicates.push(result.title);
+      else if (result.plates) plateNotes.push(`${result.title}: ${result.plates} illustration plates`);
     }
     setIsParsing(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
     const messages = [];
+    if (plateNotes.length > 0) messages.push(plateNotes.join('. ') + '.');
     if (duplicates.length > 0) messages.push(`Already on your shelf, skipped: ${duplicates.join(', ')}.`);
     if (failed.length > 0) messages.push(`Couldn't read ${failed.length === 1 ? 'this file' : 'these files'}: ${failed.join(', ')}. `);
     if (messages.length > 0) setToast(messages.join(' '));
