@@ -568,12 +568,17 @@
     .flow p.gap { text-align:center; letter-spacing:.5em; padding:var(--line) 0; opacity:.5; line-height:var(--line); }
     .flow h3 { font-size:1.4em; line-height:calc(var(--line) * 1); font-weight:600; padding:var(--line) 0; text-align:left; break-after:avoid; break-inside:avoid; -webkit-hyphens:manual; hyphens:manual; } .flow h3:first-child { padding-top:0; }
     .flow .end { display:inline-block; width:0; height:0; }
-    .flow .inline-plate { margin:calc(var(--line) * .75) 0; break-inside:avoid; -webkit-column-break-inside:avoid; text-align:center; text-indent:0; }
-    .flow .inline-plate button { display:block; width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .flow .inline-plate button:focus-visible { outline:2px solid var(--accent); outline-offset:4px; border-radius:14px; }
-    .flow .inline-plate img { display:block; width:auto; max-width:100%; height:auto; max-height:min(58dvh, calc(var(--text-h, 64vh) * .72)); margin:0 auto; object-fit:contain; border-radius:14px; background:var(--well); }
-    .flow .inline-plate figcaption { padding-top:calc(var(--line) * .35); font-size:.84em; line-height:1.45; text-align:center; color:color-mix(in srgb, var(--ink) 76%, var(--bg)); overflow-wrap:break-word; }
+    .flow .inline-plate { margin:calc(var(--line) * .75) 0; break-inside:avoid; -webkit-column-break-inside:avoid; text-align:center; text-indent:0; animation:plate-inline-in .5s var(--glide) backwards; }
+    .flow .inline-plate button { display:block; width:100%; margin:0; padding:10px; border:0; border-radius:22px; background:var(--card); color:inherit; font:inherit; cursor:pointer; box-shadow:var(--shadow), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); transition:transform .3s var(--spring); -webkit-tap-highlight-color:transparent; }
+    .flow .inline-plate button:active { transform:scale(.985); }
+    .flow .inline-plate button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .flow .inline-plate img { display:block; width:auto; max-width:100%; height:auto; max-height:min(58dvh, calc(var(--text-h, 64vh) * .72)); margin:0 auto; object-fit:contain; border-radius:14px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+    .flow .inline-plate figcaption { padding:calc(var(--line) * .32) 6px calc(var(--line) * .1); font-family:'Lexend','Inter',sans-serif; font-size:.78em; line-height:1.45; text-align:center; color:var(--soft); overflow-wrap:break-word; }
+    .flow.long .inline-plate { animation:none; opacity:0; transform:translateY(26px); transition:opacity .55s var(--glide), transform .55s var(--glide); }
+    .flow.long .inline-plate.plate-seen { opacity:1; transform:none; }
     .flow.long .inline-plate img { max-height:min(72dvh, 760px); }
+    @keyframes plate-inline-in { from { opacity:0; transform:translateY(26px); } }
+    @media (prefers-reduced-motion:reduce) { .flow .inline-plate { animation:none; } .flow.long .inline-plate { opacity:1; transform:none; transition:none; } }
     .flow .inline-plate + p { text-indent:0; }
     .plate { height:var(--text-h); break-after:column; break-inside:avoid; -webkit-column-break-after:always; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding-bottom:calc(var(--line) * 2); color:var(--ink); }
     .ascii { display:inline-grid; flex:none; text-align:left; text-indent:0; white-space:pre; font:700 min(19px, calc(var(--t) * .046), calc(var(--text-h, 900px) * .036))/1.12 'Space Mono', monospace; letter-spacing:0; color:var(--accent); -webkit-user-select:none; user-select:none; } .ascii > span { grid-area:1/1; }
@@ -651,17 +656,25 @@
     .keys .sheet.on { bottom:calc(var(--keys) + 8px); height:auto; max-height:calc(var(--seen) - max(16px, env(safe-area-inset-top)) - 8px); } .keys .sheet.on:has(.find-list) { height:680px; }
     .flow .found { background:color-mix(in srgb, var(--accent) 26%, transparent); } .flow .found.now { background:var(--accent); color:var(--on-accent); }
     .line u.plate-mark { width:7px; height:7px; border-radius:2px; background:var(--accent); opacity:.95; transform:translate(-50%,-50%) rotate(45deg); }
-    .plate-overlay { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:18px; background:color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(10px); }
-    .plate-card { width:min(560px,100%); max-height:calc(100dvh - 36px); overflow-y:auto; padding:16px; border-radius:28px; background:var(--card); color:var(--ink); box-shadow:var(--shadow); text-align:center; }
-    .plate-card img { display:block; width:100%; max-height:58dvh; object-fit:contain; border-radius:18px; background:var(--well); }
-    .plate-card figcaption { padding:14px 8px 4px; font-family:var(--font-display); font-size:17px; line-height:1.45; }
-    .plate-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-top:14px; }
-    .plate-actions button { min-height:48px; padding:0 20px; border-radius:999px; background:var(--well); color:var(--ink); font-weight:600; }
-    .plate-actions button.main { background:var(--accent); color:var(--on-accent); }
+    .plate-overlay { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom)); background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%), color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); animation:plate-scrim-in .4s ease backwards; }
+    .plate-card { width:min(560px,100%); max-height:calc(100dvh - 28px); overflow-y:auto; overscroll-behavior:contain; margin:0; padding:14px 14px 18px; border-radius:30px; background:var(--card); color:var(--ink); box-shadow:var(--shadow), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); text-align:center; animation:plate-card-in .5s var(--glide) backwards; }
+    .plate-card img { display:block; width:100%; max-height:56dvh; object-fit:contain; border-radius:20px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); animation:plate-img-in .65s var(--glide) backwards; }
+    .plate-kicker { display:flex; align-items:center; justify-content:center; gap:8px; padding-top:16px; font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
+    .plate-kicker i { width:7px; height:7px; flex:none; border-radius:2px; background:var(--accent); transform:rotate(45deg); }
+    .plate-card figcaption { padding:8px 10px 2px; font-family:'Fraunces',serif; font-size:19px; font-weight:600; letter-spacing:-.01em; line-height:1.4; text-wrap:balance; overflow-wrap:break-word; }
+    .plate-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-top:16px; }
+    .plate-actions button { min-height:48px; padding:0 22px; border-radius:24px; background:var(--well); color:var(--ink); font-size:16px; font-weight:600; transition:transform .3s var(--spring), background .2s; }
+    .plate-actions button:active { transform:scale(.95); }
+    .plate-actions button.main { min-height:54px; padding:0 30px; border-radius:27px; background:var(--accent); color:var(--on-accent); }
+    @keyframes plate-scrim-in { from { opacity:0; } }
+    @keyframes plate-card-in { from { opacity:0; transform:translateY(46px) scale(.985); } }
+    @keyframes plate-img-in { from { opacity:.4; transform:scale(1.025); } }
     .plate-gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:12px; padding:6px 0 18px; }
-    .plate-gallery button { padding:8px; border-radius:18px; background:var(--well); color:var(--ink); text-align:left; }
-    .plate-gallery img { display:block; width:100%; height:118px; object-fit:cover; border-radius:12px; background:var(--card); }
-    .plate-gallery span { display:block; padding-top:7px; font-size:13px; line-height:1.35; }
+    .plate-gallery button { padding:8px 8px 10px; border-radius:20px; background:var(--card); color:var(--ink); text-align:left; box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent); transition:transform .3s var(--spring); animation:grow-in .45s var(--glide) backwards; }
+    .plate-gallery button:active { transform:scale(.96); }
+    .plate-gallery img { display:block; width:100%; height:118px; object-fit:cover; border-radius:14px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+    .plate-gallery span { display:block; padding:8px 4px 0; font-size:13px; font-weight:500; line-height:1.35; color:var(--soft); overflow-wrap:break-word; }
+    @media (prefers-reduced-motion:reduce) { .plate-overlay, .plate-card, .plate-card img, .plate-gallery button { animation:none; } }
     .found-bar { position:fixed; z-index:24; left:50%; bottom:max(10px, env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; max-width:calc(100% - 16px); height:52px; padding:0 4px; border-radius:26px; background:var(--card); color:var(--ink); box-shadow:var(--lift); white-space:nowrap; animation:found-in .4s var(--glide); }
     .found-bar.flat { bottom:auto; top:max(8px, env(safe-area-inset-top)); } .found-bar .round { width:44px; height:44px; } .found-bar .flip { transform:scaleX(-1); }
     .found-at { min-height:44px; padding:0 2px; font-size:15px; font-variant-numeric:tabular-nums; } .found-home { min-height:40px; margin-left:8px; padding:0 15px; border-radius:20px; background:var(--accent); color:var(--on-accent); font-size:15px; font-weight:600; }
@@ -4491,6 +4504,11 @@ const BookScroll = ({book, at, theme, sky, font, size, align, lang, marks, picke
     const part = body.current.children[i]; if (!part || part.firstChild) return false;
     const el = box.current, above = part.getBoundingClientRect().top < el.getBoundingClientRect().top + 1 && i < sectionAt(sections, own.current), tall = el.scrollHeight, y = el.scrollTop;
     part.innerHTML = sectionHTML(book.words, sections[i], {look, ownLetters, plates: book.plates || [], showPlates}); part.className = '';
+    part.querySelectorAll('.inline-plate').forEach(el => {
+      if (!('IntersectionObserver' in window)) { el.classList.add('plate-seen'); return; }
+      const io = new IntersectionObserver(hits => hits.forEach(hit => { if (hit.isIntersecting) { el.classList.add('plate-seen'); io.disconnect(); } }), {root: box.current, rootMargin: '12% 0px', threshold: 0.08});
+      io.observe(el);
+    });
     if (latest.current.marks.length) paintMarks(part, latest.current.marks);
     if (latest.current.found) paintFound(part, latest.current.found);
     if (above) { el.scrollTop = y + el.scrollHeight - tall; mute.current = seen.current = el.scrollTop; }
@@ -6146,7 +6164,7 @@ function App({hello = ''}) {
   const contentsSheet = h(Sheet, {open: !!activeBook && showChapters, onClose: () => setShowChapters(false), title: activeBook ? activeBook.title.split(/[;:]/)[0] : 'Contents'}, activeBook && h(React.Fragment, null,
     h(FindInBook, {key: activeBook.id, book: activeBook, query, onQuery: setQuery, place: peek ? peek.from : wordIndex, now: peek?.hits[peek.n], wantsKeys: findKeys, who: catHere, theme: readerTheme, onPick: openHit,
       tabs: h(Seg, {value: contentsTab, onChange: setContentsTab, options: [['chapters', 'Chapters'], ['marks', marks.length ? `Highlights (${marks.length})` : 'Highlights'], ...((activeBook.plates || []).length ? [['plates', `Plates (${activeBook.plates.length})`]] : [])]})},
-    contentsTab === 'plates' && (activeBook.plates || []).length ? h('div', {className: 'plate-gallery'}, activeBook.plates.map((pl, i) => h('button', {key: i, type: 'button', onClick: () => { setShowChapters(false); jumpTo(pl.index); setPlateCard({plate: pl, n: i, resume: false}); }}, h('img', {src: pl.src, alt: pl.caption || 'Illustration ' + (i + 1)}), h('span', null, pl.caption || 'Illustration ' + (i + 1)))))
+    contentsTab === 'plates' && (activeBook.plates || []).length ? h('div', {className: 'plate-gallery'}, activeBook.plates.map((pl, i) => h('button', {key: i, type: 'button', style: {animationDelay: Math.min(i, 10) * 45 + 'ms'}, onClick: () => { setShowChapters(false); jumpTo(pl.index); setPlateCard({plate: pl, n: i, resume: false}); }}, h('img', {src: pl.src, alt: pl.caption || 'Illustration ' + (i + 1)}), h('span', null, pl.caption || 'Illustration ' + (i + 1)))))
       : contentsTab === 'chapters' ? h('div', {className: 'chapters', ref: el => { if (el && !el.dataset.ready) { el.dataset.ready = '1'; el.querySelector('.here')?.scrollIntoView({block: 'center'}); } }}, (activeBook.chapters || []).map((c, i) => h('button', {key: i, type: 'button', className: i === Math.max(0, currentChapterIdx) ? 'here' : '', onClick: () => jumpTo(c.index)}, h('span', null, niceTitle(c.title)), h('small', null, minutesText(((activeBook.chapters[i + 1]?.index ?? words.length) - c.index) / wpm)))))
       : marks.length ? marks.map(m => h(MarkRow, {key: m.start, mark: m, text: joinWords(words.slice(m.start, Math.min(m.end + 1, m.start + 60))) + (m.end - m.start >= 60 ? '\u2026' : ''), open: openMark === m.start, onGo: () => { setReadMode('normal'); jumpTo(m.start); }, onOpen: () => setOpenMark(o => o === m.start ? null : m.start),
           onSave: (mark, what, leaving) => { saveNote(mark || null, what || undefined); if (leaving) setOpenMark(o => o === m.start ? null : o); }, onRemove: () => { setOpenMark(null); removeMark(m); }}))
@@ -6154,7 +6172,8 @@ function App({hello = ''}) {
   const plateOverlay = activeBook && plateCard && h('div', {className: 'plate-overlay', role: 'dialog', 'aria-modal': true, 'aria-label': plateCard.plate.caption || 'Illustration', onClick: e => e.stopPropagation()},
     h('figure', {className: 'plate-card'},
       h('img', {src: plateCard.plate.src, alt: plateCard.plate.caption || 'Illustration ' + (plateCard.n + 1)}),
-      h('figcaption', null, plateCard.plate.caption || 'Illustration ' + (plateCard.n + 1) + ' of ' + (activeBook.plates || []).length),
+      h('div', {className: 'plate-kicker'}, h('i', null), 'Illustration ' + (plateCard.n + 1) + ' of ' + (activeBook.plates || []).length),
+      plateCard.plate.caption && h('figcaption', null, plateCard.plate.caption),
       h('div', {className: 'plate-actions'},
         h('button', {type: 'button', className: 'main', onClick: () => { const resume = plateCard.resume; setPlateCard(null); if (resume && readMode === 'rsvp') setIsPlaying(true); }}, 'Continue'),
         (activeBook.plates || []).length > 1 && h('button', {type: 'button', onClick: () => { setPlateCard(null); setContentsTab('plates'); setShowChapters(true); }}, 'All plates'),
