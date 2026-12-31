@@ -568,6 +568,13 @@
     .flow p.gap { text-align:center; letter-spacing:.5em; padding:var(--line) 0; opacity:.5; line-height:var(--line); }
     .flow h3 { font-size:1.4em; line-height:calc(var(--line) * 1); font-weight:600; padding:var(--line) 0; text-align:left; break-after:avoid; break-inside:avoid; -webkit-hyphens:manual; hyphens:manual; } .flow h3:first-child { padding-top:0; }
     .flow .end { display:inline-block; width:0; height:0; }
+    .flow .inline-plate { margin:calc(var(--line) * .75) 0; break-inside:avoid; -webkit-column-break-inside:avoid; text-align:center; text-indent:0; }
+    .flow .inline-plate button { display:block; width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .flow .inline-plate button:focus-visible { outline:2px solid var(--accent); outline-offset:4px; border-radius:14px; }
+    .flow .inline-plate img { display:block; width:auto; max-width:100%; height:auto; max-height:min(58dvh, calc(var(--text-h, 64vh) * .72)); margin:0 auto; object-fit:contain; border-radius:14px; background:var(--well); }
+    .flow .inline-plate figcaption { padding-top:calc(var(--line) * .35); font-size:.84em; line-height:1.45; text-align:center; color:color-mix(in srgb, var(--ink) 76%, var(--bg)); overflow-wrap:break-word; }
+    .flow.long .inline-plate img { max-height:min(72dvh, 760px); }
+    .flow .inline-plate + p { text-indent:0; }
     .plate { height:var(--text-h); break-after:column; break-inside:avoid; -webkit-column-break-after:always; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding-bottom:calc(var(--line) * 2); color:var(--ink); }
     .ascii { display:inline-grid; flex:none; text-align:left; text-indent:0; white-space:pre; font:700 min(19px, calc(var(--t) * .046), calc(var(--text-h, 900px) * .036))/1.12 'Space Mono', monospace; letter-spacing:0; color:var(--accent); -webkit-user-select:none; user-select:none; } .ascii > span { grid-area:1/1; }
     .plate .ascii { margin-bottom:30px; } .ascii .wink { opacity:0; }
@@ -4081,12 +4088,23 @@ const plateHTML = (title, look, ownLetters, over, drawing) => {
   return `<div class="plate">${drawingHTML(drawing || DRAWINGS[0])}${small ? `<p class="plate-small">${escapeText(small)}</p>` : ''}<h2 style="font-size:min(${most}rem, calc(var(--t) / ${(longest * 0.66).toFixed(2)}));${ownLetters ? '' : `font-family:'${f[0]}',var(--font-display);font-weight:${f[1]};font-style:${f[2]}`}">${escapeText(big)}</h2></div>`;
 };
 // everyWord wraps each word so it can be found and highlighted. Without it only `marks` are wrapped, which is much lighter.
-const sectionHTML = (words, s, {look, ownLetters, marks = [], everyWord = true}) => {
+const sectionHTML = (words, s, {look, ownLetters, marks = [], everyWord = true, plates = [], showPlates = true}) => {
   const out = [], plain = t => (t || '').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]/g, '');
   const marked = marks.filter(m => m.end >= s.start && m.start < s.end), inMark = i => marked.some(m => i >= m.start && i <= m.end);
   const copies = t => { const nice = niceTitle(t); return [t, nice, nice.replace(/^((book|part)\s+)?([IVXLC]+|\d+)[.:]\s+/i, '')].map(plain).filter((x, i, all) => x && all.indexOf(x) === i); };
   let titles = s.opening ? [s.over, s.title].filter(Boolean).flatMap(copies) : [], first = s.opening, flat = true, from = -1;
   if (s.opening) out.push(plateHTML(s.title, look, ownLetters, s.over, s.drawing));
+  // Illustration plates sit between paragraphs in normal reading. Their word index is
+  // untouched, so progress and highlights still map to the same words.
+  const inlinePlates = showPlates ? (plates || []).map((pl, n) => ({...pl, n})).filter(pl => pl && pl.index >= s.start && pl.index < s.end && typeof pl.src === 'string').sort((a, b) => a.index - b.index || a.n - b.n) : [];
+  let plateAt = 0;
+  const emitPlates = upto => {
+    while (plateAt < inlinePlates.length && inlinePlates[plateAt].index <= upto) {
+      const pl = inlinePlates[plateAt++], label = pl.caption || 'Illustration ' + (pl.n + 1);
+      out.push(`<figure class="inline-plate" data-start="${pl.index}"><button type="button" data-plate-idx="${pl.n}" aria-label="Enlarge ${escapeText(label)}"><img src="${escapeText(pl.src)}" alt="${escapeText(label)}" loading="lazy" decoding="async">${pl.caption ? `<figcaption>${escapeText(pl.caption)}</figcaption>` : ''}</button></figure>`);
+      flat = true;
+    }
+  };
   const flush = to => {
     if (from < 0) return;
     let a = from; from = -1;
@@ -4106,10 +4124,11 @@ const sectionHTML = (words, s, {look, ownLetters, marks = [], everyWord = true})
   const heads = new Map(s.heads.map(c => [c.index, c]));
   for (let i = s.start; i < s.end; i++) {
     const head = heads.get(i);
-    if (head) { flush(i); out.push(`<h3 data-start="${i}">${escapeText(niceTitle(head.title))}</h3>`); titles = copies(head.title); flat = true; }
-    if (words[i] === PARA_BREAK) flush(i); else if (from < 0) from = i;
+    if (head) { flush(i); emitPlates(i); out.push(`<h3 data-start="${i}">${escapeText(niceTitle(head.title))}</h3>`); titles = copies(head.title); flat = true; }
+    if (words[i] === PARA_BREAK) { flush(i); emitPlates(i); }
+    else { if (from < 0) emitPlates(i); if (from < 0) from = i; }
   }
-  flush(s.end);
+  flush(s.end); emitPlates(s.end - 1);
   if (s.last) out.push(`<p class="finis"><i class="end"></i>${drawingHTML(DRAWINGS[1])}</p>`);
   const html = out.join(''), tail = html.lastIndexOf('</');
   if (s.last) return html;
@@ -4406,7 +4425,7 @@ const useBeam = ({L, room, lit, sky, theme}) => useMemo(() => {
     color: {lamp: blendColors(theme.pivot, '#ffd45e', 0.72), stars: '#d6d2c4', clouds: '#fff4d6', campfire: '#f7a238'}[sky] || '#ffd45e', strength: KNOBS.pageLight * (dark ? 0.55 : sky === 'clouds' ? 1.8 : 1)});
 }, [L, room, lit, sky, theme.pivot, theme.bg]);
 const BookPages = props => {
-  const {book, at, theme, sky, font, size, align, lang, turnStyle, numbers, two, marks, picked, found, quiet, room, lit, onLight, disc, pixelLamp, arrows, api, onTurn, onTap, onHold, onWhere, onFits} = props;
+  const {book, at, theme, sky, font, size, align, lang, turnStyle, numbers, two, marks, picked, found, quiet, room, lit, onLight, disc, pixelLamp, arrows, api, onTurn, onTap, onHold, onWhere, onFits, showPlates} = props;
   const box = useRef(null), root = useRef(null), pager = useRef(null), touch = useRef(null), live = useRef(props); live.current = props;
   const screen = useRoomSize(box), {look, sections, ownLetters, fonts, style, text} = useBookText({book, theme, font, size, align, lang});
   const L = useMemo(() => screen.w ? pageLayout({...screen, size, arrows, two, room}) : null, [screen, size, arrows, two, room]);
@@ -4417,10 +4436,10 @@ const BookPages = props => {
     if (api) api.current = pager.current;
     return () => { pager.current.stop(); if (api) api.current = null; };
   }, []);
-  useLayoutEffect(() => { pager.current.setBook({words: book.words, chapters: book.chapters || [], title: book.title.split(/[;:]/)[0], sections, look, ownLetters, marks}); }, [sections, look, ownLetters]);
+  useLayoutEffect(() => { pager.current.setBook({words: book.words, chapters: book.chapters || [], title: book.title.split(/[;:]/)[0], sections, look, ownLetters, marks, plates: book.plates || [], showPlates}); }, [sections, look, ownLetters, book.plates, showPlates]);
   useLayoutEffect(() => { pager.current.setStyle(turnStyle, numbers); }, [turnStyle, numbers]);
   useLayoutEffect(() => { if (L) { pager.current.setLayout(L, key); onFits(L.fits); } }, [key]);
-  useLayoutEffect(() => { if (L) pager.current.show(at); }, [at, key, sections, look, ownLetters]);
+  useLayoutEffect(() => { if (L) pager.current.show(at); }, [at, key, sections, look, ownLetters, showPlates]);
   useLayoutEffect(() => { pager.current.setMarks(marks); }, [marks]);
   useLayoutEffect(() => { pager.current.setPicked(picked); }, [picked]);
   useLayoutEffect(() => { pager.current.setFound(found); }, [found]);
@@ -4461,7 +4480,7 @@ const BookPages = props => {
     h('div', {ref: root, className: 'book', style: L ? {left: L.left, top: L.top, width: L.P * L.V, height: L.PH} : undefined}));
 };
 // The same text without pages.
-const BookScroll = ({book, at, theme, sky, font, size, align, lang, marks, picked, found, quiet, room, lit, onLight, disc, pixelLamp, onTurn, onTap, onHold, onScrollWay}) => {
+const BookScroll = ({book, at, theme, sky, font, size, align, lang, marks, picked, found, quiet, room, lit, onLight, disc, pixelLamp, onTurn, onTap, onHold, onScrollWay, showPlates}) => {
   const box = useRef(null), body = useRef(null), own = useRef(-1), mute = useRef(-1), hold = useRef(null), seen = useRef(0), frame = useRef(0), busy = useRef(0);
   const screen = useRoomSize(box), {look, sections, ownLetters, fonts, style, text} = useBookText({book, theme, font, size, align, lang});
   const L = useMemo(() => screen.w ? pageLayout({...screen, size, two: false, room}) : null, [screen, size, room]);
@@ -4471,13 +4490,13 @@ const BookScroll = ({book, at, theme, sky, font, size, align, lang, marks, picke
   const fill = i => {
     const part = body.current.children[i]; if (!part || part.firstChild) return false;
     const el = box.current, above = part.getBoundingClientRect().top < el.getBoundingClientRect().top + 1 && i < sectionAt(sections, own.current), tall = el.scrollHeight, y = el.scrollTop;
-    part.innerHTML = sectionHTML(book.words, sections[i], {look, ownLetters}); part.className = '';
+    part.innerHTML = sectionHTML(book.words, sections[i], {look, ownLetters, plates: book.plates || [], showPlates}); part.className = '';
     if (latest.current.marks.length) paintMarks(part, latest.current.marks);
     if (latest.current.found) paintFound(part, latest.current.found);
     if (above) { el.scrollTop = y + el.scrollHeight - tall; mute.current = seen.current = el.scrollTop; }
     return true;
   };
-  const filled = useMemo(() => ({}), [sections, look, ownLetters]);
+  const filled = useMemo(() => ({}), [sections, look, ownLetters, book.plates, showPlates]);
   useLayoutEffect(() => {
     body.current.replaceChildren(...sections.map(() => { const s = document.createElement('section'); s.className = 'empty'; return s; }));
     let timer; const more = () => {
@@ -6032,6 +6051,8 @@ function App({hello = ''}) {
   const quietNow = speedOn ? isPlaying : !pageControls;
   // A tap on a page: the edges turn it, the middle shows or hides the buttons, a highlight opens its little menu.
   const tapPage = (e, rect) => {
+    const plateEl = e.target.closest?.('[data-plate-idx]');
+    if (plateEl && activeBook?.plates?.[+plateEl.dataset.plateIdx]) { const n = +plateEl.dataset.plateIdx; triggerHaptic('light'); setPlateCard({plate: activeBook.plates[n], n, resume: false}); return; }
     if (wordSelection) { setWordSelection(null); return; }
     const word = e.target.closest?.('[data-word-idx]'), mark = word && (activeBook.highlights || []).find(m => +word.dataset.wordIdx >= m.start && +word.dataset.wordIdx <= m.end);
     if (mark) { triggerHaptic('light'); setWordSelection({...mark, kept: true}); return; }
@@ -6467,7 +6488,7 @@ function App({hello = ''}) {
                 key: activeBook.id + pageMode, book: activeBook, at: wordIndex, theme: readerTheme, sky: skyMode, font: theme, size: Math.round(FONT_SIZES[fontSizeIdx] * 16 * 2) / 2,
                 align: textAlign, lang: bookLanguage, turnStyle: pageAnimStyle, numbers: progressDisplay === 'page', two: twoPages, marks: activeBook.highlights || NO_MARKS, picked: wordSelection, found,
                 quiet: quietNow, room: showRoom, lit: pageLit, onLight: e => { e.stopPropagation(); setPageLit(v => !v); triggerHaptic('medium'); }, disc: !hideMoonSun, pixelLamp, arrows: supportsHover, api: pagerRef,
-                onTurn: setWordIndex, onWhere: setPageInfo, onFits: setTwoFit, onQuiet: () => setPageControls(false), onHold: holdWord, onScrollWay: setPageControls,
+                onTurn: setWordIndex, onWhere: setPageInfo, onFits: setTwoFit, onQuiet: () => setPageControls(false), onHold: holdWord, onScrollWay: setPageControls, showPlates,
                 onTap: tapPage,
               }),
           !speedOn && pageMode !== 'scroll' && supportsHover && viewportWidth >= 700 && [-1, 1].map(dir => h('button', {key: dir, type: 'button', className: 'round plain page-arrow' + (dir > 0 ? ' next' : ''), style: {[dir > 0 ? 'right' : 'left']: 10}, 'aria-label': dir > 0 ? 'Next page' : 'Previous page', onClick: () => turnPage(dir)}, h(PixelIcon, {name: 'back'}))),
