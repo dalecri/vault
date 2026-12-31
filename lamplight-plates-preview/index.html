@@ -569,11 +569,11 @@
     .flow h3 { font-size:1.4em; line-height:calc(var(--line) * 1); font-weight:600; padding:var(--line) 0; text-align:left; break-after:avoid; break-inside:avoid; -webkit-hyphens:manual; hyphens:manual; } .flow h3:first-child { padding-top:0; }
     .flow .end { display:inline-block; width:0; height:0; }
     .flow .inline-plate { margin:calc(var(--line) * .75) 0; break-inside:avoid; -webkit-column-break-inside:avoid; text-align:center; text-indent:0; animation:plate-inline-in .5s var(--glide) backwards; }
-    .flow .inline-plate button { display:block; width:100%; margin:0; padding:10px; border:0; border-radius:22px; background:var(--card); color:inherit; font:inherit; cursor:pointer; box-shadow:var(--shadow), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); transition:transform .3s var(--spring); -webkit-tap-highlight-color:transparent; }
+    .flow .inline-plate button { display:block; width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; transition:transform .3s var(--spring); -webkit-tap-highlight-color:transparent; }
     .flow .inline-plate button:active { transform:scale(.985); }
     .flow .inline-plate button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-    .flow .inline-plate img { display:block; width:auto; max-width:100%; height:auto; max-height:min(58dvh, calc(var(--text-h, 64vh) * .72)); margin:0 auto; object-fit:contain; border-radius:14px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
-    .flow .inline-plate figcaption { padding:calc(var(--line) * .32) 6px calc(var(--line) * .1); font-family:'Lexend','Inter',sans-serif; font-size:.78em; line-height:1.45; text-align:center; color:var(--soft); overflow-wrap:break-word; }
+    .flow .inline-plate img { display:block; width:auto; max-width:100%; height:auto; max-height:min(58dvh, calc(var(--text-h, 64vh) * .72)); margin:0 auto; object-fit:contain; }
+    .flow .inline-plate figcaption { padding:calc(var(--line) * .32) 0 0; font-family:'Lexend','Inter',sans-serif; font-size:.78em; line-height:1.45; text-align:center; color:var(--soft); overflow-wrap:break-word; }
     .flow.long .inline-plate { animation:none; opacity:0; transform:translateY(26px); transition:opacity .55s var(--glide), transform .55s var(--glide); }
     .flow.long .inline-plate.plate-seen { opacity:1; transform:none; }
     .flow.long .inline-plate img { max-height:min(72dvh, 760px); }
@@ -655,12 +655,10 @@
     .sheet:has(.find-list) { height:min(74dvh,680px); } @media (min-width:700px) { .sheet:has(.find-list) { height:min(calc(100dvh - 48px),760px); } } @media (max-height:480px) { .sheet:has(.find-list) { height:calc(100dvh - 16px); } }
     .keys .sheet.on { bottom:calc(var(--keys) + 8px); height:auto; max-height:calc(var(--seen) - max(16px, env(safe-area-inset-top)) - 8px); } .keys .sheet.on:has(.find-list) { height:680px; }
     .flow .found { background:color-mix(in srgb, var(--accent) 26%, transparent); } .flow .found.now { background:var(--accent); color:var(--on-accent); }
-    .line u.plate-mark { width:7px; height:7px; border-radius:2px; background:var(--accent); opacity:.95; transform:translate(-50%,-50%) rotate(45deg); }
     .plate-overlay { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom)); background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%), color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); animation:plate-scrim-in .4s ease backwards; }
     .plate-card { width:min(560px,100%); max-height:calc(100dvh - 28px); overflow-y:auto; overscroll-behavior:contain; margin:0; padding:14px 14px 18px; border-radius:30px; background:var(--card); color:var(--ink); box-shadow:var(--shadow), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); text-align:center; animation:plate-card-in .5s var(--glide) backwards; }
     .plate-card img { display:block; width:100%; max-height:56dvh; object-fit:contain; border-radius:20px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); animation:plate-img-in .65s var(--glide) backwards; }
     .plate-kicker { display:flex; align-items:center; justify-content:center; gap:8px; padding-top:16px; font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
-    .plate-kicker i { width:7px; height:7px; flex:none; border-radius:2px; background:var(--accent); transform:rotate(45deg); }
     .plate-card figcaption { padding:8px 10px 2px; font-family:'Fraunces',serif; font-size:19px; font-weight:600; letter-spacing:-.01em; line-height:1.4; text-wrap:balance; overflow-wrap:break-word; }
     .plate-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-top:16px; }
     .plate-actions button { min-height:48px; padding:0 22px; border-radius:24px; background:var(--well); color:var(--ink); font-size:16px; font-weight:600; transition:transform .3s var(--spring), background .2s; }
@@ -6126,7 +6124,7 @@ function App({hello = ''}) {
   const catLeft = speedOn ? `clamp(0px, calc(${catAt}% - 39px), calc(100% - 78px))` : `clamp(0px, calc(${at}% - 26px), calc(100% - 52px))`;
   const progressLine = activeBook && h('div', {className: 'line' + (isDraggingProgress ? ' held' : ''), 'data-coach': 'reader-progress'},
     (speedOn ? !isPlaying && viewportHeight >= 600 : showRoom && !quietNow) && h('div', {className: 'pointer-events-none', style: {position: 'absolute', left: catLeft, bottom: 15, zIndex: 3}}, h(ShelfCat, {who: catHere, theme: readerTheme, sleepTime: !!sleepTimerMinutes, size: speedOn ? 3 : 2})),
-    h('i', {style: {width: at + '%'}}), (activeBook.chapters || []).length < 60 && (activeBook.chapters || []).map((c, i) => c.index > 0 && h('u', {key: i, style: {left: c.index / total * 100 + '%'}})), showPlates && (activeBook.plates || []).map((pl, i) => h('u', {key: 'plate-' + i, className: 'plate-mark', title: pl.caption || 'Illustration', style: {left: pl.index / total * 100 + '%'}})), h('b', {style: {left: at + '%'}}),
+    h('i', {style: {width: at + '%'}}), (activeBook.chapters || []).length < 60 && (activeBook.chapters || []).map((c, i) => c.index > 0 && h('u', {key: i, style: {left: c.index / total * 100 + '%'}})), h('b', {style: {left: at + '%'}}),
     isDraggingProgress && h('div', {className: 'absolute pointer-events-none', style: {bottom: 34, left: `clamp(48px, ${at}%, calc(100% - 48px))`, transform: 'translateX(-50%)', zIndex: 4}}, h('div', {className: 'px-4 py-2 rounded-2xl whitespace-nowrap font-display font-semibold', style: {background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 18}}, scrubWord || '')),
     h('input', {type: 'range', 'aria-label': 'Place in the book', min: 0, max: total, value: wordIndex, onChange: handleSeek, onMouseDown: () => setIsDraggingProgress(true), onTouchStart: () => setIsDraggingProgress(true)}));
   const whereRow = activeBook && h('div', {className: 'where'}, h('button', {type: 'button', 'aria-label': 'Chapters', onClick: () => { setIsPlaying(false); setContentsTab('chapters'); setShowChapters(true); }}, h('b', null, chapterNow), `, ${minutesText(minutesLeftInChapter)} left`), h('span', null, sleepTimerMinutes ? `Sleep in ${Math.floor(sleepTimerRemaining / 60)}:${String(sleepTimerRemaining % 60).padStart(2, '0')}` : formatProgress(wordIndex, words.length)));
@@ -6172,7 +6170,7 @@ function App({hello = ''}) {
   const plateOverlay = activeBook && plateCard && h('div', {className: 'plate-overlay', role: 'dialog', 'aria-modal': true, 'aria-label': plateCard.plate.caption || 'Illustration', onClick: e => e.stopPropagation()},
     h('figure', {className: 'plate-card'},
       h('img', {src: plateCard.plate.src, alt: plateCard.plate.caption || 'Illustration ' + (plateCard.n + 1)}),
-      h('div', {className: 'plate-kicker'}, h('i', null), 'Illustration ' + (plateCard.n + 1) + ' of ' + (activeBook.plates || []).length),
+      h('div', {className: 'plate-kicker'}, 'Illustration ' + (plateCard.n + 1) + ' of ' + (activeBook.plates || []).length),
       plateCard.plate.caption && h('figcaption', null, plateCard.plate.caption),
       h('div', {className: 'plate-actions'},
         h('button', {type: 'button', className: 'main', onClick: () => { const resume = plateCard.resume; setPlateCard(null); if (resume && readMode === 'rsvp') setIsPlaying(true); }}, 'Continue'),
