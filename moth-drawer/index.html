@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moth Drawer — Photo to Pixel Moth & Procreate Palettes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            walnut: {
+              950: '#150f24',
+              900: '#1f1736',
+              800: '#2b1f4d',
+              700: '#3e2d6b',
+              600: '#5a4396',
+            },
+            linen: {
+              50: '#f7f2ff',
+              100: '#ede4ff',
+              200: '#d9ccff',
+              300: '#bda9ec',
+            },
+            brass: {
+              300: '#ffd98a',
+              400: '#ffc65c',
+              500: '#f0a832',
+              600: '#c97f1a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root { --mint: #8fe3c0; --lamp: #ffc65c; }
+    body {
+      background:
+        radial-gradient(900px 480px at 85% -10%, rgba(240,168,50,.14), transparent 60%),
+        radial-gradient(800px 520px at -10% 110%, rgba(90,67,150,.35), transparent 60%),
+        #150f24;
+    }
+    /* pixel-star field */
+    .starfield {
+      background-image:
+        radial-gradient(rgba(237,228,255,.5) 1px, transparent 1.4px),
+        radial-gradient(rgba(255,198,92,.45) 1px, transparent 1.4px);
+      background-size: 90px 90px, 140px 140px;
+      background-position: 12px 20px, 60px 80px;
+    }
+    /* the tray the moths sit in */
+    .linen-board {
+      background:
+        radial-gradient(600px 300px at 50% -60px, rgba(255,198,92,.13), transparent 65%),
+        linear-gradient(rgba(189,169,236,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(189,169,236,.07) 1px, transparent 1px),
+        #1c1433;
+      background-size: auto, 28px 28px, 28px 28px, auto;
+    }
+    .wood-case {
+      background: linear-gradient(160deg, #32235c 0%, #211842 55%, #2a1d52 100%);
+      border: 1px solid rgba(189,169,236,.28);
+      box-shadow: 0 30px 70px -20px rgba(5,2,16,.8), inset 0 1px 0 rgba(247,242,255,.14);
+    }
+    .case-interior-shadow { box-shadow: inset 0 10px 30px rgba(8,4,24,.55), inset 0 -6px 18px rgba(8,4,24,.35); }
+    .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .moth-shadow {
+      filter: drop-shadow(0 10px 10px rgba(8,4,24,.5));
+      transition: transform .25s cubic-bezier(.22,1,.36,1), filter .25s ease;
+    }
+    .specimen-card {
+      background: linear-gradient(180deg, rgba(247,242,255,.07), rgba(247,242,255,.03));
+      border: 1px solid rgba(189,169,236,.22);
+      box-shadow: inset 0 1px 0 rgba(247,242,255,.1);
+      transition: transform .25s cubic-bezier(.22,1,.36,1), border-color .2s ease, background .2s ease;
+    }
+    .specimen-card:hover, .specimen-card:focus-visible {
+      transform: translateY(-4px);
+      border-color: rgba(255,198,92,.65);
+      background: linear-gradient(180deg, rgba(255,198,92,.1), rgba(247,242,255,.04));
+    }
+    .specimen-card:hover .moth-shadow {
+      transform: translateY(-3px) scale(1.05) rotate(-1deg);
+      filter: drop-shadow(0 16px 14px rgba(8,4,24,.55));
+    }
+    .specimen-label {
+      background: linear-gradient(180deg, #f7f2ff 0%, #e7dcff 100%);
+      box-shadow: 0 3px 8px rgba(8,4,24,.35);
+    }
+    .specimen-pin {
+      background: radial-gradient(circle at 32% 30%, #fff3d6 0%, #ffc65c 48%, #b06f10 100%);
+      box-shadow: 0 2px 4px rgba(8,4,24,.55), 0 0 10px rgba(255,198,92,.55);
+    }
+    .brass-plate {
+      background: linear-gradient(180deg, #ffd98a 0%, #ffc65c 55%, #eda63a 100%);
+      box-shadow: 0 3px 10px rgba(8,4,24,.45), inset 0 1px 0 rgba(255,255,255,.7);
+    }
+    /* floating action dock */
+    .action-dock {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 40; display: flex; gap: 8px; padding: 8px;
+      border-radius: 999px;
+      background: rgba(31,23,54,.82);
+      border: 1px solid rgba(189,169,236,.35);
+      box-shadow: 0 18px 44px -10px rgba(5,2,16,.85), inset 0 1px 0 rgba(247,242,255,.14);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .action-dock button { border-radius: 999px !important; white-space: nowrap; }
+    @media (max-width: 430px) {
+      .action-dock { width: calc(100vw - 20px); justify-content: space-between; }
+      .action-dock button { padding-left: 12px; padding-right: 12px; font-size: 13px; }
+    }
+    .palette-strip { display: flex; height: 10px; border-radius: 999px; overflow: hidden; }
+    .palette-strip span { flex: 1; }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(.94) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in { animation: popIn .28s cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes drift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .emblem-drift { animation: drift 4.5s ease-in-out infinite; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #1c1433; }
+    ::-webkit-scrollbar-thumb { background: #3e2d6b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #5a4396; }
+  </style>
+</head>
+<body class="min-h-screen text-linen-100 font-sans antialiased selection:bg-brass-400/40 selection:text-linen-50">
+
+  <!-- Ambient warm museum spotlight background -->
+  <div class="starfield fixed inset-0 pointer-events-none opacity-50"></div>
+
+  <!-- Main Wrapper -->
+  <div class="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-6 sm:pt-9 pb-32 flex flex-col min-h-screen">
+
+    <!-- Header / Cabinet Top Bar -->
+    <header class="flex items-center justify-between gap-4 mb-5">
+      <div class="flex items-center gap-3.5">
+        <!-- Mini Moth Emblem SVG -->
+        <div class="emblem-drift w-14 h-14 rounded-[20px] bg-walnut-800/80 border border-brass-400/50 flex items-center justify-center shadow-lg shadow-black/40 shrink-0">
+          <svg viewBox="0 0 32 32" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M16 11C13 6 5 5 3 11C1.5 15.5 6 19 10 19.5C7.5 21 7 25 10.5 26.5C13 27.5 15 25 16 22C17 25 19 27.5 21.5 26.5C25 25 24.5 21 22 19.5C26 19 30.5 15.5 29 11C27 5 19 6 16 11Z" fill="#ffc65c" fill-opacity="0.22" stroke="#ffd98a" stroke-width="1.5" stroke-linejoin="round"/>
+            <ellipse cx="16" cy="16.5" rx="1.7" ry="5.5" fill="#ffd98a"/>
+            <circle cx="9.5" cy="13.5" r="1.5" fill="#ffd98a"/>
+            <circle cx="22.5" cy="13.5" r="1.5" fill="#ffd98a"/>
+            <path d="M15 10.5C14 8 12.5 6.8 11 6.5M17 10.5C18 8 19.5 6.8 21 6.5" stroke="#ffd98a" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif italic text-4xl sm:text-5xl text-linen-50 leading-none">
+            Moth Drawer
+          </h1>
+        </div>
+      </div>
+
+      <!-- Primary Action Buttons -->
+      <div class="action-dock">
+        <!-- Hidden native file/camera inputs -->
+        <input type="file" id="photoUploadInput" accept="image/*" class="hidden" />
+        <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" class="hidden" />
+
+        <button id="openCameraBtn" type="button"
+          class="inline-flex items-center gap-2 px-5 py-3 bg-gradient-to-b from-brass-300 to-brass-500 hover:from-brass-300 hover:to-brass-400 text-walnut-950 font-bold text-sm shadow-lg shadow-brass-500/25 transition active:scale-[0.98] cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+          </svg>
+          <span>Take Photo</span>
+        </button>
+
+        <button id="uploadPhotoBtn" type="button"
+          class="inline-flex items-center gap-2 px-4 py-3 bg-linen-100/10 hover:bg-linen-100/20 border border-linen-300/30 text-linen-50 font-semibold text-sm transition active:scale-[0.98] cursor-pointer">
+          <svg class="w-4 h-4 text-brass-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+          </svg>
+          <span>Upload Photo</span>
+        </button>
+
+        <button id="samplePhotoBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-3 bg-transparent hover:bg-linen-100/10 border border-transparent text-linen-200 font-medium text-sm transition active:scale-[0.98] cursor-pointer"
+          title="Generate a specimen from a curated color scene">
+          <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+          </svg>
+          <span>Forage Wild</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Wooden Specimen Drawer Case -->
+    <main class="flex-1 flex flex-col">
+      <div id="dropZone" class="wood-case rounded-[28px] p-3 sm:p-5 relative transition-all duration-200">
+
+        <!-- Drawer Top Metadata Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
+          <div class="brass-plate px-4 py-1.5 rounded-full text-walnut-950 flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-walnut-900/70"></span>
+            <span class="font-serif font-bold tracking-wider uppercase text-xs sm:text-sm">
+              Tonight&rsquo;s tray
+            </span>
+            <span class="w-1.5 h-1.5 rounded-full bg-walnut-900/70"></span>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs text-linen-200/80 font-mono">
+            <span id="specimenCountLabel">0 moths</span>
+            <span class="hidden sm:inline text-walnut-600">|</span>
+            <span class="hidden sm:inline text-linen-300/70">drop a photo anywhere on the tray</span>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Overlay -->
+        <div id="dragOverlay" class="hidden absolute inset-3 sm:inset-5 z-30 rounded-[22px] bg-walnut-950/85 backdrop-blur-sm border-2 border-dashed border-brass-400 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+          <div class="w-14 h-14 rounded-full bg-brass-400/20 border border-brass-400 flex items-center justify-center mb-3">
+            <svg class="w-7 h-7 text-brass-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+          </div>
+          <p class="font-serif text-2xl text-linen-50 font-semibold">Let go, it becomes a moth</p>
+        </div>
+
+        <!-- Linen Pinning Board Interior -->
+        <div class="linen-board case-interior-shadow rounded-[22px] min-h-[440px] sm:min-h-[520px] p-3 sm:p-6 relative overflow-hidden">
+
+          <!-- Empty State (shown if user deletes all specimens) -->
+          <div id="emptyDrawerState" class="hidden flex-col items-center justify-center text-center py-20 px-4">
+            <div class="w-16 h-16 rounded-[22px] bg-linen-100/10 border border-linen-300/30 flex items-center justify-center mb-4 text-brass-300">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+              </svg>
+            </div>
+            <h2 class="font-serif italic text-3xl text-linen-50">No moths yet</h2>
+            <p class="text-sm text-linen-300/80 max-w-md mt-1.5">
+              Take a photo and its colours come back as a moth.
+            </p>
+          </div>
+
+          <!-- Pinned Specimens Grid -->
+          <div id="specimenGrid" class="relative z-10 grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+            <!-- Specimen cards rendered dynamically here -->
+          </div>
+        </div>
+      </div>
+      <p class="mt-4 text-center font-mono text-[11px] text-linen-300/50">saved on this device</p>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LIVE CAMERA MODAL                                                     -->
+  <!-- ===================================================================== -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-walnut-900 border border-linen-300/25 rounded-[26px] max-w-lg w-full overflow-hidden shadow-2xl animate-pop-in">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-walnut-800">
+        <h2 class="font-serif text-xl font-semibold text-linen-50">Camera</h2>
+        <button id="closeCameraBtn" type="button" class="p-1.5 rounded-lg text-linen-300 hover:text-white hover:bg-walnut-800 transition cursor-pointer" aria-label="Close camera">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="relative bg-black aspect-[4/3] w-full flex items-center justify-center overflow-hidden">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div id="cameraStatus" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-walnut-950/90">
+          <p id="cameraStatusText" class="text-sm text-linen-200 mb-4">Requesting camera access...</p>
+          <button id="fallbackUploadFromCamera" type="button" class="px-4 py-2 rounded-xl bg-brass-400 text-walnut-950 font-semibold text-sm cursor-pointer">
+            Upload instead
+          </button>
+        </div>
+        <!-- Subtle viewfinder corners -->
+        <div class="pointer-events-none absolute inset-5 border border-white/15 rounded-lg"></div>
+      </div>
+
+      <div class="p-4 flex items-center justify-between gap-3 bg-walnut-950/70">
+        <button id="switchCameraBtn" type="button" class="px-3.5 py-2 rounded-xl bg-walnut-800 hover:bg-walnut-700 text-linen-200 text-xs font-medium transition cursor-pointer">
+          Flip Lens
+        </button>
+        <button id="captureSnapBtn" type="button" class="px-7 py-3 rounded-full bg-gradient-to-b from-brass-300 to-brass-500 font-bold hover:from-brass-300 hover:to-brass-400 text-walnut-950 font-semibold text-sm shadow-lg transition active:scale-95 cursor-pointer">
+          Capture
+        </button>
+        <button id="uploadInsteadBtn" type="button" class="px-3.5 py-2 rounded-xl bg-walnut-800 hover:bg-walnut-700 text-linen-200 text-xs font-medium transition cursor-pointer">
+          Upload
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SPECIMEN INSPECTOR & PROCREATE EXPORT MODAL                           -->
+  <!-- ===================================================================== -->
+  <div id="inspectorModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-walnut-900 border border-linen-300/25 rounded-[26px] max-w-2xl w-full overflow-hidden shadow-2xl my-auto animate-pop-in">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-walnut-800 bg-walnut-950/40">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="inspectorCode" class="font-mono text-xs px-2 py-0.5 rounded bg-walnut-800 text-brass-300 border border-brass-500/30 shrink-0">#001</span>
+          <h2 id="inspectorHeaderTitle" class="font-serif text-xl sm:text-2xl font-semibold italic text-linen-50 truncate">Actias solis</h2>
+        </div>
+        <button id="closeInspectorBtn" type="button" class="p-1.5 rounded-lg text-linen-300 hover:text-white hover:bg-walnut-800 transition cursor-pointer shrink-0" aria-label="Close inspector">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Content Grid -->
+      <div class="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <!-- Specimen Display + Source Photo -->
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-stretch">
+          <!-- Large Moth Stage -->
+          <div class="sm:col-span-3 linen-board rounded-[20px] p-5 flex flex-col items-center justify-center relative border border-walnut-700/30 min-h-[210px]">
+            <canvas id="inspectorMothCanvas" width="320" height="256" class="w-56 sm:w-64 h-auto pixelated moth-shadow"></canvas>
+            <div class="mt-3 flex items-center gap-2">
+              <button id="remutateBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-walnut-900/90 hover:bg-walnut-800 text-linen-100 text-xs font-medium shadow transition cursor-pointer">
+                <svg class="w-3.5 h-3.5 text-brass-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                </svg>
+                <span>New wings</span>
+              </button>
+              <button id="downloadPngBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-linen-200 hover:bg-linen-300 text-walnut-900 text-xs font-medium border border-walnut-700/20 transition cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                </svg>
+                <span>PNG</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Source Photo & Taxonomy Details -->
+          <div class="sm:col-span-2 flex flex-col gap-3">
+            <div class="rounded-[20px] overflow-hidden border border-linen-300/20 bg-walnut-950/70 aspect-[4/3] relative flex items-center justify-center">
+              <img id="inspectorSourceImg" alt="Source photo" class="w-full h-full object-cover" />
+              <span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-black/65 text-[10px] font-mono text-linen-200 backdrop-blur-xs">
+                Source Photo
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              <div>
+                <label for="inspectorNameInput" class="block text-[11px] uppercase tracking-wider text-linen-300/70 font-mono mb-1">Specimen Name</label>
+                <input id="inspectorNameInput" type="text" maxlength="40"
+                  class="w-full px-3 py-2 rounded-xl bg-walnut-950 border border-linen-300/25 focus:border-brass-400 focus:outline-none text-base font-serif italic text-linen-50" />
+              </div>
+              <div class="flex items-center justify-between text-xs text-linen-300/70 font-mono pt-0.5">
+                <span id="inspectorFamilyLabel">Family: Saturniidae</span>
+                <span id="inspectorDateLabel">Dec 31, 2026</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extracted Palette Swatches -->
+        <div class="bg-walnut-950/55 rounded-[20px] p-4 border border-linen-300/15">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-linen-100">Palette</h3>
+            </div>
+            <button id="copyAllHexBtn" type="button" class="text-xs font-mono text-brass-300 hover:text-brass-200 underline underline-offset-2 cursor-pointer shrink-0 ml-2">
+              Copy all
+            </button>
+          </div>
+
+          <!-- 8 Core Swatches -->
+          <div id="inspectorSwatchesGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Mini Preview of the 30-Swatch Procreate Grid -->
+          <div class="mt-4 pt-3 border-t border-walnut-800/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-mono text-linen-300/60 uppercase tracking-wider">Procreate grid</span>
+              <span class="text-[11px] font-mono text-brass-300/80">30 swatches</span>
+            </div>
+            <div id="procreatePreviewGrid" class="grid grid-cols-10 gap-1 p-1.5 rounded-lg bg-walnut-950 border border-walnut-800">
+              <!-- 30 mini swatches populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+          <!-- Inline Delete with confirmation state (no confirm() dialog!) -->
+          <div class="flex items-center gap-2">
+            <button id="deleteSpecimenBtn" type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-walnut-800/80 hover:bg-red-950/80 border border-walnut-700 hover:border-red-700/60 text-linen-300 hover:text-red-200 text-xs font-medium transition cursor-pointer">
+              Remove
+            </button>
+            <button id="confirmDeleteBtn" type="button"
+              class="hidden px-3.5 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-semibold transition cursor-pointer">
+              Really remove?
+            </button>
+          </div>
+
+          <!-- Star CTA: Export Procreate .swatches -->
+          <button id="exportProcreateBtn" type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-b from-brass-300 to-brass-500 hover:from-brass-300 hover:to-brass-400 text-walnut-950 font-semibold text-sm shadow-lg shadow-black/30 transition active:scale-[0.98] cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 005.304 0l6.401-6.402M6.75 21A3.75 3.75 0 013 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 003.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008z"/>
+            </svg>
+            <span>Save .swatches</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-max max-w-[92vw]"></div>
+
+  <script>
+    /* =========================================================================
+     * MOTH DRAWER — Application Script
+     * -------------------------------------------------------------------------
+     * 1. Color Extraction (K-Means clustering on image pixels)
+     * 2. Procedural Pixel Moth Generator (4 distinct wing morphologies on 40x32 grid)
+     * 3. Pure-JS ZIP Builder for authentic Procreate .swatches export
+     * 4. LocalStorage Persistence, Live Camera, Drag & Drop, & Museum Case UI
+     * ========================================================================= */
+
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'moth_drawer_collection_v1';
+      const MOTH_FAMILIES = [
+        { id: 'saturniidae', label: 'Saturniidae', genus: ['Actias', 'Antheraea', 'Attacus', 'Saturnia'] },
+        { id: 'sphingidae',  label: 'Sphingidae',  genus: ['Sphinx', 'Deilephila', 'Acherontia', 'Hyles'] },
+        { id: 'arctiinae',   label: 'Arctiinae',   genus: ['Arctia', 'Callimorpha', 'Hypercompe', 'Tyria'] },
+        { id: 'geometridae', label: 'Geometridae', genus: ['Geometra', 'Biston', 'Ourapteryx', 'Idaea'] },
+      ];
+
+      // Application State
+      let specimens = [];
+      let activeSpecimenId = null;
+      let cameraStream = null;
+      let cameraFacingMode = 'environment';
+      let sampleIndex = 0;
+
+      // DOM References
+      const specimenGrid = document.getElementById('specimenGrid');
+      const emptyDrawerState = document.getElementById('emptyDrawerState');
+      const specimenCountLabel = document.getElementById('specimenCountLabel');
+      const dropZone = document.getElementById('dropZone');
+      const dragOverlay = document.getElementById('dragOverlay');
+
+      const photoUploadInput = document.getElementById('photoUploadInput');
+      const mobileCameraInput = document.getElementById('mobileCameraInput');
+      const openCameraBtn = document.getElementById('openCameraBtn');
+      const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
+      const samplePhotoBtn = document.getElementById('samplePhotoBtn');
+
+      // Camera Modal Elements
+      const cameraModal = document.getElementById('cameraModal');
+      const cameraVideo = document.getElementById('cameraVideo');
+      const cameraStatus = document.getElementById('cameraStatus');
+      const cameraStatusText = document.getElementById('cameraStatusText');
+      const closeCameraBtn = document.getElementById('closeCameraBtn');
+      const captureSnapBtn = document.getElementById('captureSnapBtn');
+      const switchCameraBtn = document.getElementById('switchCameraBtn');
+      const uploadInsteadBtn = document.getElementById('uploadInsteadBtn');
+      const fallbackUploadFromCamera = document.getElementById('fallbackUploadFromCamera');
+
+      // Inspector Modal Elements
+      const inspectorModal = document.getElementById('inspectorModal');
+      const closeInspectorBtn = document.getElementById('closeInspectorBtn');
+      const inspectorCode = document.getElementById('inspectorCode');
+      const inspectorHeaderTitle = document.getElementById('inspectorHeaderTitle');
+      const inspectorMothCanvas = document.getElementById('inspectorMothCanvas');
+      const inspectorSourceImg = document.getElementById('inspectorSourceImg');
+      const inspectorNameInput = document.getElementById('inspectorNameInput');
+      const inspectorFamilyLabel = document.getElementById('inspectorFamilyLabel');
+      const inspectorDateLabel = document.getElementById('inspectorDateLabel');
+      const inspectorSwatchesGrid = document.getElementById('inspectorSwatchesGrid');
+      const procreatePreviewGrid = document.getElementById('procreatePreviewGrid');
+      const remutateBtn = document.getElementById('remutateBtn');
+      const downloadPngBtn = document.getElementById('downloadPngBtn');
+      const exportProcreateBtn = document.getElementById('exportProcreateBtn');
+      const copyAllHexBtn = document.getElementById('copyAllHexBtn');
+      const deleteSpecimenBtn = document.getElementById('deleteSpecimenBtn');
+      const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+      const toastContainer = document.getElementById('toastContainer');
+
+      /* =====================================================================
+       * UTILITY FUNCTIONS: Color Conversions, PRNG, Clipboard, Toast
+       * ===================================================================== */
+
+      /** Display a non-blocking toast notification */
+      function showToast(message, tone = 'default') {
+        const toast = document.createElement('div');
+        const bgClass = tone === 'error'
+          ? 'bg-red-900/95 border-red-500/50 text-red-50'
+          : 'bg-walnut-800/95 border-brass-400/60 text-linen-50';
+        toast.className = `px-4 py-2.5 rounded-full border shadow-xl text-xs sm:text-sm font-semibold backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2 ${bgClass}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2600);
+      }
+
+      /** Copy text reliably inside iframes using execCommand */
+      function copyTextToClipboard(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            showToast(successMsg || `Copied ${text}`);
+          } else {
+            showToast('Could not copy to clipboard', 'error');
+          }
+        } catch (err) {
+          showToast('Could not copy to clipboard', 'error');
+        }
+      }
+
+      /** Seeded deterministic PRNG (Mulberry32) */
+      function createPRNG(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function rgbToHex(r, g, b) {
+        const toHex = (n) => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255,
+        };
+      }
+
+      /** Convert RGB (0..255) to HSB/HSV (0..1) — exact format required by Procreate */
+      function rgbToHsb(r, g, b) {
+        const rn = r / 255;
+        const gn = g / 255;
+        const bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const delta = max - min;
+
+        let h = 0;
+        if (delta !== 0) {
+          if (max === rn) {
+            h = ((gn - bn) / delta) % 6;
+          } else if (max === gn) {
+            h = (bn - rn) / delta + 2;
+          } else {
+            h = (rn - gn) / delta + 4;
+          }
+          h /= 6;
+          if (h < 0) h += 1;
+        }
+        const s = max === 0 ? 0 : delta / max;
+        const v = max;
+        return { h, s, b: v };
+      }
+
+      /** Convert HSB (0..1) back to RGB (0..255) */
+      function hsbToRgb(h, s, v) {
+        const i = Math.floor(h * 6);
+        const f = h * 6 - i;
+        const p = v * (1 - s);
+        const q = v * (1 - f * s);
+        const t = v * (1 - (1 - f) * s);
+        let r, g, b;
+        switch (i % 6) {
+          case 0: r = v; g = t; b = p; break;
+          case 1: r = q; g = v; b = p; break;
+          case 2: r = p; g = v; b = t; break;
+          case 3: r = p; g = q; b = v; break;
+          case 4: r = t; g = p; b = v; break;
+          default: r = v; g = p; b = q; break;
+        }
+        return {
+          r: Math.round(r * 255),
+          g: Math.round(g * 255),
+          b: Math.round(b * 255),
+        };
+      }
+
+      function relativeLuminance(r, g, b) {
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      function darkenHex(hex, factor = 0.55) {
+        const { r, g, b } = hexToRgb(hex);
+        return rgbToHex(r * factor, g * factor, b * factor);
+      }
+
+      function lightenHex(hex, amount = 0.35) {
+        const { r, g, b } = hexToRgb(hex);
+        return rgbToHex(
+          r + (255 - r) * amount,
+          g + (255 - g) * amount,
+          b + (255 - b) * amount
+        );
+      }
+
+      /** Build the 30-swatch Procreate palette from the 8 extracted core colors */
+      function buildProcreate30Palette(coreHexes) {
+        const safeCore = [...coreHexes];
+        while (safeCore.length < 8) {
+          safeCore.push(safeCore[safeCore.length - 1] || '#888888');
+        }
+
+        // Row 1 (10): 8 core colors + 2 interpolated accent bridges
+        const bridge1 = blendHex(safeCore[1], safeCore[3], 0.5);
+        const bridge2 = blendHex(safeCore[4], safeCore[6], 0.5);
+        const row1 = [
+          safeCore[0], safeCore[1], bridge1, safeCore[2], safeCore[3],
+          safeCore[4], bridge2, safeCore[5], safeCore[6], safeCore[7],
+        ];
+
+        // Row 2 (10): Luminous tints (highlights for Procreate painting)
+        const row2 = row1.map((hex) => {
+          const { r, g, b } = hexToRgb(hex);
+          const hsb = rgbToHsb(r, g, b);
+          const rgb = hsbToRgb(
+            hsb.h,
+            clamp(hsb.s * 0.62, 0.04, 1),
+            clamp(hsb.b + (1 - hsb.b) * 0.58, 0.25, 0.98)
+          );
+          return rgbToHex(rgb.r, rgb.g, rgb.b);
+        });
+
+        // Row 3 (10): Rich deep shades (shadows for Procreate painting)
+        const row3 = row1.map((hex) => {
+          const { r, g, b } = hexToRgb(hex);
+          const hsb = rgbToHsb(r, g, b);
+          const rgb = hsbToRgb(
+            (hsb.h + 0.025) % 1,
+            clamp(hsb.s * 1.15, 0.08, 1),
+            clamp(hsb.b * 0.48, 0.06, 0.72)
+          );
+          return rgbToHex(rgb.r, rgb.g, rgb.b);
+        });
+
+        return [...row1, ...row2, ...row3];
+      }
+
+      function blendHex(hexA, hexB, t) {
+        const a = hexToRgb(hexA);
+        const b = hexToRgb(hexB);
+        return rgbToHex(
+          a.r + (b.r - a.r) * t,
+          a.g + (b.g - a.g) * t,
+          a.b + (b.b - a.b) * t
+        );
+      }
+
+      /** Generate a poetic Latin species epithet based on the dominant vibrant color */
+      function generateLatinName(coreHexes, familyObj, seed) {
+        const rand = createPRNG(seed);
+        const genus = familyObj.genus[Math.floor(rand() * familyObj.genus.length)];
+
+        // Find most saturated mid-bright color to name the moth after
+        let bestColor = coreHexes[3] || coreHexes[0];
+        let bestScore = -1;
+        for (const hex of coreHexes) {
+          const { r, g, b } = hexToRgb(hex);
+          const { s, b: v } = rgbToHsb(r, g, b);
+          const score = s * 1.4 + (v > 0.25 && v < 0.92 ? 0.4 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            bestColor = hex;
+          }
+        }
+
+        const { r, g, b } = hexToRgb(bestColor);
+        const { h, s, b: v } = rgbToHsb(r, g, b);
+        const deg = h * 360;
+
+        let epithets = ['noctua', 'umbra', 'cinerea', 'nebulosa'];
+        if (s < 0.14) {
+          epithets = v > 0.65 ? ['albida', 'argentea', 'nivosa'] : ['cinerea', 'umbra', 'fumosa'];
+        } else if (deg < 22 || deg >= 338) {
+          epithets = ['rubra', 'vermilio', 'coccinea', 'carnea'];
+        } else if (deg < 52) {
+          epithets = ['aurea', 'solis', 'fulva', 'ochracea'];
+        } else if (deg < 82) {
+          epithets = ['flava', 'lutea', 'citrina', 'mellea'];
+        } else if (deg < 165) {
+          epithets = ['viridis', 'sylva', 'muscosa', 'smaragdina'];
+        } else if (deg < 208) {
+          epithets = ['marina', 'glauca', 'thalassa', 'cyanea'];
+        } else if (deg < 262) {
+          epithets = ['caerulea', 'lazuli', 'noctis', 'indiga'];
+        } else if (deg < 312) {
+          epithets = ['violacea', 'purpurea', 'amethysta', 'vespera'];
+        } else {
+          epithets = ['rosea', 'malva', 'corallina', 'aurora'];
+        }
+
+        const epithet = epithets[Math.floor(rand() * epithets.length)];
+        return `${genus} ${epithet}`;
+      }
+
+      /* =====================================================================
+       * 1. COLOR EXTRACTION (K-MEANS++ CLUSTERING)
+       * ===================================================================== */
+
+      /**
+       * Extract 8 rich, distinct colors from an HTMLImageElement or HTMLCanvasElement
+       * and return both the palette and a compact thumbnail dataURL for storage.
+       */
+      function extractColorsFromSource(sourceElement) {
+        const sampleCanvas = document.createElement('canvas');
+        const maxDim = 96;
+        const srcW = sourceElement.videoWidth || sourceElement.naturalWidth || sourceElement.width;
+        const srcH = sourceElement.videoHeight || sourceElement.naturalHeight || sourceElement.height;
+        const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+        sampleCanvas.width = Math.max(16, Math.round(srcW * scale));
+        sampleCanvas.height = Math.max(16, Math.round(srcH * scale));
+
+        const ctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(sourceElement, 0, 0, sampleCanvas.width, sampleCanvas.height);
+
+        const imgData = ctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
+        const pixels = [];
+        // Sample pixels (step by 1 or 2 depending on total pixels)
+        const step = imgData.length > 24000 ? 2 : 1;
+        for (let i = 0; i < imgData.length; i += 4 * step) {
+          if (imgData[i + 3] < 128) continue;
+          pixels.push([imgData[i], imgData[i + 1], imgData[i + 2]]);
+        }
+
+        if (pixels.length === 0) {
+          return {
+            colors: ['#241E22', '#4D3944', '#8A5D57', '#C78A68', '#E4B87E', '#F2DFB4', '#6E8579', '#3D524F'],
+            thumbnail: '',
+          };
+        }
+
+        const k = 8;
+        const centroids = runKMeansPlusPlus(pixels, k, 12);
+
+        // Sort centroids from darkest to lightest so moth anatomy maps predictably
+        centroids.sort((a, b) => relativeLuminance(a[0], a[1], a[2]) - relativeLuminance(b[0], b[1], b[2]));
+        const colors = centroids.map(([r, g, b]) => rgbToHex(r, g, b));
+
+        // Create a lightweight JPEG thumbnail (~180px wide) so localStorage stays lean
+        const thumbCanvas = document.createElement('canvas');
+        const thumbMax = 200;
+        const thumbScale = Math.min(1, thumbMax / Math.max(srcW, srcH));
+        thumbCanvas.width = Math.max(40, Math.round(srcW * thumbScale));
+        thumbCanvas.height = Math.max(40, Math.round(srcH * thumbScale));
+        const tCtx = thumbCanvas.getContext('2d');
+        tCtx.drawImage(sourceElement, 0, 0, thumbCanvas.width, thumbCanvas.height);
+        const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.76);
+
+        return { colors, thumbnail };
+      }
+
+      /** Fast K-Means++ clustering in RGB space */
+      function runKMeansPlusPlus(pixels, k, iterations) {
+        const n = pixels.length;
+        const centroids = [];
+
+        // Pick first centroid deterministically near middle pixel
+        centroids.push([...pixels[Math.floor(n / 2)]]);
+
+        // K-Means++ initialization for well-separated distinct colors
+        while (centroids.length < k) {
+          let maxDist = -1;
+          let farthestPixel = pixels[0];
+          for (let i = 0; i < n; i += 2) {
+            const p = pixels[i];
+            let minDist = Infinity;
+            for (let c = 0; c < centroids.length; c++) {
+              const dr = p[0] - centroids[c][0];
+              const dg = p[1] - centroids[c][1];
+              const db = p[2] - centroids[c][2];
+              const dist = dr * dr + dg * dg + db * db;
+              if (dist < minDist) minDist = dist;
+            }
+            if (minDist > maxDist) {
+              maxDist = minDist;
+              farthestPixel = p;
+            }
+          }
+          centroids.push([...farthestPixel]);
+        }
+
+        // Standard Lloyd iterations
+        for (let iter = 0; iter < iterations; iter++) {
+          const sums = Array.from({ length: k }, () => [0, 0, 0, 0]);
+          for (let i = 0; i < n; i++) {
+            const p = pixels[i];
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let c = 0; c < k; c++) {
+              const dr = p[0] - centroids[c][0];
+              const dg = p[1] - centroids[c][1];
+              const db = p[2] - centroids[c][2];
+              const dist = dr * dr + dg * dg + db * db;
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestIdx = c;
+              }
+            }
+            sums[bestIdx][0] += p[0];
+            sums[bestIdx][1] += p[1];
+            sums[bestIdx][2] += p[2];
+            sums[bestIdx][3] += 1;
+          }
+
+          for (let c = 0; c < k; c++) {
+            if (sums[c][3] > 0) {
+              centroids[c][0] = sums[c][0] / sums[c][3];
+              centroids[c][1] = sums[c][1] / sums[c][3];
+              centroids[c][2] = sums[c][2] / sums[c][3];
+            }
+          }
+        }
+
+        return centroids;
+      }
+
+      /* =====================================================================
+       * 2. PROCEDURAL PIXEL MOTH GENERATOR (40x32 Logical Pixel Grid)
+       * ===================================================================== */
+
+      /**
+       * Render a crisp, symmetrical pixel-art moth onto any canvas.
+       * Uses a 40x32 logical grid mirrored horizontally for authentic insect symmetry.
+       */
+      function renderPixelMoth(canvas, specimen) {
+        const W = 40;
+        const H = 32;
+        const HALF = W / 2; // 20
+        const rand = createPRNG(specimen.seed);
+
+        // Assign color roles intelligently from the 8 sorted photo colors (dark -> light)
+        const c = specimen.colors;
+        const outlineColor = darkenHex(c[0], 0.58);
+        const bodyDark = c[0];
+        const bodyMid = c[2];
+        const wingShadow = c[1];
+        const wingBase = c[3];
+        const wingMid = c[4];
+        const wingLight = c[6];
+        const highlight = c[7];
+
+        // Pick the most vibrant color from the palette for eyespots/accents
+        let accentColor = c[5];
+        let maxSat = -1;
+        for (let i = 1; i < c.length; i++) {
+          const { r, g, b } = hexToRgb(c[i]);
+          const { s, b: v } = rgbToHsb(r, g, b);
+          if (s * (0.4 + v) > maxSat) {
+            maxSat = s * (0.4 + v);
+            accentColor = c[i];
+          }
+        }
+
+        // Half-grid buffer (x: 0..19 where 0 is center axis, 19 is outer wingtip)
+        // Value is either null or a HEX color string
+        const grid = Array.from({ length: H }, () => Array(HALF).fill(null));
+        // Track wing mask (1 = forewing, 2 = hindwing, 3 = body, 4 = antenna)
+        const mask = Array.from({ length: H }, () => Array(HALF).fill(0));
+
+        const fam = specimen.family || 'saturniidae';
+        const patternStyle = Math.floor(rand() * 3); // 0: banded, 1: dappled/mottled, 2: veined/scalloped
+        const wingSpread = 0.88 + rand() * 0.14;
+        const hasTails = fam === 'saturniidae' || (fam === 'geometridae' && rand() > 0.55);
+
+        // Step A: Carve Forewing & Hindwing silhouettes on the half-grid
+        for (let y = 2; y < H - 2; y++) {
+          for (let x = 1; x < HALF - 1; x++) {
+            const nx = x / (HALF - 2); // 0..1 from center to wingtip
+            const ny = (y - 14) / 14;  // -1..1 vertical
+
+            let inFore = false;
+            let inHind = false;
+
+            if (fam === 'saturniidae') {
+              // Broad sweeping forewing with curved apex
+              const fx = (x - 1) / (17 * wingSpread);
+              const topCurve = -0.62 * Math.sin(Math.min(1, fx) * Math.PI * 0.72) - 0.18 * fx;
+              const botCurve = 0.18 - 0.25 * fx + 0.15 * Math.sin(fx * Math.PI);
+              if (fx >= 0 && fx <= 1 && ny >= topCurve && ny <= botCurve) {
+                inFore = true;
+              }
+              // Rounded hindwing + graceful swallowtail
+              const hx = (x - 1) / (12.5 * wingSpread);
+              const hTop = 0.05 + 0.05 * hx;
+              const hBot = 0.72 * Math.sin(Math.min(1, hx + 0.12) * Math.PI * 0.86) + 0.1;
+              if (hx >= 0 && hx <= 0.96 && ny >= hTop && ny <= hBot) {
+                inHind = true;
+              }
+              // Swallowtail extension
+              if (hasTails && x >= 4 && x <= 7 && y >= 22 && y <= 28) {
+                const tailCenter = 5.4 + (y - 22) * 0.22;
+                if (Math.abs(x - tailCenter) <= (y > 26 ? 0.75 : 1.15)) {
+                  inHind = true;
+                }
+              }
+            } else if (fam === 'sphingidae') {
+              // Sleek, swept-back aerodynamic hawk moth forewings
+              const fx = (x - 1) / (17.5 * wingSpread);
+              const topCurve = -0.42 * fx - 0.28 * Math.sin(Math.min(1, fx) * Math.PI * 0.8);
+              const botCurve = 0.12 - 0.34 * fx + 0.18 * Math.pow(1 - fx, 1.5);
+              if (fx >= 0 && fx <= 1 && ny >= topCurve && ny <= botCurve) {
+                inFore = true;
+              }
+              // Compact swept hindwing
+              const hx = (x - 1) / (10.5 * wingSpread);
+              const hTop = 0.05;
+              const hBot = 0.56 * Math.sin(Math.min(1, hx + 0.15) * Math.PI * 0.85);
+              if (hx >= 0 && hx <= 0.95 && ny >= hTop && ny <= hBot) {
+                inHind = true;
+              }
+            } else if (fam === 'arctiinae') {
+              // Plush broad rounded tiger moth wings
+              const dxF = (x - 8.5) / (9.2 * wingSpread);
+              const dyF = (y - 11.5) / 5.4;
+              if (dxF * dxF + dyF * dyF <= 1.0 && x >= 1) {
+                inFore = true;
+              }
+              const dxH = (x - 6.5) / (7.2 * wingSpread);
+              const dyH = (y - 19.5) / 5.8;
+              if (dxH * dxH + dyH * dyH <= 1.0 && x >= 1) {
+                inHind = true;
+              }
+            } else {
+              // Geometridae: delicate wide scalloped wings
+              const fx = (x - 1) / (16.5 * wingSpread);
+              const scallop = Math.sin(y * 1.45) * 0.055;
+              const topCurve = -0.58 * Math.sin(Math.min(1, fx) * Math.PI * 0.78) - 0.08;
+              const botCurve = 0.22 + 0.06 * Math.cos(fx * Math.PI) + scallop;
+              if (fx >= 0 && fx <= 1 + scallop && ny >= topCurve && ny <= botCurve) {
+                inFore = true;
+              }
+              const hx = (x - 1) / (13.2 * wingSpread);
+              const hTop = 0.1;
+              const hBot = 0.76 * Math.sin(Math.min(1, hx + 0.1) * Math.PI * 0.88) + scallop;
+              if (hx >= 0 && hx <= 0.98 && ny >= hTop && ny <= hBot) {
+                inHind = true;
+              }
+            }
+
+            if (inFore) {
+              mask[y][x] = 1;
+              grid[y][x] = wingBase;
+            } else if (inHind) {
+              mask[y][x] = 2;
+              grid[y][x] = wingMid;
+            }
+          }
+        }
+
+        // Step B: Paint Organic Wing Patterns (Gradients, Bands, Spots, Veins)
+        for (let y = 2; y < H - 2; y++) {
+          for (let x = 1; x < HALF - 1; x++) {
+            const m = mask[y][x];
+            if (m !== 1 && m !== 2) continue;
+
+            const distFromBody = Math.hypot(x * 0.9, (y - 14) * 1.15);
+
+            // Base wing shading near thorax
+            if (x <= 4) {
+              grid[y][x] = m === 1 ? wingShadow : wingBase;
+            }
+
+            // Pattern Style 0: Concentric wing bands
+            if (patternStyle === 0) {
+              const band = Math.sin(distFromBody * 0.72 + (m === 2 ? 1.2 : 0));
+              if (band > 0.58) grid[y][x] = wingLight;
+              else if (band < -0.52) grid[y][x] = wingShadow;
+            }
+            // Pattern Style 1: Bold dappled tiger/leopard patches
+            else if (patternStyle === 1) {
+              const wave = Math.sin(x * 0.95 + y * 0.45) * Math.cos(y * 0.85 - x * 0.35);
+              if (wave > 0.42) grid[y][x] = accentColor;
+              else if (wave < -0.45) grid[y][x] = wingShadow;
+              else if (x > 11 && m === 1) grid[y][x] = wingLight;
+            }
+            // Pattern Style 2: Radiating veins & delicate scalloped trim
+            else {
+              const angle = Math.atan2(y - 14, x);
+              const vein = Math.sin(angle * 11);
+              if (vein > 0.78 && x > 4) grid[y][x] = wingLight;
+              if (distFromBody > 12.5) grid[y][x] = wingShadow;
+            }
+
+            // Leading wing edge (costa) accent stripe
+            if (m === 1 && y > 2 && mask[y - 1][x] === 0) {
+              grid[y][x] = bodyMid;
+            }
+
+            // Delicate outer edge trim
+            if (x + 1 < HALF && mask[y][x + 1] === 0) {
+              grid[y][x] = (y % 2 === 0) ? highlight : wingLight;
+            }
+          }
+        }
+
+        // Step C: Paint Prominent Eyespots (Ocelli) on Forewings & Hindwings
+        const foreEyeX = fam === 'sphingidae' ? 9 : 10;
+        const foreEyeY = fam === 'sphingidae' ? 11 : 10;
+        paintEyespot(grid, mask, foreEyeX, foreEyeY, 2.2, bodyDark, accentColor, highlight);
+
+        if (fam !== 'sphingidae') {
+          paintEyespot(grid, mask, 7, 19, 1.8, bodyDark, accentColor, highlight);
+        } else {
+          // Hawk moth crisp diagonal chevron highlight
+          for (let i = 0; i < 6; i++) {
+            const cx = 5 + i;
+            const cy = 13 - Math.floor(i * 0.55);
+            if (mask[cy]?.[cx] === 1) grid[cy][cx] = highlight;
+          }
+        }
+
+        // Step D: Fuzzy Thorax, Head, Segmented Abdomen, & Feathery Antennae
+        for (let y = 7; y <= 23; y++) {
+          let halfWidth = 1;
+          if (y >= 9 && y <= 14) halfWidth = 2; // plush thorax
+          else if (y >= 15 && y <= 20) halfWidth = 1.5;
+          else if (y >= 21) halfWidth = 1;
+
+          for (let x = 0; x < Math.ceil(halfWidth); x++) {
+            mask[y][x] = 3;
+            if (x === 0) {
+              // Subtle segmented stripe down center
+              grid[y][x] = (y >= 15 && y % 2 === 0) ? wingLight : bodyMid;
+            } else {
+              grid[y][x] = bodyDark;
+            }
+          }
+        }
+
+        // Head & tiny bright compound eyes
+        mask[7][0] = 3; grid[7][0] = bodyDark;
+        mask[7][1] = 3; grid[7][1] = accentColor;
+        mask[8][0] = 3; grid[8][0] = bodyMid;
+
+        // Feathery Antennae (pectinate)
+        const antCurve = [
+          [1, 6], [2, 5], [3, 4], [4, 3], [5, 3], [6, 4],
+        ];
+        for (let i = 0; i < antCurve.length; i++) {
+          const [ax, ay] = antCurve[i];
+          mask[ay][ax] = 4;
+          grid[ay][ax] = (i % 2 === 0) ? bodyMid : wingLight;
+          // Tiny feather barb
+          if (i >= 1 && i <= 4 && ay - 1 >= 1) {
+            mask[ay - 1][ax] = 4;
+            grid[ay - 1][ax] = bodyDark;
+          }
+        }
+
+        // Step E: Mirror half-grid into full 40x32 pixel grid
+        const fullGrid = Array.from({ length: H }, () => Array(W).fill(null));
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < HALF; x++) {
+            const col = grid[y][x];
+            if (col) {
+              fullGrid[y][HALF + x] = col;
+              fullGrid[y][HALF - 1 - x] = col;
+            }
+          }
+        }
+
+        // Step F: Add crisp 1px dark silhouette outline around wings & body
+        const outlined = fullGrid.map((row) => [...row]);
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (let y = 1; y < H - 1; y++) {
+          for (let x = 1; x < W - 1; x++) {
+            if (fullGrid[y][x] !== null) continue;
+            // Don't heavily outline antenna tips to keep them delicate
+            let touchesBodyOrWing = false;
+            for (const [dx, dy] of dirs) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (fullGrid[ny][nx] !== null) {
+                const halfX = nx >= HALF ? nx - HALF : HALF - 1 - nx;
+                if (mask[ny][halfX] !== 4) {
+                  touchesBodyOrWing = true;
+                  break;
+                }
+              }
+            }
+            if (touchesBodyOrWing) {
+              outlined[y][x] = outlineColor;
+            }
+          }
+        }
+
+        // Step G: Paint onto target HTML5 Canvas with crisp pixel scaling
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const pxW = canvas.width / W;
+        const pxH = canvas.height / H;
+
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const col = outlined[y][x];
+            if (!col) continue;
+            ctx.fillStyle = col;
+            ctx.fillRect(
+              Math.floor(x * pxW),
+              Math.floor(y * pxH),
+              Math.ceil(pxW),
+              Math.ceil(pxH)
+            );
+          }
+        }
+      }
+
+      function paintEyespot(grid, mask, cx, cy, radius, ringCol, irisCol, pupilCol) {
+        const rCeil = Math.ceil(radius) + 1;
+        for (let dy = -rCeil; dy <= rCeil; dy++) {
+          for (let dx = -rCeil; dx <= rCeil; dx++) {
+            const x = cx + dx;
+            const y = cy + dy;
+            if (!mask[y] || (mask[y][x] !== 1 && mask[y][x] !== 2)) continue;
+            const d = Math.hypot(dx, dy);
+            if (d <= 0.85) {
+              grid[y][x] = pupilCol;
+            } else if (d <= radius * 0.72) {
+              grid[y][x] = irisCol;
+            } else if (d <= radius) {
+              grid[y][x] = ringCol;
+            }
+          }
+        }
+      }
+
+      /* =====================================================================
+       * 3. AUTHENTIC PROCREATE .SWATCHES EXPORTER (Pure-JS ZIP Builder)
+       * ===================================================================== */
+
+      /** Compute standard IEEE 802.3 CRC32 for ZIP headers */
+      const CRC32_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[n] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      /** Create a valid uncompressed ZIP (STORE) Blob containing a single UTF-8 file */
+      function createSingleFileZipBlob(filename, contentString) {
+        const encoder = new TextEncoder();
+        const nameBytes = encoder.encode(filename);
+        const dataBytes = encoder.encode(contentString);
+        const crc = crc32(dataBytes);
+        const size = dataBytes.length;
+
+        const localHeaderSize = 30 + nameBytes.length;
+        const centralHeaderSize = 46 + nameBytes.length;
+        const endRecordSize = 22;
+        const totalSize = localHeaderSize + size + centralHeaderSize + endRecordSize;
+
+        const buffer = new ArrayBuffer(totalSize);
+        const view = new DataView(buffer);
+        const out = new Uint8Array(buffer);
+        let offset = 0;
+
+        // 1. Local File Header
+        view.setUint32(offset, 0x04034b50, true); offset += 4; // signature
+        view.setUint16(offset, 20, true);         offset += 2; // version needed
+        view.setUint16(offset, 0, true);          offset += 2; // flags
+        view.setUint16(offset, 0, true);          offset += 2; // compression (0 = STORE)
+        view.setUint16(offset, 0, true);          offset += 2; // mod time
+        view.setUint16(offset, 0, true);          offset += 2; // mod date
+        view.setUint32(offset, crc, true);        offset += 4; // crc-32
+        view.setUint32(offset, size, true);       offset += 4; // compressed size
+        view.setUint32(offset, size, true);       offset += 4; // uncompressed size
+        view.setUint16(offset, nameBytes.length, true); offset += 2;
+        view.setUint16(offset, 0, true);          offset += 2; // extra length
+        out.set(nameBytes, offset);               offset += nameBytes.length;
+
+        // 2. File Data
+        out.set(dataBytes, offset);               offset += size;
+
+        // 3. Central Directory Header
+        const centralOffset = offset;
+        view.setUint32(offset, 0x02014b50, true); offset += 4; // signature
+        view.setUint16(offset, 20, true);         offset += 2; // version made by
+        view.setUint16(offset, 20, true);         offset += 2; // version needed
+        view.setUint16(offset, 0, true);          offset += 2; // flags
+        view.setUint16(offset, 0, true);          offset += 2; // compression
+        view.setUint16(offset, 0, true);          offset += 2; // mod time
+        view.setUint16(offset, 0, true);          offset += 2; // mod date
+        view.setUint32(offset, crc, true);        offset += 4; // crc-32
+        view.setUint32(offset, size, true);       offset += 4; // compressed size
+        view.setUint32(offset, size, true);       offset += 4; // uncompressed size
+        view.setUint16(offset, nameBytes.length, true); offset += 2;
+        view.setUint16(offset, 0, true);          offset += 2; // extra len
+        view.setUint16(offset, 0, true);          offset += 2; // comment len
+        view.setUint16(offset, 0, true);          offset += 2; // disk start
+        view.setUint16(offset, 0, true);          offset += 2; // internal attr
+        view.setUint32(offset, 0, true);          offset += 4; // external attr
+        view.setUint32(offset, 0, true);          offset += 4; // local header offset
+        out.set(nameBytes, offset);               offset += nameBytes.length;
+
+        // 4. End of Central Directory Record
+        view.setUint32(offset, 0x06054b50, true); offset += 4;
+        view.setUint16(offset, 0, true);          offset += 2;
+        view.setUint16(offset, 0, true);          offset += 2;
+        view.setUint16(offset, 1, true);          offset += 2; // entries on disk
+        view.setUint16(offset, 1, true);          offset += 2; // total entries
+        view.setUint32(offset, centralHeaderSize, true); offset += 4;
+        view.setUint32(offset, centralOffset, true);     offset += 4;
+        view.setUint16(offset, 0, true);          offset += 2; // comment len
+
+        return new Blob([buffer], { type: 'application/octet-stream' });
+      }
+
+      /** Export specimen palette as an authentic Procreate `.swatches` file */
+      function exportSpecimenAsProcreateSwatches(specimen) {
+        try {
+          const all30 = buildProcreate30Palette(specimen.colors);
+          const swatches = all30.map((hex) => {
+            const { r, g, b } = hexToRgb(hex);
+            const hsb = rgbToHsb(r, g, b);
+            return {
+              hue: Number(hsb.h.toFixed(6)),
+              saturation: Number(hsb.s.toFixed(6)),
+              brightness: Number(hsb.b.toFixed(6)),
+              alpha: 1,
+              colorSpace: 0,
+            };
+          });
+
+          const payload = [
+            {
+              name: specimen.name,
+              swatches,
+            },
+          ];
+
+          const jsonStr = JSON.stringify(payload);
+          const zipBlob = createSingleFileZipBlob('Swatches.json', jsonStr);
+          const safeFilename = specimen.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_|_$/g, '') || 'moth_palette';
+
+          triggerDownload(zipBlob, `${safeFilename}.swatches`);
+          showToast(`Saved ${safeFilename}.swatches for Procreate`);
+        } catch (err) {
+          console.error('Procreate export error:', err);
+          showToast('Failed to generate .swatches file', 'error');
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      /* =====================================================================
+       * 4. SAMPLE / FORAGE PHOTO GENERATOR (Curated Scenic Thumbnails)
+       * ===================================================================== */
+
+      const WILD_SCENES = [
+        {
+          title: 'Sunset Greenhouse',
+          stops: ['#1F152A', '#56294E', '#A84255', '#E07A5F', '#F4B972', '#FCE7B2'],
+          accents: ['#2F5249', '#D95D39'],
+        },
+        {
+          title: 'Mossy Cedar Creek',
+          stops: ['#131E1A', '#263D34', '#41634E', '#6D8C62', '#A8B87E', '#E3E5C2'],
+          accents: ['#51829B', '#D99B52'],
+        },
+        {
+          title: 'Tidepool Twilight',
+          stops: ['#0F1926', '#1B334F', '#295B7A', '#418B9E', '#7BC1BD', '#DCF2E8'],
+          accents: ['#E87A5D', '#F2C166'],
+        },
+        {
+          title: 'Autumn Orchard',
+          stops: ['#241612', '#52241B', '#8C3B24', '#C9642A', '#E69F42', '#F7DCA1'],
+          accents: ['#596B45', '#A83232'],
+        },
+        {
+          title: 'Alpine Wildflowers',
+          stops: ['#1C1A2E', '#3D3566', '#6A538C', '#9E74A6', '#D49EBA', '#F5DCE6'],
+          accents: ['#E8B954', '#5A8F7B'],
+        },
+      ];
+
+      /** Render a rich painterly mini-scene onto a canvas and turn it into a pinned moth */
+      function createSpecimenFromWildScene(sceneObj, customSeed) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 200;
+        canvas.height = 150;
+        const ctx = canvas.getContext('2d');
+
+        // Sky / ambient gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, 150);
+        sceneObj.stops.forEach((col, idx) => {
+          grad.addColorStop(idx / (sceneObj.stops.length - 1), col);
+        });
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 200, 150);
+
+        // Soft organic painterly blotches & sun/foliage shapes
+        const rand = createPRNG(customSeed || Date.now());
+        for (let i = 0; i < 14; i++) {
+          const allCols = [...sceneObj.stops, ...sceneObj.accents];
+          ctx.fillStyle = allCols[Math.floor(rand() * allCols.length)];
+          ctx.globalAlpha = 0.45 + rand() * 0.4;
+          ctx.beginPath();
+          ctx.arc(rand() * 200, rand() * 150, 12 + rand() * 38, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        return createSpecimenFromSource(canvas, customSeed);
+      }
+
+      /* =====================================================================
+       * 5. SPECIMEN LIFECYCLE & STORAGE
+       * ===================================================================== */
+
+      function createSpecimenFromSource(sourceEl, forcedSeed) {
+        const { colors, thumbnail } = extractColorsFromSource(sourceEl);
+        const seed = forcedSeed || Math.floor(Math.random() * 1_000_000_000);
+        const rand = createPRNG(seed);
+        const familyObj = MOTH_FAMILIES[Math.floor(rand() * MOTH_FAMILIES.length)];
+        const name = generateLatinName(colors, familyObj, seed);
+
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+
+        const specimen = {
+          id: `moth_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+          code: String(specimens.length + 1).padStart(3, '0'),
+          name,
+          family: familyObj.id,
+          familyLabel: familyObj.label,
+          colors,
+          seed,
+          date: dateStr,
+          thumbnail,
+        };
+
+        specimens.unshift(specimen);
+        saveSpecimens();
+        renderDrawer();
+        return specimen;
+      }
+
+      function saveSpecimens() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(specimens));
+        } catch (err) {
+          // If localStorage quota is exceeded, trim oldest thumbnails gracefully
+          console.warn('Storage full, compacting oldest thumbnail...', err);
+          if (specimens.length > 1) {
+            specimens[specimens.length - 1].thumbnail = '';
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(specimens));
+            } catch (_) {
+              // ignore
+            }
+          }
+        }
+      }
+
+      function loadSpecimens() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              specimens = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load saved drawer:', err);
+        }
+
+        // First-time visit: pin 3 starter moths so the museum case looks magical immediately
+        specimens = [];
+        createSpecimenFromWildScene(WILD_SCENES[0], 40219);
+        createSpecimenFromWildScene(WILD_SCENES[2], 88104);
+        createSpecimenFromWildScene(WILD_SCENES[1], 19532);
+      }
+
+      /* =====================================================================
+       * 6. RENDERING THE SPECIMEN DRAWER & INSPECTOR
+       * ===================================================================== */
+
+      function renderDrawer() {
+        specimenGrid.innerHTML = '';
+
+        const count = specimens.length;
+        specimenCountLabel.textContent = `${count} ${count === 1 ? 'moth' : 'moths'}`;
+
+        if (count === 0) {
+          emptyDrawerState.classList.remove('hidden');
+          emptyDrawerState.classList.add('flex');
+          return;
+        } else {
+          emptyDrawerState.classList.add('hidden');
+          emptyDrawerState.classList.remove('flex');
+        }
+
+        specimens.forEach((spec, idx) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'specimen-card group relative flex flex-col items-center p-3 sm:p-4 pt-4 sm:pt-5 rounded-[24px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brass-400 cursor-pointer text-center';
+          card.setAttribute('aria-label', `Inspect ${spec.name}`);
+          card.addEventListener('click', () => openInspector(spec.id));
+
+          // Slight authentic hand-pinned micro-tilt (-1.5deg to +1.5deg)
+          const tilt = ((spec.seed % 7) - 3) * 0.45;
+
+          // Moth Canvas Wrapper + Pinhead
+          const stage = document.createElement('div');
+          stage.className = 'relative flex items-center justify-center mb-3';
+          stage.style.transform = `rotate(${tilt}deg)`;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = 240;
+          canvas.height = 192;
+          canvas.className = 'w-full max-w-[210px] h-auto pixelated moth-shadow';
+          renderPixelMoth(canvas, spec);
+
+          // Metallic brass pinhead centered on the moth's thorax
+          const pin = document.createElement('span');
+          pin.className = 'specimen-pin absolute w-2.5 h-2.5 rounded-full pointer-events-none';
+          pin.style.top = '38%';
+          pin.style.left = '50%';
+          pin.style.transform = 'translate(-50%, -50%)';
+
+          stage.appendChild(canvas);
+          stage.appendChild(pin);
+
+          // Entomological Paper Specimen Label pinned beneath the moth
+          const label = document.createElement('div');
+          label.className = 'specimen-label relative px-3.5 py-2.5 rounded-2xl w-full transition';
+
+          // Tiny top pin dot on the paper tag
+          const tagPin = document.createElement('span');
+          tagPin.className = 'w-1.5 h-1.5 rounded-full bg-walnut-700/45 block mx-auto -mt-1 mb-1';
+          label.appendChild(tagPin);
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'font-serif italic font-semibold text-base text-walnut-950 leading-tight truncate';
+          titleEl.textContent = spec.name;
+          label.appendChild(titleEl);
+
+          const metaRow = document.createElement('div');
+          metaRow.className = 'flex items-center justify-between text-[10px] font-mono text-walnut-700/75 mt-1 pt-1 border-t border-walnut-700/15';
+          metaRow.innerHTML = `<span>No. ${spec.code || String(count - idx).padStart(3, '0')}</span><span>${spec.date}</span>`;
+          label.appendChild(metaRow);
+
+          // Mini color palette dots along bottom of the paper label
+          const dotsRow = document.createElement('div');
+          dotsRow.className = 'palette-strip mt-2';
+          spec.colors.forEach((hex) => {
+            const dot = document.createElement('span');
+            dot.style.backgroundColor = hex;
+            dot.title = hex;
+            dotsRow.appendChild(dot);
+          });
+          label.appendChild(dotsRow);
+
+          card.appendChild(stage);
+          card.appendChild(label);
+          specimenGrid.appendChild(card);
+        });
+      }
+
+      /* =====================================================================
+       * 7. SPECIMEN INSPECTOR MODAL
+       * ===================================================================== */
+
+      function openInspector(id) {
+        const spec = specimens.find((s) => s.id === id);
+        if (!spec) return;
+        activeSpecimenId = id;
+
+        // Reset inline delete confirmation
+        confirmDeleteBtn.classList.add('hidden');
+        deleteSpecimenBtn.classList.remove('hidden');
+
+        populateInspectorUI(spec);
+        inspectorModal.classList.remove('hidden');
+      }
+
+      function populateInspectorUI(spec) {
+        inspectorCode.textContent = `#${spec.code || '001'}`;
+        inspectorHeaderTitle.textContent = spec.name;
+        inspectorNameInput.value = spec.name;
+        inspectorFamilyLabel.textContent = `Family: ${spec.familyLabel || 'Saturniidae'}`;
+        inspectorDateLabel.textContent = spec.date;
+
+        renderPixelMoth(inspectorMothCanvas, spec);
+
+        if (spec.thumbnail) {
+          inspectorSourceImg.src = spec.thumbnail;
+          inspectorSourceImg.classList.remove('hidden');
+        } else {
+          inspectorSourceImg.src = 'https://placehold.co/320x240/2a1d14/e8decb?text=Color+Specimen';
+        }
+
+        // Render 8 Core Swatch Buttons
+        inspectorSwatchesGrid.innerHTML = '';
+        spec.colors.forEach((hex) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group flex flex-col items-center gap-1 p-1.5 rounded-2xl bg-linen-100/5 hover:bg-linen-100/10 border border-linen-300/15 transition cursor-pointer';
+          btn.title = `Copy ${hex}`;
+          btn.innerHTML = `
+            <span class="w-full aspect-square rounded-xl border border-white/10 shadow-inner group-hover:scale-105 transition" style="background-color: ${hex}"></span>
+            <span class="font-mono text-[10px] text-linen-200/85">${hex}</span>
+          `;
+          btn.addEventListener('click', () => copyTextToClipboard(hex, `Copied ${hex}`));
+          inspectorSwatchesGrid.appendChild(btn);
+        });
+
+        // Render 30-Swatch Procreate Grid Preview
+        procreatePreviewGrid.innerHTML = '';
+        const all30 = buildProcreate30Palette(spec.colors);
+        all30.forEach((hex) => {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'aspect-square rounded-[4px] border border-black/20 hover:scale-110 transition cursor-pointer';
+          cell.style.backgroundColor = hex;
+          cell.title = `Copy ${hex}`;
+          cell.addEventListener('click', () => copyTextToClipboard(hex, `Copied ${hex}`));
+          procreatePreviewGrid.appendChild(cell);
+        });
+      }
+
+      function closeInspector() {
+        inspectorModal.classList.add('hidden');
+        activeSpecimenId = null;
+      }
+
+      /* =====================================================================
+       * 8. PHOTO UPLOAD, DRAG-AND-DROP, & LIVE CAMERA HANDLING
+       * ===================================================================== */
+
+      function handleImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please choose a valid image file.', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const newSpec = createSpecimenFromSource(img);
+            showToast(`Pinned ${newSpec.name} to your drawer!`);
+            openInspector(newSpec.id);
+          };
+          img.onerror = () => showToast('Could not read that image.', 'error');
+          img.src = e.target.result;
+        };
+        reader.onerror = () => showToast('Failed to load file.', 'error');
+        reader.readAsDataURL(file);
+      }
+
+      async function openLiveCamera() {
+        cameraModal.classList.remove('hidden');
+        cameraStatus.classList.remove('hidden');
+        cameraStatusText.textContent = 'Starting camera...';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          cameraStatusText.textContent = 'Live camera preview is unavailable in this browser.';
+          return;
+        }
+
+        stopCameraStream();
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: cameraFacingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false,
+          });
+          cameraVideo.srcObject = cameraStream;
+          cameraStatus.classList.add('hidden');
+        } catch (err) {
+          console.warn('Camera permission or device error:', err);
+          cameraStatusText.textContent = 'Camera access was blocked or no camera was detected.';
+        }
+      }
+
+      function stopCameraStream() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((track) => track.stop());
+          cameraStream = null;
+        }
+        cameraVideo.srcObject = null;
+      }
+
+      function closeLiveCamera() {
+        stopCameraStream();
+        cameraModal.classList.add('hidden');
+      }
+
+      /* =====================================================================
+       * 9. EVENT LISTENERS
+       * ===================================================================== */
+
+      uploadPhotoBtn.addEventListener('click', () => photoUploadInput.click());
+      photoUploadInput.addEventListener('change', (e) => {
+        if (e.target.files?.[0]) {
+          handleImageFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      mobileCameraInput.addEventListener('change', (e) => {
+        if (e.target.files?.[0]) {
+          handleImageFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      openCameraBtn.addEventListener('click', openLiveCamera);
+      closeCameraBtn.addEventListener('click', closeLiveCamera);
+
+      uploadInsteadBtn.addEventListener('click', () => {
+        closeLiveCamera();
+        photoUploadInput.click();
+      });
+
+      fallbackUploadFromCamera.addEventListener('click', () => {
+        closeLiveCamera();
+        mobileCameraInput.click();
+      });
+
+      switchCameraBtn.addEventListener('click', () => {
+        cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+        openLiveCamera();
+      });
+
+      captureSnapBtn.addEventListener('click', () => {
+        if (!cameraStream || cameraVideo.readyState < 2) {
+          showToast('Camera is not ready yet.', 'error');
+          return;
+        }
+        const newSpec = createSpecimenFromSource(cameraVideo);
+        closeLiveCamera();
+        showToast(`Captured & pinned ${newSpec.name}!`);
+        openInspector(newSpec.id);
+      });
+
+      samplePhotoBtn.addEventListener('click', () => {
+        const scene = WILD_SCENES[sampleIndex % WILD_SCENES.length];
+        sampleIndex++;
+        const newSpec = createSpecimenFromWildScene(scene);
+        showToast(`Foraged ${newSpec.name} (${scene.title})`);
+      });
+
+      // Inspector Controls
+      closeInspectorBtn.addEventListener('click', closeInspector);
+      inspectorModal.addEventListener('click', (e) => {
+        if (e.target === inspectorModal) closeInspector();
+      });
+      cameraModal.addEventListener('click', (e) => {
+        if (e.target === cameraModal) closeLiveCamera();
+      });
+
+      // Escape key closes modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!inspectorModal.classList.contains('hidden')) closeInspector();
+          if (!cameraModal.classList.contains('hidden')) closeLiveCamera();
+        }
+      });
+
+      inspectorNameInput.addEventListener('input', (e) => {
+        const spec = specimens.find((s) => s.id === activeSpecimenId);
+        if (!spec) return;
+        spec.name = e.target.value.trim() || 'Unnamed Moth';
+        inspectorHeaderTitle.textContent = spec.name;
+        saveSpecimens();
+        renderDrawer();
+      });
+
+      remutateBtn.addEventListener('click', () => {
+        const spec = specimens.find((s) => s.id === activeSpecimenId);
+        if (!spec) return;
+        spec.seed = Math.floor(Math.random() * 1_000_000_000);
+        const famIdx = (MOTH_FAMILIES.findIndex((f) => f.id === spec.family) + 1) % MOTH_FAMILIES.length;
+        spec.family = MOTH_FAMILIES[famIdx].id;
+        spec.familyLabel = MOTH_FAMILIES[famIdx].label;
+        saveSpecimens();
+        populateInspectorUI(spec);
+        renderDrawer();
+        showToast(`Mutated wings (${spec.familyLabel})`);
+      });
+
+      downloadPngBtn.addEventListener('click', () => {
+        const spec = specimens.find((s) => s.id === activeSpecimenId);
+        if (!spec) return;
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = 640;
+        exportCanvas.height = 512;
+        renderPixelMoth(exportCanvas, spec);
+        exportCanvas.toBlob((blob) => {
+          if (!blob) return;
+          const safeName = spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'pixel_moth';
+          triggerDownload(blob, `${safeName}.png`);
+          showToast(`Saved ${safeName}.png`);
+        }, 'image/png');
+      });
+
+      exportProcreateBtn.addEventListener('click', () => {
+        const spec = specimens.find((s) => s.id === activeSpecimenId);
+        if (!spec) return;
+        exportSpecimenAsProcreateSwatches(spec);
+      });
+
+      copyAllHexBtn.addEventListener('click', () => {
+        const spec = specimens.find((s) => s.id === activeSpecimenId);
+        if (!spec) return;
+        copyTextToClipboard(spec.colors.join(', '), 'Copied all 8 HEX codes!');
+      });
+
+      // Two-step inline delete (no confirm() dialog)
+      deleteSpecimenBtn.addEventListener('click', () => {
+        deleteSpecimenBtn.classList.add('hidden');
+        confirmDeleteBtn.classList.remove('hidden');
+      });
+
+      confirmDeleteBtn.addEventListener('click', () => {
+        specimens = specimens.filter((s) => s.id !== activeSpecimenId);
+        saveSpecimens();
+        closeInspector();
+        renderDrawer();
+        showToast('Specimen removed from drawer');
+      });
+
+      // Drag & Drop support on the wooden specimen case
+      let dragDepth = 0;
+      dropZone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        dragOverlay.classList.remove('hidden');
+      });
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      dropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dragOverlay.classList.add('hidden');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dragOverlay.classList.add('hidden');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleImageFile(file);
+      });
+
+      /* =====================================================================
+       * 10. INITIALIZATION
+       * ===================================================================== */
+      loadSpecimens();
+      renderDrawer();
+    })();
+  </script>
+</body>
+</html>
