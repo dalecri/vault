@@ -656,11 +656,22 @@
     .keys .sheet.on { bottom:calc(var(--keys) + 8px); height:auto; max-height:calc(var(--seen) - max(16px, env(safe-area-inset-top)) - 8px); } .keys .sheet.on:has(.find-list) { height:680px; }
     .flow .found { background:color-mix(in srgb, var(--accent) 26%, transparent); } .flow .found.now { background:var(--accent); color:var(--on-accent); }
     .plate-overlay { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom)); background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%), color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); animation:plate-scrim-in .4s ease backwards; }
-    .plate-card { width:min(560px,100%); max-height:calc(100dvh - 28px); overflow-y:auto; overscroll-behavior:contain; margin:0; padding:14px 14px 18px; border-radius:30px; background:var(--card); color:var(--ink); box-shadow:var(--shadow), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); text-align:center; animation:plate-card-in .5s var(--glide) backwards; }
-    .plate-card img { display:block; width:100%; max-height:56dvh; object-fit:contain; border-radius:20px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); animation:plate-img-in .65s var(--glide) backwards; }
-    .plate-kicker { display:flex; align-items:center; justify-content:center; gap:8px; padding-top:16px; font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
-    .plate-card figcaption { padding:8px 10px 2px; font-family:'Fraunces',serif; font-size:19px; font-weight:600; letter-spacing:-.01em; line-height:1.4; text-wrap:balance; overflow-wrap:break-word; }
-    .plate-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding-top:16px; }
+    .plate-focus { width:min(480px,100%); max-height:calc(100dvh - 28px); overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:12px; animation:plate-card-in .5s var(--glide) backwards; }
+    .plate-card { position:relative; margin:0; padding:0 0 2px; overflow:hidden; border-radius:18px; background:var(--bg); color:var(--ink); box-shadow:var(--shadow), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); text-align:center; }
+    .plate-scene { position:relative; height:70px; display:grid; place-items:start center; padding-top:13px; color:var(--accent); background:radial-gradient(circle at 10% 34%, color-mix(in srgb, var(--ink) 42%, transparent) 0 1.5px, transparent 2.5px), radial-gradient(circle at 88% 22%, color-mix(in srgb, var(--ink) 42%, transparent) 0 1.5px, transparent 2.5px), radial-gradient(circle at 79% 58%, color-mix(in srgb, var(--ink) 30%, transparent) 0 1.5px, transparent 2.5px), radial-gradient(circle at 18% 66%, color-mix(in srgb, var(--ink) 30%, transparent) 0 1.5px, transparent 2.5px), radial-gradient(62% 96% at 50% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%); }
+    .plate-scene svg { position:relative; z-index:1; }
+    .plate-scene::after { content:''; position:absolute; z-index:2; top:40px; left:50%; width:82%; height:118px; transform:translateX(-50%); clip-path:polygon(43% 0, 57% 0, 100% 100%, 0 100%); background-image:radial-gradient(circle, color-mix(in srgb, var(--accent) 58%, transparent) 1.2px, transparent 1.7px); background-size:9px 9px; opacity:.32; -webkit-mask-image:linear-gradient(to bottom, black, transparent 92%); mask-image:linear-gradient(to bottom, black, transparent 92%); pointer-events:none; }
+    .plate-card img { position:relative; display:block; width:calc(100% - 52px); max-height:44dvh; margin:0 auto; object-fit:contain; border-radius:10px; box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); animation:plate-img-in .65s var(--glide) backwards; }
+    .plate-kicker { display:flex; align-items:center; justify-content:center; gap:8px; padding:16px 26px 0; font-size:12px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--soft); }
+    .plate-card figcaption { padding:7px 30px 0; font-family:'Fraunces',serif; font-size:20px; font-weight:600; letter-spacing:-.01em; line-height:1.38; text-wrap:balance; overflow-wrap:break-word; }
+    .plate-from { padding:12px 30px 0; font-family:'Lexend','Inter',sans-serif; line-height:1.35; }
+    .plate-from b { display:block; font-size:15px; font-weight:600; overflow-wrap:break-word; }
+    .plate-from span { display:block; padding-top:2px; font-size:14px; color:var(--soft); overflow-wrap:break-word; }
+    .plate-shelf { margin-top:10px; }
+    .plate-cat { display:flex; justify-content:center; margin-bottom:-7px; }
+    .plate-book { width:112px; height:11px; margin:0 auto; border-radius:2px; background:repeating-linear-gradient(to right, var(--accent) 0 12px, color-mix(in srgb, var(--accent) 62%, var(--ink)) 12px 15px, var(--accent) 15px 97px, color-mix(in srgb, var(--accent) 62%, var(--ink)) 97px 100px, var(--accent) 100px); box-shadow:inset 0 2px 0 color-mix(in srgb, #ffffff 24%, transparent), inset 0 -3px 0 color-mix(in srgb, #000000 28%, transparent); }
+    .plate-brand { padding:11px 0 14px; font-family:'Fraunces',serif; font-size:15px; font-weight:600; opacity:.62; }
+    .plate-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
     .plate-actions button { min-height:48px; padding:0 22px; border-radius:24px; background:var(--well); color:var(--ink); font-size:16px; font-weight:600; transition:transform .3s var(--spring), background .2s; }
     .plate-actions button:active { transform:scale(.95); }
     .plate-actions button.main { min-height:54px; padding:0 30px; border-radius:27px; background:var(--accent); color:var(--on-accent); }
@@ -672,7 +683,7 @@
     .plate-gallery button:active { transform:scale(.96); }
     .plate-gallery img { display:block; width:100%; height:118px; object-fit:cover; border-radius:14px; background:var(--well); box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
     .plate-gallery span { display:block; padding:8px 4px 0; font-size:13px; font-weight:500; line-height:1.35; color:var(--soft); overflow-wrap:break-word; }
-    @media (prefers-reduced-motion:reduce) { .plate-overlay, .plate-card, .plate-card img, .plate-gallery button { animation:none; } }
+    @media (prefers-reduced-motion:reduce) { .plate-overlay, .plate-focus, .plate-card img, .plate-gallery button { animation:none; } }
     .found-bar { position:fixed; z-index:24; left:50%; bottom:max(10px, env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; max-width:calc(100% - 16px); height:52px; padding:0 4px; border-radius:26px; background:var(--card); color:var(--ink); box-shadow:var(--lift); white-space:nowrap; animation:found-in .4s var(--glide); }
     .found-bar.flat { bottom:auto; top:max(8px, env(safe-area-inset-top)); } .found-bar .round { width:44px; height:44px; } .found-bar .flip { transform:scaleX(-1); }
     .found-at { min-height:44px; padding:0 2px; font-size:15px; font-variant-numeric:tabular-nums; } .found-home { min-height:40px; margin-left:8px; padding:0 15px; border-radius:20px; background:var(--accent); color:var(--on-accent); font-size:15px; font-weight:600; }
@@ -6168,10 +6179,18 @@ function App({hello = ''}) {
           onSave: (mark, what, leaving) => { saveNote(mark || null, what || undefined); if (leaving) setOpenMark(o => o === m.start ? null : o); }, onRemove: () => { setOpenMark(null); removeMark(m); }}))
         : h('p', {style: {color: 'var(--soft)', fontSize: 16, lineHeight: 1.5}}, 'Hold a word on a page to highlight it.'))));
   const plateOverlay = activeBook && plateCard && h('div', {className: 'plate-overlay', role: 'dialog', 'aria-modal': true, 'aria-label': plateCard.plate.caption || 'Illustration', onClick: e => e.stopPropagation()},
-    h('figure', {className: 'plate-card'},
-      h('img', {src: plateCard.plate.src, alt: plateCard.plate.caption || 'Illustration ' + (plateCard.n + 1)}),
-      h('div', {className: 'plate-kicker'}, 'Illustration ' + (plateCard.n + 1) + ' of ' + (activeBook.plates || []).length),
-      plateCard.plate.caption && h('figcaption', null, plateCard.plate.caption),
+    h('div', {className: 'plate-focus'},
+      h('figure', {className: 'plate-card'},
+        h('div', {className: 'plate-scene', 'aria-hidden': true}, h(PixelIcon, {name: skyMode, size: 34})),
+        h('img', {src: plateCard.plate.src, alt: plateCard.plate.caption || 'Illustration ' + (plateCard.n + 1)}),
+        h('div', {className: 'plate-kicker'}, 'Illustration ' + (plateCard.n + 1) + ' of ' + (activeBook.plates || []).length),
+        plateCard.plate.caption && h('figcaption', null, plateCard.plate.caption),
+        h('div', {className: 'plate-from'}, h('b', null, (activeBook.title || '').split(/\s*;/)[0]), activeBook.author && !NO_AUTHOR.test(activeBook.author.trim()) && h('span', null, activeBook.author.trim())),
+        h('div', {className: 'plate-shelf'},
+          h('div', {className: 'plate-cat'}, h(ShelfCat, {who: catHere, theme: readerTheme, awake: true, size: 2})),
+          h('div', {className: 'plate-book', 'aria-hidden': true}),
+          h(Plank, {color: KNOBS.shelfWood[skyMode] || '#8a5a35', bare: true})),
+        KNOBS.cardName && h('div', {className: 'plate-brand'}, KNOBS.cardName)),
       h('div', {className: 'plate-actions'},
         h('button', {type: 'button', className: 'main', onClick: () => { const resume = plateCard.resume; setPlateCard(null); if (resume && readMode === 'rsvp') setIsPlaying(true); }}, 'Continue'),
         (activeBook.plates || []).length > 1 && h('button', {type: 'button', onClick: () => { setPlateCard(null); setContentsTab('plates'); setShowChapters(true); }}, 'All plates'),
