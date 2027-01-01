@@ -1,15 +1,17 @@
-# Pet Medication Tracker
+# Coucou
 
-A multi-pet medication tracker: today's doses with swipe to complete or
-snooze, pet profiles, medication supply counts, a history calendar, and
-stats. Data is kept in the browser's local storage.
+A pixel cuckoo clock that keeps track of your pets' medicine. Each pet has a
+door that opens when a dose is due and shuts once it's given. It replaced the
+Pet Medication Tracker on January 1, 2027.
 
-- `app.jsx` — the React source, recovered from a Claude artifact
-  (https://claude.ai/public/artifacts/85536731-fc34-4c45-b4f8-c8ef7a4c61a5)
-  on 2026-12-30. The sample pets and medications are fictional demo data.
-- `app.js` — the bundled build that `index.html` runs. Rebuild by bundling
-  an entry that renders `App` from `app.jsx` and shims `window.storage`
-  onto `localStorage` (the artifact's storage API).
-- `index.html` — entry point.
+- `index.html`: the whole app in one file, fonts included. The settings to
+  change (late after, running low, snooze lengths, snow months, colours) are
+  at the top of the script.
+- Everything is saved in the browser under `coucou`. The first time it opens,
+  it brings in what the old tracker saved (`pmt-pets2`, `pmt-meds2`,
+  `pmt-done2`) and leaves those saves as they were.
+- It can't remind anyone while the page is closed.
+- The pets and medicines shown at first are made up.
+- The old tracker is in `archive/pet-medication-tracker/`.
 
 Live at https://heycristobal.com/vault/pet-medication/
