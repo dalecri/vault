@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Coucou</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Coucou is a pixel cuckoo clock that keeps track of your pets' medicine: what's due, what was given, and what's running low.">
+<meta name="description" content="Coucou is a pixel cuckoo clock that keeps track of your pets’ daily care: medication, meals, routines, and supplies.">
 <meta name="theme-color" content="#A9CDBE">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%233E3431' d='M5 0h2v1h1v1h1v1h1v1h1v1h1v1H0V5h1V4h1V3h1V2h1V1h1z'/%3E%3Cpath fill='%238A5230' d='M2 5h8v7H2z'/%3E%3Cpath fill='%23FFF6DF' d='M4 5h4v4H4z'/%3E%3Cpath fill='%232A1B1D' d='M6 5h1v3H5V7h1z'/%3E%3C/svg%3E">
 <style>
@@ -23,6 +23,24 @@ p{margin:0}ul{list-style:none;margin:0;padding:0}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:14px}
 .ic{display:block;flex:none;shape-rendering:crispEdges}
 img.px{image-rendering:pixelated;display:block}
+/* Three colourways, each with their own day and night set. The wooden clock stays natural. */
+:root[data-hue="lavender"]{--wall:#c1b7df;--ink:#282141;--soft:#514765;--card:#faf3fb;--card2:#e8dff0;--line:#cfc0dd;--main:#4d3a79;--on:#fff8ff;--late:#a32d26;--late2:#f9dcd8;--ok:#326e50}
+:root[data-hue="lavender"].night{--wall:#28243e;--ink:#f1eafb;--soft:#c4b7df;--card:#37304e;--card2:#473e62;--line:#62577b;--main:#d6c8f5;--on:#302146;--late:#ffb6aa;--late2:#51363f;--ok:#a9dcb6}
+:root[data-hue="clay"]{--wall:#e4a785;--ink:#39251e;--soft:#634739;--card:#fff3e5;--card2:#f2dfcc;--line:#d9bda8;--main:#713b27;--on:#fff7ed;--late:#9d2b20;--late2:#f9d8cf;--ok:#326a49}
+:root[data-hue="clay"].night{--wall:#38231e;--ink:#ffecde;--soft:#d7b5a1;--card:#4b322a;--card2:#5d4034;--line:#795c4f;--main:#f3c198;--on:#392419;--late:#ffb6a3;--late2:#5b3430;--ok:#a8dcb0}
+.hues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hue{background:var(--card2);border-radius:18px;padding:10px 5px 12px;display:grid;justify-items:center;gap:8px;font-weight:700;border:2px solid transparent}
+.hue[aria-pressed=true]{border-color:var(--main)}
+.hue .sample{width:min(100%,66px);height:40px;border-radius:12px;background:linear-gradient(90deg,var(--d) 50%,var(--n) 50%);display:grid;grid-template-columns:1fr 1fr;place-items:center}
+.hue .sample span{width:15px;height:15px;border-radius:50%;background:var(--p)}
+.hue .sample span+span{background:var(--q)}
+.care-choices{display:grid;gap:9px}.care-choices button{display:flex;align-items:center;text-align:left;gap:14px;padding:14px;background:var(--card2);border-radius:18px;min-height:70px}
+.care-choices button span{flex:1}.care-choices strong,.care-choices small{display:block}.care-choices small{font-size:15px;color:var(--soft)}
+.care-kind{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;letter-spacing:.025em;color:var(--soft)}
+.what .care-kind{display:flex;margin-bottom:3px}
+.care-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.care-filters .pill{min-height:38px;padding:0 13px;font-size:14px}
+.what .care-kind img{flex:none}
 /* ---------- buttons: pills and circles ---------- */
 .pill,.round{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:99px;background:var(--card);color:var(--ink);font-weight:700;transition:transform .12s,background .2s}
 .pill{padding:0 20px;white-space:nowrap}.round{width:48px;flex:none}
@@ -145,6 +163,13 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
 #toast{bottom:28px}}
 @media(max-width:380px){.card:has(.cal){padding:12px 8px}.cal{gap:1px}#dock nav .pill{padding:0 11px}#dock{gap:6px}#dock .round{width:48px;height:48px}.trio{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#dock nav .pill.on{color:var(--on)}
+.door i,.night .door i{background:var(--main);color:var(--on);box-shadow:0 0 0 3px var(--card)}
+.daybtn.full,.night .daybtn.full{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ok)}
+.daybtn.on,.night .daybtn.on{background:var(--main);color:var(--on)}
+#toast,.night #toast{background:var(--main);color:var(--on)}
+#toast .pill,.night #toast .pill{background:var(--card);color:var(--ink)}
 
 </style>
 </head>
@@ -394,6 +419,11 @@ supplement:[".........KK.",".......KKGK.",".....KKGGFK.","....KGGFGGK.","...KGGF
 drops:[".....KK.....","....KRRK....","....KRRK....","....KRRK....","...KKKKKK...","....KVVK....","....KVVK....","....KUUK....",".....KK.....","............",".....UU.....",".....UU....."]
 };
 /* Pinecone that hangs from the clock. More supply = higher up. */
+Object.assign(MED_ART,{
+  meal:["............","............","...K.K.K....","..KFKFKFK...","..KFFFFFK...","KKKKKKKKKKKK","KUUUUUUUUUUK",".KUWWUUUUUK.","..KUUUUUUK..","...KKKKKK...","............","............"],
+  brush:[".........KK.","........KLLK",".......KLLK.","......KLLK..",".....KLLK...","...KKLLK....","..KGGKK.....",".KGGGK......",".KGKGK......","..K.K.......","............","............"],
+  care:["............","..KK...KK...","..KK...KK...","K........K..","KK..KK..KK..","...KKKK.....","..KRRRRK....",".KRRRRRRK...",".KRRRRRRK...","..KKKKKK....","............","............"]
+});
 const CONE_ART = ["...YY...","..KKKK..",".KCDCCK.","KCCDCDCK","KDCCDCCK","KCDCCDCK","KCCDCCDK","KDCDCDCK",".KCCDCK.",".KDCCDK.","..KCDK..","...KK..."];
 const BIRD_ART = ["...KKKK...","..KTTTTK..",".KTTETTTK.","OOTTTTTTK.",".KTLLTTTK.",".KLLLLTSK.","..KLLTSSK.","...KKKKK.."];
 
@@ -539,7 +569,7 @@ function sweep(s, now) {
   return changed;
 }
 const entry = (s, med, slot, st, at, used) => ({ id: newId(), slot: slot ? slot.key : null, due: slot ? slot.due : null, medId: med.id, petId: med.petId,
-  med: med.name, pet: s.pets.find(p => p.id === med.petId)?.name || '', dose: med.dose, st, at, used });
+  med: med.name, pet: s.pets.find(p => p.id === med.petId)?.name || '', dose: med.dose, category: careKind(med), st, at, used });
 
 /* Give a dose. Tapping twice does nothing the second time. */
 function give(s, medId, slot, at) {
@@ -654,14 +684,14 @@ function fromOld(get, now) {
   s.check = s.meds.filter(m => m.every === 'week' || m.every === 'month' || m.left != null).map(m => m.id);
   return s;
 }
-const blank = () => ({ v: 1, pets: [], meds: [], log: [], snooze: {}, check: [], sample: false, fromOld: false, light: 'auto', sound: false });
+const blank = () => ({ v: 1, pets: [], meds: [], log: [], snooze: {}, check: [], sample: false, fromOld: false, light: 'auto', sound: false, hue: 'mint' });
 /* Makes sure a saved file or backup has every part the app needs */
 function tidy(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.pets) || !Array.isArray(s.meds) || !Array.isArray(s.log)) return null;
-  s = { ...blank(), ...s }; if (!s.snooze || typeof s.snooze !== 'object') s.snooze = {}; if (!Array.isArray(s.check)) s.check = [];
+  s = { ...blank(), ...s }; if (!['mint','lavender','clay'].includes(s.hue)) s.hue = 'mint'; if (!s.snooze || typeof s.snooze !== 'object') s.snooze = {}; if (!Array.isArray(s.check)) s.check = [];
   s.pets = s.pets.filter(p => p && p.id && p.name); const ids = new Set(s.pets.map(p => p.id));
   s.meds = s.meds.filter(m => m && m.id && ids.has(m.petId) && /^\d{4}-\d\d-\d\d$/.test(m.start) && Array.isArray(m.times));
-  for (const m of s.meds) { m.times = m.times.filter(t => /^\d\d:\d\d$/.test(t)); if (!['day','week','month','need'].includes(m.every)) m.every = 'day'; if (!Number.isFinite(m.left)) m.left = null; }
+  for (const m of s.meds) { if (!['medicine','food','routine'].includes(m.category)) m.category = 'medicine'; m.times = m.times.filter(t => /^\d\d:\d\d$/.test(t)); if (!['day','week','month','need'].includes(m.every)) m.every = 'day'; if (!Number.isFinite(m.left)) m.left = null; }
   s.log = s.log.filter(l => l && l.id && ['given','skipped','missed'].includes(l.st));
   return s;
 }
@@ -813,6 +843,11 @@ function sample(now) {
   M('m1','s1','Whisker Oil','liquid','2 ml','day',[hm(0)],46,'ml',2,true,'Mix into wet food'); M('m2','s3','Wobble Chews','supplement','1 chew','day',[hm(-3), hm(4)],9,'doses',1,true,'');
   M('m3','s2','Moonberry Drops','drops','1 drop, left ear','day',[hm(0)],30,'doses',1,false,''); M('m4','s4','Clover Powder','supplement','1 scoop','day',[hm(6)],40,'doses',1,false,'Sprinkle on hay');
   M('m5','s1','Flea-Be-Gone','topical','1 tube','month',['09:00'],3,'doses',1,false,'Between the shoulders', plusDays(dayOf(now), -18)); M('m6','s3','Thunder Treats','pill','1 tablet','need',[],12,'tablets',1,false,'');
+  const C = (id,petId,name,category,kind,dose,every,times,left,unit,uses,notes) => s.meds.push({id,petId,name,category,kind,dose,every,n:1,times,start:d0,end:'',since:when(d0),food:false,notes,left,unit,uses});
+  C('f1','s1','Evening wet food','food','meal','½ can','day',[hm(0)],10,'cans',0.5,'');
+  C('f2','s3','Kibble','food','meal','1 cup','day',[hm(2)],24,'cups',1,'');
+  C('r1','s2','Brush coat','routine','brush','', 'day',[hm(0)],null,'sessions',null,'A gentle brush');
+  C('r2','s4','Refresh water','routine','care','', 'day',[hm(3)],null,'sessions',null,'');
   let i = 3; for (const m of s.meds) { const last = lastSlot(m, now); for (const x of slotsBetween(m, 0, last ? last.due + ('m4m5'.includes(m.id) ? 1 : 0) : 0)) { i = (i * 31 + 7) % 101; const st = i < 4 ? 'missed' : i < 8 ? 'skipped' : 'given'; s.log.push(entry(s, m, x, st, st === 'missed' ? null : x.due + (i % 25) * MIN, 0)); } }
   s.log.push(entry(s, s.meds[5], null, 'given', now - 4 * DAY - 2 * HOUR, 0)); return s;
 }
@@ -834,12 +869,19 @@ function rhythm(m) {
   const e = m.every === 'day' ? (n === 1 ? 'Every day' : `Every ${n} days`) : m.every === 'week' ? (n === 1 ? `Every ${wd}` : `Every ${n} weeks, ${wd}`) : `${n === 1 ? 'Every month' : `Every ${n} months`} on the ${nth(cut(m.start)[2])}`;
   return `${e} at ${at}${m.end ? `, until ${dateText(m.end)}` : ''}`;
 }
-const unitText = (n, u) => u === 'ml' ? `${n} ml` : n === 1 ? `1 ${u.replace(/s$/, '')}` : `${n} ${u}`;
-function supplyText(m, q) { let t = unitText(q.left, m.unit) + ' left'; if (q.doses === null) return t; if (m.unit !== 'doses' && m.uses !== 1) t += `, ${many(q.doses, 'dose')}`;
+const unitText = (n, u) => ['ml','g','kg'].includes(u) ? `${n} ${u}` : n === 1 ? `1 ${u.replace(/s$/, '')}` : `${n} ${u}`;
+function supplyText(m, q) { let t = unitText(q.left, m.unit) + ' left'; if (q.doses === null) return t; if (m.unit !== 'doses' && m.uses !== 1) t += `, ${many(q.doses, careNoun(m))}`;
   if (q.out) t += q.covered ? `, lasts through ${dayWord(dayOf(q.covered)).replace(/^T/, 't')}` : ''; return t; }
 function age(b) { const t = dayOf(Date.now()); if (!/^\d{4}-\d\d-\d\d$/.test(b) || b > t) return ''; const [y, m, d] = cut(b), [Y, M, D] = cut(t); let n = (Y - y) * 12 + M - m - (D < d ? 1 : 0); return n < 1 ? 'Under a month old' : n < 12 ? many(n, 'month') + ' old' : many(Math.floor(n / 12), 'year') + ' old'; }
 const KINDS = ['cat','dog','rabbit','hamster','bird','fish','turtle','snake','lizard','horse'];
+const CATEGORIES = {medicine:'Medicine',food:'Food',routine:'Routine'};
+const careKind = m => m?.category === 'food' ? 'food' : m?.category === 'routine' ? 'routine' : 'medicine';
+const careLabel = m => CATEGORIES[careKind(m)];
+const careVerb = m => careKind(m) === 'medicine' ? 'Give' : careKind(m) === 'food' ? 'Feed' : 'Done';
+const carePast = m => careKind(m) === 'medicine' ? 'given' : 'completed';
+const careNoun = m => careKind(m) === 'medicine' ? 'dose' : careKind(m) === 'food' ? 'meal' : 'task';
 const MEDS = { pill:'Pill', liquid:'Liquid', topical:'On skin', injection:'Injection', supplement:'Supplement', drops:'Drops' };
+const categoryChip = m => '<span class="care-kind">'+medPic(m.kind || (careKind(m)==='food'?'meal':careKind(m)==='routine'?'care':'pill'),18)+careLabel(m)+'</span>';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const petOf = id => S.pets.find(p => p.id === id), medOf = id => S.meds.find(m => m.id === id);
 
@@ -853,7 +895,9 @@ const portrait = (pet, w = 45) => `<span class="pic" style="--c:${colour(pet.col
 /* =====================================================================
    PAGES
    ===================================================================== */
-let view = 'today', petPage = '', only = '', month = null, picked = '', shown = {};
+let view = 'today', petPage = '', only = '', month = null, picked = '', shown = {}, todayKind = 'all', diaryKind = 'all';
+const matchesKind = (m,k) => k==='all'||careKind(m)===k;
+const careFilters = (action,value) => `<div class="care-filters" role="group" aria-label="Care type">${[['all','All'],['medicine','Medicine'],['food','Food'],['routine','Routine']].map(([k,t])=>`<button class="pill ${value===k?'on':''}" data-a="${action}" data-k="${k}" aria-pressed="${value===k}" id="${action}-${k}">${t}</button>`).join('')}</div>`;
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 function route() { const h = location.hash.slice(1); if (h.startsWith('pet-') && petOf(h.slice(4))) { view = 'pet'; petPage = h.slice(4); } else view = ['pets','diary','options'].includes(h) ? h : 'today'; if (view !== 'today') only = ''; draw(); scrollTo(0, 0); }
 
@@ -869,25 +913,26 @@ function collect(now) {
   return { open, later, snoozed, coming, need, low, done, missed };
 }
 function headline(c, now) {
-  if (!S.pets.length) return 'Who lives with you?'; if (!S.meds.length) return 'Nothing to give yet';
-  if (c.open.length) return `${many(c.open.length, 'dose')} to give`; if (c.snoozed.length) return `Snoozed until ${clockTime(Math.min(...c.snoozed.map(x => x.slot.until)))}`;
-  if (c.later.length) return `Next at ${clockTime(c.later[0].slot.due)}`; if (c.done.some(l => l.st === 'given')) return 'All given today'; return 'Nothing due today';
+  if (!S.pets.length) return 'Who lives with you?'; if (!S.meds.length) return 'Nothing planned yet';
+  if (c.open.length) return `${many(c.open.length, 'care task')} due`; if (c.snoozed.length) return `Snoozed until ${clockTime(Math.min(...c.snoozed.map(x => x.slot.until)))}`;
+  if (c.later.length) return `Next at ${clockTime(c.later[0].slot.due)}`; if (c.done.some(l => l.st === 'given')) return 'All done today'; return 'Nothing due today';
 }
 const howText = m => [m.dose, m.food ? 'with food' : '', m.notes].filter(Boolean).map(esc).join(' · ');
 function dueText(x, now) { const at = stamp2(x.slot.due, now); return x.slot.late ? `${at}, ${span(now - x.slot.due)} late` : at; }
 
 function todayPage(c, now) {
-  const mine = x => !only || (x.pet ? x.pet.id : x.petId) === only; let h = '';
-  if (memoryOnly) h += `<div class="card low note" role="alert"><b>This browser isn't saving. Doses will be gone when you close the page.</b></div>`;
+  const mine = x => (!only || (x.pet ? x.pet.id : x.petId) === only) && matchesKind(x.med && typeof x.med === 'object' ? x.med : x,todayKind); let h = '';
+  if (memoryOnly) h += `<div class="card low note" role="alert"><b>This browser isn't saving. Care records will be gone when you close the page.</b></div>`;
   if (S.sample) h += `<div class="card note slim"><b>Made-up pets</b><button class="pill main" data-a="fresh" id="k-fresh">Use my own</button></div>`;
   if (S.fromOld && S.check.length) h += checkCard();
   if (!S.pets.length) return h + `<div class="card empty"><button class="pill main" data-a="pet-new" id="k-first">${icon('plus', 16)}Add a pet</button></div>`;
-  if (!S.meds.length) return h + `<div class="card empty"><button class="pill main" data-a="med-new" id="k-first">${icon('plus', 16)}Add a medicine</button></div>`;
+  if (!S.meds.length) return h + `<div class="card empty"><button class="pill main" data-a="med-new" id="k-first">${icon('plus', 16)}Add care</button></div>`;
+  h += careFilters('today-kind',todayKind); const start = h;
   const open = c.open.filter(mine), pets = [...new Set(open.map(x => x.pet))];
   for (const p of pets) h += `<section class="card"><div class="pet">${portrait(p)}<h3>${esc(p.name)}</h3></div>${open.filter(x => x.pet === p).map(x => `<div class="med ${x.slot.late ? 'late' : ''}">
-    <button class="what" data-a="dose" data-k="${esc(x.slot.key)}" id="w-${esc(x.slot.key)}"><b>${esc(x.med.name)}</b><span>${howText(x.med)}</span><span class="t">${dueText(x, now)}</span></button>
+    <button class="what" data-a="dose" data-k="${esc(x.slot.key)}" id="w-${esc(x.slot.key)}">${categoryChip(x.med)}<b>${esc(x.med.name)}</b><span>${howText(x.med)}</span><span class="t">${dueText(x, now)}</span></button>
     <button class="round" data-a="dose" data-k="${esc(x.slot.key)}" id="z-${esc(x.slot.key)}" aria-label="Snooze or skip ${esc(x.med.name)} for ${esc(p.name)}">${icon('clock')}</button>
-    <button class="pill main" data-a="give" data-k="${esc(x.slot.key)}" id="g-${esc(x.slot.key)}" aria-label="Give ${esc(x.med.name)} to ${esc(p.name)}">Give</button></div>`).join('')}</section>`;
+    <button class="pill main" data-a="give" data-k="${esc(x.slot.key)}" id="g-${esc(x.slot.key)}" aria-label="${careVerb(x.med)}: ${esc(x.med.name)} for ${esc(p.name)}">${careVerb(x.med)}</button></div>`).join('')}</section>`;
   const list = (title, rows) => rows.length ? `<h2>${title}</h2><ul class="card">${rows.join('')}</ul>` : '';
   const line = (a, k, pet, top, low, right) => `<li><button class="line" data-a="${a}" data-k="${esc(k)}" id="l-${a}-${esc(k)}">${pet ? portrait(pet, 27) : ''}<span class="tx"><b>${top}</b><span class="soft">${low}</span></span><span class="tm">${right}</span></button></li>`;
   const who = (p, m) => `${esc(p)}, ${esc(m)}`;
@@ -895,10 +940,10 @@ function todayPage(c, now) {
   const low = c.low.filter(mine); if (low.length) h += `<h2>Running low</h2><ul class="card low">${low.map(x => line('refill', x.med.id, x.pet, who(x.pet.name, x.med.name), supplyText(x.med, x.q), 'Refill')).join('')}</ul>`;
   h += list('Missed', c.missed.filter(mine).map(l => line('log', l.id, petOf(l.petId), who(l.pet, l.med), esc(l.dose), `<span class="tag missed">${stamp2(l.due, now)}</span>`)));
   h += list('Later today', c.later.filter(mine).map(x => line('dose', x.slot.key, x.pet, who(x.pet.name, x.med.name), howText(x.med), clockTime(x.slot.due))));
-  const need = c.need.filter(mine); if (need.length) h += `<h2>As needed</h2><div class="card">${need.map(x => { const g = lastGiven(S, x.med.id); return `<div class="med" style="padding-top:2px">${portrait(x.pet)}<button class="what" data-a="med" data-k="${esc(x.med.id)}" id="n-${esc(x.med.id)}"><b>${who(x.pet.name, x.med.name)}</b><span>${howText(x.med)}</span><span class="t">${g ? `Last given ${stamp2(g.at, now).replace(/^([TY])/, q => q.toLowerCase())}` : 'Never given'}</span></button><button class="pill" data-a="give-need" data-k="${esc(x.med.id)}" id="gn-${esc(x.med.id)}" aria-label="Give ${esc(x.med.name)} to ${esc(x.pet.name)}">Give</button></div>`; }).join('')}</div>`;
+  const need = c.need.filter(mine); if (need.length) h += `<h2>As needed</h2><div class="card">${need.map(x => { const g = lastGiven(S, x.med.id); return `<div class="med" style="padding-top:2px">${portrait(x.pet)}<button class="what" data-a="med" data-k="${esc(x.med.id)}" id="n-${esc(x.med.id)}">${categoryChip(x.med)}<b>${who(x.pet.name, x.med.name)}</b><span>${howText(x.med)}</span><span class="t">${g ? `Last ${carePast(x.med)} ${stamp2(g.at, now).replace(/^([TY])/, q => q.toLowerCase())}` : 'Not logged yet'}</span></button><button class="pill" data-a="give-need" data-k="${esc(x.med.id)}" id="gn-${esc(x.med.id)}" aria-label="${careVerb(x.med)}: ${esc(x.med.name)} for ${esc(x.pet.name)}">${careVerb(x.med)}</button></div>`; }).join('')}</div>`;
   h += list('Done today', c.done.filter(mine).map(l => line('log', l.id, petOf(l.petId), who(l.pet, l.med), esc(l.dose), statusTag(l, now))));
   h += list('Coming up', c.coming.filter(mine).slice(0, 12).map(x => line('dose', x.slot.key, x.pet, who(x.pet.name, x.med.name), howText(x.med), `${dayWord(x.slot.day, now)}<br>${clockTime(x.slot.due)}`)));
-  if (only && !open.length && !h) h += `<div class="card empty"><b>No medicine for ${esc(petOf(only)?.name)}</b><button class="pill main" data-a="med-new" id="k-first">${icon('plus', 16)}Add a medicine</button></div>`;
+  if (h === start) h += `<div class="card empty"><b>Nothing scheduled${only ? ' for '+esc(petOf(only)?.name) : ''} in this view</b><button class="pill main" data-a="med-new" id="k-first">${icon('plus', 16)}Add care</button></div>`;
   return h;
 }
 const statusTag = (l, now) => l.st === 'given' ? `<span class="tag given">${icon('check', 16)}${stamp2(l.at, now)}</span>` : l.st === 'skipped' ? `<span class="tag">${icon('skip', 14)}Skipped</span>` : `<span class="tag missed">${icon('close', 14)}Missed</span>`;
@@ -906,31 +951,31 @@ function checkCard() { const list = S.check.map(medOf).filter(Boolean); if (!lis
   return `<section class="card"><h3 style="font-size:24px">Check these from your old tracker</h3><ul>${list.map(m => { const t = medToday(S, m, now), x = t.open || t.next, q = supply(S, m, now), bits = []; if (m.every !== 'day' && x) bits.push(`Next ${dayWord(x.day).replace(/^T/, 't')}`); if (q) bits.push(unitText(q.left, m.unit) + ' left');
     return `<li><button class="line" data-a="med" data-k="${esc(m.id)}" id="c-${esc(m.id)}">${petOf(m.petId) ? portrait(petOf(m.petId), 27) : ''}<span class="tx"><b>${esc(petOf(m.petId)?.name)}, ${esc(m.name)}</b><span class="soft">${bits.join(', ')}</span></span>${icon('edit')}</button></li>`; }).join('')}</ul><button class="pill main" style="width:100%;margin-top:8px" data-a="checked" id="k-checked">These are right</button></section>`; }
 
-function petsPage() { return `<h2>Pets</h2><div class="pets">${S.pets.map(p => `<button class="petcard" data-a="go" data-k="pet-${esc(p.id)}" id="pc-${esc(p.id)}"><span class="win" style="--c:${colour(p.color)}">${pic(p, 90)}</span><b>${esc(p.name)}</b><span class="soft">${many(S.meds.filter(m => m.petId === p.id).length, 'medicine')}</span></button>`).join('')}</div><button class="pill" data-a="pet-new" id="k-pet">${icon('plus', 16)}Add a pet</button>`; }
+function petsPage() { return `<h2>Pets</h2><div class="pets">${S.pets.map(p => `<button class="petcard" data-a="go" data-k="pet-${esc(p.id)}" id="pc-${esc(p.id)}"><span class="win" style="--c:${colour(p.color)}">${pic(p, 90)}</span><b>${esc(p.name)}</b><span class="soft">${many(S.meds.filter(m => m.petId === p.id).length, 'care item')}</span></button>`).join('')}</div><button class="pill" data-a="pet-new" id="k-pet">${icon('plus', 16)}Add a pet</button>`; }
 
 function petView(now) { const p = petOf(petPage), meds = S.meds.filter(m => m.petId === p.id), today = dayOf(now);
   const given = S.log.filter(l => l.petId === p.id && l.slot && l.st === 'given' && dayOf(l.due) === today).length, all = new Set([...S.log.filter(l => l.petId === p.id && l.slot && dayOf(l.due) === today).map(l => l.slot), ...meds.flatMap(m => slotsBetween(m, when(today), when(plusDays(today, 1))).map(s => s.key))]).size;
-  const facts = [p.breed || cap(p.kind), age(p.born), p.weight ? `${p.weight} ${p.unit}` : '', all ? `${given} of ${all} given today` : ''].filter(Boolean);
-  return `<div class="row"><button class="round" data-a="go" data-k="pets" id="k-back" aria-label="Back to pets">${icon('back')}</button></div><div class="hero"><span class="win" style="--c:${colour(p.color)}">${pic(p, 90)}</span><div class="stack"><h1>${esc(p.name)}</h1><p>${facts.map(esc).join('<br>')}</p></div></div><div class="row"><button class="pill main" data-a="med-new" data-k="${esc(p.id)}" id="k-med">${icon('plus', 16)}Add a medicine</button><button class="pill" data-a="pet-edit" data-k="${esc(p.id)}" id="k-edit">${icon('edit')}Edit ${esc(p.name)}</button></div>
-  ${meds.map(m => { const q = supply(S, m, now), t = medToday(S, m, now), x = t.open || t.next, g = lastGiven(S, m.id); return `<section class="card stack"><div class="medhead">${medPic(m.kind, 36)}<div><h3>${esc(m.name)}</h3><p>${howText(m)}</p></div><button class="round" data-a="med" data-k="${esc(m.id)}" id="e-${esc(m.id)}" aria-label="Edit ${esc(m.name)}">${icon('edit')}</button></div>
-    <p>${esc(rhythm(m))}${x ? `<br><b>Next ${esc(stamp2(x.due, now).replace(/^([TY])/, c => c.toLowerCase()))}</b>` : m.every !== 'need' ? '<br><b>Finished</b>' : ''}${g ? `<br>Last given ${esc(stamp2(g.at, now).replace(/^([TY])/, c => c.toLowerCase()))}` : ''}</p>
-    <div class="note"><span class="${q && q.low ? 'tag missed' : ''}">${q ? esc(supplyText(m, q)) : ''}</span><button class="pill" data-a="refill" data-k="${esc(m.id)}" id="r-${esc(m.id)}">${q ? 'Refill' : 'Count the supply'}</button></div></section>`; }).join('')}`; }
+  const facts = [p.breed || cap(p.kind), age(p.born), p.weight ? `${p.weight} ${p.unit}` : '', all ? `${given} of ${all} done today` : ''].filter(Boolean);
+  return `<div class="row"><button class="round" data-a="go" data-k="pets" id="k-back" aria-label="Back to pets">${icon('back')}</button></div><div class="hero"><span class="win" style="--c:${colour(p.color)}">${pic(p, 90)}</span><div class="stack"><h1>${esc(p.name)}</h1><p>${facts.map(esc).join('<br>')}</p></div></div><div class="row"><button class="pill main" data-a="med-new" data-k="${esc(p.id)}" id="k-med">${icon('plus', 16)}Add care</button><button class="pill" data-a="pet-edit" data-k="${esc(p.id)}" id="k-edit">${icon('edit')}Edit ${esc(p.name)}</button></div>
+  ${Object.entries(CATEGORIES).map(([cat,label])=>{const items=meds.filter(m=>careKind(m)===cat);return items.length ? '<h2>'+ ({medicine:'Medication',food:'Food',routine:'Routines'}[cat])+'</h2>'+items.map(m => { const q = supply(S, m, now), t = medToday(S, m, now), x = t.open || t.next, g = lastGiven(S, m.id); return `<section class="card stack"><div class="medhead">${medPic(m.kind, 36)}<div><h3>${esc(m.name)}</h3><p>${howText(m)}</p></div><button class="round" data-a="med" data-k="${esc(m.id)}" id="e-${esc(m.id)}" aria-label="Edit ${esc(m.name)}">${icon('edit')}</button></div>
+    <p>${esc(rhythm(m))}${x ? `<br><b>Next ${esc(stamp2(x.due, now).replace(/^([TY])/, c => c.toLowerCase()))}</b>` : m.every !== 'need' ? '<br><b>Finished</b>' : ''}${g ? `<br>Last ${carePast(m)} ${esc(stamp2(g.at, now).replace(/^([TY])/, c => c.toLowerCase()))}` : ''}</p>
+    ${careKind(m)!=='routine' ? `<div class="note"><span class="${q && q.low ? 'tag missed' : ''}">${q ? esc(supplyText(m, q)) : ''}</span><button class="pill" data-a="refill" data-k="${esc(m.id)}" id="r-${esc(m.id)}">${q ? 'Refill' : 'Count the supply'}</button></div>` : ''}</section>`; }).join('') : ''}).join('')}`; }
 
 const logDay = l => dayOf(l.due ?? l.at);
 function diaryPage(now) {
   const today = dayOf(now); if (!month) { month = today.slice(0, 7); picked = today; } const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), days = {};
-  for (const l of S.log) { const d = logDay(l); if (d.startsWith(month)) (days[d] ||= { given: 0, skipped: 0, missed: 0 })[l.st]++; }
+  for (const l of S.log.filter(l=>matchesKind(l,diaryKind))) { const d = logDay(l); if (d.startsWith(month)) (days[d] ||= { given: 0, skipped: 0, missed: 0 })[l.st]++; }
   const sum = Object.values(days).reduce((a, d) => ({ given: a.given + d.given, skipped: a.skipped + d.skipped, missed: a.missed + d.missed }), { given: 0, skipped: 0, missed: 0 });
   const wd = i => new Date(2027, 0, 3 + i); let cells = ''; for (let i = 0; i < 7; i++) cells += `<span aria-hidden="true">${wd(i).toLocaleDateString([], { weekday:'short' }).slice(0, 2)}</span>`; cells += '<i></i>'.repeat(first);
-  for (let d = 1; d <= daysIn(y, m); d++) { const k = `${month}-${two(d)}`, c = days[k]; cells += `<button class="daybtn ${c && c.given ? 'full' : ''} ${c && c.missed ? 'gap' : ''} ${k === picked ? 'on' : ''} ${k === today ? 'today' : ''}" data-a="pick" data-k="${k}" id="d-${k}" ${k === picked ? 'aria-current="date"' : ''} aria-label="${esc(dateText(k, 1))}${c ? `: ${c.given} given, ${c.missed} missed, ${c.skipped} skipped` : ''}">${d}</button>`; }
-  const rows = S.log.filter(l => logDay(l) === picked).sort((a, b) => (a.due ?? a.at) - (b.due ?? b.at));
-  return `<div class="card"><div class="calhead"><button class="round" data-a="month" data-k="-1" id="k-prev" aria-label="Month before">${icon('left', 18)}</button><h2>${esc(new Date(y, m - 1, 1).toLocaleDateString([], { month:'long', year:'numeric' }))}</h2><button class="round" data-a="month" data-k="1" id="k-next" aria-label="Month after">${icon('right', 18)}</button></div><div class="cal">${cells}</div></div>
-  <div class="card row" style="justify-content:space-between;padding:14px 20px"><span class="tag given">${icon('check', 16)}${sum.given} given</span><span class="tag missed">${icon('close', 14)}${sum.missed} missed</span><span class="tag">${icon('skip', 14)}${sum.skipped} skipped</span></div>
-  <h2>${esc(['Today','Yesterday'].includes(dayWord(picked, now)) ? dayWord(picked, now) : dateText(picked, 1))}</h2>${rows.length ? `<ul class="card">${rows.map(l => `<li><button class="line" data-a="log" data-k="${esc(l.id)}" id="h-${esc(l.id)}">${petOf(l.petId) ? portrait(petOf(l.petId), 27) : ''}<span class="tx"><b>${esc(l.pet)}, ${esc(l.med)}</b><span class="soft">${l.due ? `Due ${clockTime(l.due)}` : 'As needed'}</span></span><span class="tm">${statusTag(l, when(picked, '12:00'))}</span></button></li>`).join('')}</ul>` : `<div class="card empty"><b>Nothing written down</b></div>`}`;
+  for (let d = 1; d <= daysIn(y, m); d++) { const k = `${month}-${two(d)}`, c = days[k]; cells += `<button class="daybtn ${c && c.given ? 'full' : ''} ${c && c.missed ? 'gap' : ''} ${k === picked ? 'on' : ''} ${k === today ? 'today' : ''}" data-a="pick" data-k="${k}" id="d-${k}" ${k === picked ? 'aria-current="date"' : ''} aria-label="${esc(dateText(k, 1))}${c ? `: ${c.given} done, ${c.missed} missed, ${c.skipped} skipped` : ''}">${d}</button>`; }
+  const rows = S.log.filter(l => logDay(l) === picked && matchesKind(l,diaryKind)).sort((a, b) => (a.due ?? a.at) - (b.due ?? b.at));
+  return `${careFilters('diary-kind',diaryKind)}<div class="card"><div class="calhead"><button class="round" data-a="month" data-k="-1" id="k-prev" aria-label="Month before">${icon('left', 18)}</button><h2>${esc(new Date(y, m - 1, 1).toLocaleDateString([], { month:'long', year:'numeric' }))}</h2><button class="round" data-a="month" data-k="1" id="k-next" aria-label="Month after">${icon('right', 18)}</button></div><div class="cal">${cells}</div></div>
+  <div class="card row" style="justify-content:space-between;padding:14px 20px"><span class="tag given">${icon('check', 16)}${sum.given} done</span><span class="tag missed">${icon('close', 14)}${sum.missed} missed</span><span class="tag">${icon('skip', 14)}${sum.skipped} skipped</span></div>
+  <h2>${esc(['Today','Yesterday'].includes(dayWord(picked, now)) ? dayWord(picked, now) : dateText(picked, 1))}</h2>${rows.length ? `<ul class="card">${rows.map(l => `<li><button class="line" data-a="log" data-k="${esc(l.id)}" id="h-${esc(l.id)}">${petOf(l.petId) ? portrait(petOf(l.petId), 27) : ''}<span class="tx"><b>${esc(l.pet)}, ${esc(l.med)}</b><span class="soft">${careLabel(l)} · ${l.due ? `Due ${clockTime(l.due)}` : 'As needed'}</span></span><span class="tm">${statusTag(l, when(picked, '12:00'))}</span></button></li>`).join('')}</ul>` : `<div class="card empty"><b>Nothing written down</b></div>`}`;
 }
 function optionsPage() { const seg = (a, k, now, t) => `<button class="pill ${k === now ? 'on' : ''}" aria-pressed="${k === now}" data-a="${a}" data-k="${k}" id="o-${a}-${k}">${t}</button>`;
-  return `<h2>Light</h2><div class="card row">${seg('set-light','auto',S.light,'Like my device')}${seg('set-light','day',S.light,'Day')}${seg('set-light','night',S.light,'Night')}</div>
-  <h2>Cuckoo when a dose is due</h2><div class="card row">${seg('set-sound','on',S.sound ? 'on' : 'off','While Coucou is open')}${seg('set-sound','off',S.sound ? 'on' : 'off','Never')}</div>
+  return `<h2>Colour</h2><div class="card hues">${[['mint','Mint','#A9CDBE','#153134','#FBF7EB','#CDEBD6'],['lavender','Lavender','#c1b7df','#28243e','#faf3fb','#d6c8f5'],['clay','Clay','#e4a785','#38231e','#fff3e5','#f3c198']].map(([k,t,d,n,p,q])=>`<button class="hue" data-a="set-hue" data-k="${k}" aria-pressed="${S.hue===k}" id="hue-${k}"><span class="sample" style="--d:${d};--n:${n};--p:${p};--q:${q}"><span></span><span></span></span>${t}</button>`).join('')}</div><h2>Light</h2><div class="card row">${seg('set-light','auto',S.light,'Like my device')}${seg('set-light','day',S.light,'Day')}${seg('set-light','night',S.light,'Night')}</div>
+  <h2>Cuckoo when care is due</h2><div class="card row">${seg('set-sound','on',S.sound ? 'on' : 'off','While Coucou is open')}${seg('set-sound','off',S.sound ? 'on' : 'off','Never')}</div>
   <h2>Share</h2><div class="card row"><button class="pill" data-a="care" id="o-care">Copy the care list</button><button class="pill" data-a="csv" id="o-csv">Diary as a spreadsheet</button></div>
   <h2>Backup</h2><div class="card row"><button class="pill" data-a="backup" id="o-backup">Save a backup</button><button class="pill" data-a="restore" id="o-restore">Open a backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
   <div class="card row"><button class="pill danger" data-a="wipe" id="o-wipe">Delete everything</button></div>`; }
@@ -942,11 +987,11 @@ const put = (el, k, html) => { if (shown[k] === html) return; const a = document
 function draw() {
   const now = Date.now(), c = collect(now); if (only && !petOf(only)) only = ''; if (view === 'pet' && !petOf(petPage)) view = 'pets';
   const night = S.light === 'night' || S.light === 'auto' && (ROOT.dataset.theme ? ROOT.dataset.theme === 'dark' : darkPhone.matches);
-  ROOT.classList.toggle('night', night); document.body.className = 'v-' + view; $('meta[name=theme-color]').content = night ? '#153134' : '#A9CDBE';
+  ROOT.dataset.hue = S.hue; ROOT.classList.toggle('night', night); document.body.className = 'v-' + view; $('meta[name=theme-color]').content = getComputedStyle(ROOT).getPropertyValue('--wall').trim();
   put($('#light'), 'light', icon(night ? 'moon' : 'sun', 24)); $('#light').setAttribute('aria-label', night ? 'Switch to day' : 'Switch to night');
   put($('#head'), 'head', `<p>${esc(dateText(dayOf(now), 1))}</p><h1>${esc(headline(c, now))}</h1>`);
   const tab = (k, t) => `<button class="pill ${view === k || (k === 'pets' && view === 'pet') ? 'on' : ''}" ${view === k ? 'aria-current="page"' : ''} data-a="go" data-k="${k}" id="t-${k}">${t}</button>`;
-  put($('#dock'), 'dock', `<button class="round" data-a="${S.pets.length ? 'med-new' : 'pet-new'}" id="t-add" aria-label="${S.pets.length ? 'Add a medicine' : 'Add a pet'}">${icon('plus', 22)}</button><nav>${tab('today','Today')}${tab('pets','Pets')}${tab('diary','Diary')}</nav><button class="round ${view === 'options' ? 'on' : ''}" data-a="go" data-k="options" id="t-options" aria-label="Options">${icon('gear', 24)}</button>`);
+  put($('#dock'), 'dock', `<button class="round" data-a="${S.pets.length ? 'med-new' : 'pet-new'}" id="t-add" aria-label="${S.pets.length ? 'Add care' : 'Add a pet'}">${icon('plus', 22)}</button><nav>${tab('today','Today')}${tab('pets','Pets')}${tab('diary','Diary')}</nav><button class="round ${view === 'options' ? 'on' : ''}" data-a="go" data-k="options" id="t-options" aria-label="Options">${icon('gear', 24)}</button>`);
   put($('#main'), 'main', view === 'today' ? todayPage(c, now) : view === 'pets' ? petsPage() : view === 'pet' ? petView(now) : view === 'diary' ? diaryPage(now) : optionsPage());
   setClock(c, now, night);
 }
@@ -962,7 +1007,7 @@ function setClock(c, now, night) {
     return { pet, state, late: due.some(x => x.slot.late), goal, now: old && old.pet.id === pet.id ? old.now : goal, due: due.length }; });
   if (!S.pets.length) clock.doors = [{ pet: { id: '', kind: 'cat', color: '#A5CCE8' }, state: 'later', goal: 0, now: 0, due: 0 }];
   clock.cones = S.meds.map(m => supply(S, m, now)).filter(q => q && q.doses !== null).map(q => ({ low: q.low, full: q.out ? Math.max(0, Math.min(1, (q.covered ? q.covered - now : 0) / (30 * DAY))) : q.low ? .1 : 1 })).sort((a, b) => a.full - b.full);
-  put(box, 'clock', clock.canvas = '<canvas-slot></canvas-slot>' + S.pets.map((p, i) => { const d = clock.doors[i], q = clock.places[i]; if (!q) return ''; const txt = d.state === 'open' ? `${many(d.due, 'dose')} to give${d.late ? ', late' : ''}` : { snooze:'snoozed', done:'all given', later:'nothing due now' }[d.state];
+  put(box, 'clock', clock.canvas = '<canvas-slot></canvas-slot>' + S.pets.map((p, i) => { const d = clock.doors[i], q = clock.places[i]; if (!q) return ''; const txt = d.state === 'open' ? `${many(d.due, 'care task')} due${d.late ? ', late' : ''}` : { snooze:'snoozed', done:'all done', later:'nothing due now' }[d.state];
     return `<button class="door" style="left:${(q.x + .5) / CW * 100}%;top:${(q.y - 2) / clock.h * 100}%;width:${27 / CW * 100}%;height:${37 / clock.h * 100}%" data-a="door" data-k="${esc(p.id)}" id="door-${esc(p.id)}" aria-pressed="${only === p.id}" aria-label="${esc(p.name)}, ${txt}">${d.due ? `<i class="${d.late ? 'late' : ''}">${d.due}</i>` : ''}<b><span>${esc(p.name)}</span></b></button>`; }).join(''));
   const slot = $('canvas-slot', box); if (slot) slot.replaceWith(face); wake();
 }
@@ -992,26 +1037,26 @@ function askFirst(title, text, yes, fn, danger) { open(ask, `<div class="sheet">
 
 const slotFrom = key => { const [id, rest] = key.split('|'), med = medOf(id); if (!med || !rest) return null; const [day, hm] = rest.split('T'); return { med, slot: slotOf(med, day, hm) }; };
 function giveNow(med, slot, at = Date.now()) {
-  const pet = petOf(med.petId), w = doubleCheck(S, med, slot, at);
-  const act = () => { const before = collect(Date.now()).open.length, e = change(s => give(s, med.id, slot, at)); shut(); if (!e) return; const c = collect(Date.now()); say(`${pet.name} got ${med.name}`, () => undo(S, e.id, Date.now())); if (before && !c.open.length && !c.snoozed.length && !c.later.length) cuckoo(S.sound); };
+  if (!med) return; const pet = petOf(med.petId), w = careKind(med)==='medicine' ? doubleCheck(S, med, slot, at) : slot && slot.due-at>EARLY_CHECK*MIN ? {why:'early',at:slot.due} : null;
+  const act = () => { const before = collect(Date.now()).open.length, e = change(s => give(s, med.id, slot, at)); shut(); if (!e) return; const c = collect(Date.now()); say(careKind(med)==='medicine' ? `${pet.name} got ${med.name}` : `${med.name} completed for ${pet.name}`, () => undo(S, e.id, Date.now())); if (before && !c.open.length && !c.snoozed.length && !c.later.length) cuckoo(S.sound); };
   if (!w) return act();
   if (w.why === 'given') askFirst(`${esc(pet.name)} already had this`, `${esc(med.name)} was given ${esc(stamp2(w.at).replace(/^([TY])/, c => c.toLowerCase()))}, ${span(Math.abs(at - w.at))} ${w.at <= at ? 'before' : 'after'} this one.`, 'Write it down anyway', act);
-  else askFirst('This one is for later', `${esc(med.name)} for ${esc(pet.name)} is due ${esc(stamp2(w.at).replace(/^([TY])/, c => c.toLowerCase()))}.`, 'Give it now', act);
+  else askFirst('This one is for later', `${esc(med.name)} for ${esc(pet.name)} is due ${esc(stamp2(w.at).replace(/^([TY])/, c => c.toLowerCase()))}.`, careKind(med)==='medicine'?'Give it now':'Complete now', act);
 }
 const localInput = t => `${dayOf(t)}T${hmOf(t)}`;
 function doseSheet(key) {
   const x = slotFrom(key); if (!x) return; const { med, slot } = x, l = findLog(S, key); if (l) return logSheet(l.id); const pet = petOf(med.petId), now = Date.now(), t = medToday(S, med, now), isOpen = t.open && t.open.key === key;
   open(sheet, `<div class="sheet" tabindex="-1" autofocus><div class="pet">${portrait(pet)}<h2>${esc(pet.name)}</h2>${closeBtn}</div><div class="medhead">${medPic(med.kind, 36)}<div><h3>${esc(med.name)}</h3><p>${howText(med)}</p><p class="${isOpen && t.open.late ? 'late' : ''}"><b class="t">${isOpen ? dueText({ slot: t.open }, now) : stamp2(slot.due, now)}</b></p></div></div>
-  <button class="pill main" data-a="give" data-k="${esc(key)}" style="min-height:56px">Give now</button>
+  <button class="pill main" data-a="give" data-k="${esc(key)}" style="min-height:56px">${careKind(med)==='medicine'?'Give now':careKind(med)==='food'?'Fed now':'Mark done'}</button>
   ${isOpen ? `<div class="field"><span>Snooze</span><div class="row">${SNOOZES.map(m => `<button class="pill" data-a="snooze" data-k="${esc(key)}" data-n="${m}">${m < 60 ? m + ' min' : many(m / 60, 'hour')}</button>`).join('')}</div></div>
-  <form class="field" data-f="earlier" data-k="${esc(key)}"><label for="f-at"><b>Given earlier</b></label><div class="time"><input type="datetime-local" id="f-at" name="at" required value="${localInput(Math.min(now, slot.due))}" max="${localInput(now)}"><button class="pill">Save</button></div></form>` : ''}
-  <div class="row"><button class="pill" data-a="skip" data-k="${esc(key)}">${icon('skip', 16)}Skip this dose</button></div></div>`);
+  <form class="field" data-f="earlier" data-k="${esc(key)}"><label for="f-at"><b>${careKind(med)==='medicine'?'Given earlier':'Completed earlier'}</b></label><div class="time"><input type="datetime-local" id="f-at" name="at" required value="${localInput(Math.min(now, slot.due))}" max="${localInput(now)}"><button class="pill">Save</button></div></form>` : ''}
+  <div class="row"><button class="pill" data-a="skip" data-k="${esc(key)}">${icon('skip', 16)}Skip this ${careNoun(med)}</button></div></div>`);
 }
 function logSheet(id) {
   const l = S.log.find(x => x.id === id); if (!l) return; const pet = petOf(l.petId), med = medOf(l.medId), now = Date.now();
   open(sheet, `<div class="sheet" tabindex="-1" autofocus><div class="pet">${pet ? portrait(pet) : ''}<h2>${esc(l.pet || 'Removed pet')}</h2>${closeBtn}</div><div class="medhead"><div><h3>${esc(l.med)}</h3><p>${esc(l.dose)}</p><p>${l.due ? `Due ${esc(stamp2(l.due, now).replace(/^([TY])/, c => c.toLowerCase()))}` : ''}</p></div></div><p>${statusTag(l, now)}</p>
-  ${l.st !== 'skipped' && (med || l.st === 'given') ? `<form class="field" data-f="when" data-k="${esc(id)}"><label for="f-at"><b>${l.st === 'given' ? 'Given at' : 'It was given at'}</b></label><div class="time"><input type="datetime-local" id="f-at" name="at" required value="${localInput(l.at ?? l.due)}" max="${localInput(now)}"><button class="pill ${l.st === 'missed' ? 'main' : ''}">Save</button></div></form>` : ''}
-  ${l.st !== 'missed' ? `<div class="row"><button class="pill" data-a="undo" data-k="${esc(id)}">${icon('undo')}Undo, it wasn't ${l.st}</button></div>` : ''}</div>`);
+  ${l.st !== 'skipped' && (med || l.st === 'given') ? `<form class="field" data-f="when" data-k="${esc(id)}"><label for="f-at"><b>${l.st === 'given' ? (careKind(l)==='medicine'?'Given at':'Completed at') : (careKind(l)==='medicine'?'It was given at':'It was completed at')}</b></label><div class="time"><input type="datetime-local" id="f-at" name="at" required value="${localInput(l.at ?? l.due)}" max="${localInput(now)}"><button class="pill ${l.st === 'missed' ? 'main' : ''}">Save</button></div></form>` : ''}
+  ${l.st !== 'missed' ? `<div class="row"><button class="pill" data-a="undo" data-k="${esc(id)}">${icon('undo')}Undo, it wasn't ${l.st==='given'?carePast(l):l.st}</button></div>` : ''}</div>`);
 }
 function refillSheet(id) { const m = medOf(id), pet = petOf(m.petId); open(sheet, `<div class="sheet" tabindex="-1" autofocus><div class="pet">${portrait(pet)}<h2>${esc(m.name)}</h2>${closeBtn}</div><p><b>${m.left == null ? '' : esc(supplyText(m, supply(S, m, Date.now())))}</b></p>
   ${m.left == null ? '' : `<form class="field" data-f="refill-add" data-k="${esc(id)}"><label for="f-add"><b>Add a refill</b></label><div class="time"><input id="f-add" name="n" type="number" inputmode="decimal" min="0.001" step="any" required><span>${esc(m.unit)}</span><button class="pill main">Add</button></div></form>`}
@@ -1021,21 +1066,26 @@ function refillSheet(id) { const m = medOf(id), pet = petOf(m.petId); open(sheet
 let draft = null;
 const radio = (name, v, now, inner, label) => `<label><input type="radio" name="${name}" value="${esc(v)}" ${v === now ? 'checked' : ''} ${label ? `aria-label="${esc(label)}"` : ''}>${inner}</label>`;
 const chip = t => `<span class="pill">${t}</span>`;
-function medSheet(id, petId) {
-  const now = Date.now(), old = id && medOf(id), m = old ? { ...old } : { petId: petId || only || (S.pets.length === 1 ? S.pets[0].id : ''), name:'', kind:'pill', dose:'', every:'day', n:1, times:['08:00'], start:dayOf(now), end:'', food:false, notes:'', left:null, unit:'doses', uses:1 };
+function carePicker(petId) {
+  const choices=[['medicine','pill','Medicine','Dosage, timing and supply'],['food','meal','Food','Meals, portions and refills'],['routine','brush','Routine','Brushing, walks, litter, water and more']];
+  open(sheet,`<div class="sheet" tabindex="-1" autofocus><div class="pet"><h2>Add care</h2>${closeBtn}</div><div class="care-choices">${choices.map(([k,pic,t,desc])=>`<button data-a="choose-care" data-k="${k}" data-pet="${esc(petId||only||(view==='pet'?petPage:''))}">${medPic(pic,36)}<span><strong>${t}</strong><small>${desc}</small></span>${icon('right',16)}</button>`).join('')}</div></div>`);
+}
+function medSheet(id, petId, category='medicine') {
+  const now = Date.now(), old = id && medOf(id), m = old ? { ...old } : { petId: petId || only || (S.pets.length === 1 ? S.pets[0].id : ''), name:'', category, kind:category==='food'?'meal':category==='routine'?'brush':'pill', dose:'', every:'day', n:1, times:['08:00'], start:dayOf(now), end:'', food:false, notes:'', left:null, unit:category==='food'?'servings':category==='routine'?'sessions':'doses', uses:category==='routine'?null:1 };
   const x = old && firstAsk(S, old, now), date0 = old ? (x ? x.day : old.start) : m.start; if (!m.times.length) m.times = ['08:00'];
-  draft = { id, date0, times: [...m.times], n: m.n || 1 };
-  open(sheet, `<form class="sheet" tabindex="-1" autofocus data-f="med" novalidate><div class="pet"><h2>${old ? esc(old.name) : 'New medicine'}</h2>${closeBtn}</div>
+  const cat=careKind(m), isMed=cat==='medicine', isFood=cat==='food'; const kinds=isMed?MEDS:isFood?{meal:'Meal'}:{brush:'Grooming',care:'General'}; const units=isMed?['doses','tablets','ml']:['servings','g','kg','ml','cups','cans','pouches'];
+  draft = { id, date0, times: [...m.times], n: m.n || 1, category:cat };
+  open(sheet, `<form class="sheet" tabindex="-1" autofocus data-f="med" novalidate><div class="pet"><h2>${old ? esc(old.name) : 'New '+careLabel(m).toLowerCase()}</h2>${closeBtn}</div>
   <fieldset class="field"><legend>For</legend><div class="opts">${S.pets.map(p => radio('petId', p.id, m.petId, chip(esc(p.name)))).join('')}</div></fieldset>
-  <label class="field"><span>Medicine</span><input name="name" id="f-name" value="${esc(m.name)}" maxlength="80" required autocomplete="off"></label>
-  <label class="field"><span>Dose</span><input name="dose" id="f-dose" value="${esc(m.dose)}" maxlength="80" required autocomplete="off"></label>
-  <fieldset class="field"><legend>Kind</legend><div class="opts">${Object.keys(MEDS).map(k => radio('kind', k, m.kind, chip(medPic(k) + MEDS[k]))).join('')}</div></fieldset>
+  <label class="field"><span>${isMed?'Medicine':isFood?'Meal or food':'Routine'}</span><input name="name" id="f-name" value="${esc(m.name)}" maxlength="80" required autocomplete="off"></label>
+  <label class="field"><span>${isMed?'Dose':isFood?'Portion (optional)':'Details (optional)'}</span><input name="dose" id="f-dose" value="${esc(m.dose)}" maxlength="80" ${isMed?'required':''} autocomplete="off"></label>
+  <fieldset class="field"><legend>Kind</legend><div class="opts">${Object.keys(kinds).map(k => radio('kind', k, m.kind, chip(medPic(k) + kinds[k]))).join('')}</div></fieldset>
   <fieldset class="field"><legend>Repeat</legend><div class="opts">${[['day','Days'],['week','Weeks'],['month','Months'],['need','As needed']].map(([k, t]) => radio('every', k, m.every, chip(t))).join('')}</div></fieldset>
   <div id="plan" class="stack"></div>
   <label class="field"><span>Notes</span><textarea name="notes" id="f-notes" maxlength="400">${esc(m.notes)}</textarea></label>
-  <div class="opts"><label><input type="checkbox" name="food" ${m.food ? 'checked' : ''}><span class="pill">${icon('bowl')}With food</span></label></div>
-  <div class="trio"><label class="field"><span>Left now</span><input name="left" id="f-left" type="number" inputmode="decimal" min="0" step="any" value="${m.left ?? ''}"></label><label class="field"><span>Counted in</span><select name="unit" id="f-unit">${['doses','tablets','ml'].map(u => `<option ${u === m.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></label><label class="field"><span>Used each time</span><input name="uses" id="f-uses" type="number" inputmode="decimal" min="0.001" step="any" value="${m.uses ?? ''}"></label></div>
-  ${old ? `<div class="row"><button type="button" class="pill danger" data-a="med-del" data-k="${esc(id)}">Remove this medicine</button></div>` : ''}
+  ${isMed ? `<div class="opts"><label><input type="checkbox" name="food" ${m.food ? 'checked' : ''}><span class="pill">${icon('bowl')}With food</span></label></div>` : ''}
+  ${cat!=='routine' ? `<div class="trio"><label class="field"><span>Left now</span><input name="left" id="f-left" type="number" inputmode="decimal" min="0" step="any" value="${m.left ?? ''}"></label><label class="field"><span>Counted in</span><select name="unit" id="f-unit">${units.map(u => `<option ${u === m.unit ? 'selected' : ''}>${u}</option>`).join('')}</select></label><label class="field"><span>Used each time</span><input name="uses" id="f-uses" type="number" inputmode="decimal" min="0.001" step="any" value="${m.uses ?? ''}"></label></div>` : ''}
+  ${old ? `<div class="row"><button type="button" class="pill danger" data-a="med-del" data-k="${esc(id)}">Remove this ${careLabel(m).toLowerCase()}</button></div>` : ''}
   <div class="end"><button class="pill main">${old ? 'Save' : 'Add'}</button></div></form>`);
   drawPlan(m); 
 }
@@ -1043,10 +1093,10 @@ function drawPlan(m) { const f = $('form', sheet), every = new FormData(f).get('
   const n = draft.n, word = many(n, every), date = m ? (draft.id ? draft.date0 : m.start) : (f.date?.value || draft.date0), end = m ? m.end : (f.end?.value || ''), plain = every === 'day' && n === 1;
   box.innerHTML = `<div class="step"><button type="button" class="round" data-a="n" data-k="-1" id="f-less" aria-label="Less often apart">${icon('left', 16)}</button><output>${n === 1 ? `Every ${every}` : `Every ${word}`}</output><button type="button" class="round" data-a="n" data-k="1" id="f-more" aria-label="Further apart">${icon('right', 16)}</button></div>
   <div class="field"><span>At</span>${draft.times.map((t, i) => `<div class="time"><input type="time" name="time" id="f-t${i}" value="${esc(t)}" required aria-label="Time ${i + 1}">${draft.times.length > 1 ? `<button type="button" class="round" data-a="t-del" data-k="${i}" id="f-x${i}" aria-label="Remove this time">${icon('close', 16)}</button>` : ''}</div>`).join('')}<div><button type="button" class="pill" data-a="t-add" id="f-tadd">${icon('plus', 16)}Another time</button></div></div>
-  <div class="pair"><label class="field"><span>${draft.id && !plain ? 'Next dose' : draft.id ? 'From' : 'First day'}</span><input type="date" name="date" id="f-date" value="${esc(date)}" required></label><label class="field"><span>Last day, if any</span><input type="date" name="end" id="f-end" value="${esc(end)}"></label></div><div class="next" id="next" role="status"></div>`; showNext(); }
+  <div class="pair"><label class="field"><span>${draft.id && !plain ? 'Next scheduled day' : draft.id ? 'From' : 'First day'}</span><input type="date" name="date" id="f-date" value="${esc(date)}" required></label><label class="field"><span>Last day, if any</span><input type="date" name="end" id="f-end" value="${esc(end)}"></label></div><div class="next" id="next" role="status"></div>`; showNext(); }
 function readMed() { const f = $('form', sheet), d = new FormData(f), every = d.get('every'), num = k => { const v = parseFloat(d.get(k)); return Number.isFinite(v) ? round(v) : null; };
   const times = [...new Set(d.getAll('time').filter(t => /^\d\d:\d\d/.test(t)).map(t => t.slice(0, 5)))].sort();
-  return { petId: d.get('petId') || '', name: d.get('name').trim(), dose: d.get('dose').trim(), kind: d.get('kind'), every, n: every === 'need' ? 1 : draft.n, times: every === 'need' ? [] : times, date: d.get('date') || '', end: every === 'need' ? '' : d.get('end') || '', food: !!d.get('food'), notes: d.get('notes').trim(), left: num('left'), unit: d.get('unit'), uses: num('uses') }; }
+  return { category:draft.category, petId: d.get('petId') || '', name: d.get('name').trim(), dose: d.get('dose').trim(), kind: d.get('kind'), every, n: every === 'need' ? 1 : draft.n, times: every === 'need' ? [] : times, date: d.get('date') || '', end: every === 'need' ? '' : d.get('end') || '', food: !!d.get('food'), notes: d.get('notes').trim(), left: num('left'), unit: d.get('unit') || 'sessions', uses: num('uses') }; }
 /* Puts what the form says into a pile of saved things. Used for real, and for the "next dose" line. */
 function applyMed(s, v, now) {
   const { date, ...rest } = v; let m = draft.id && s.meds.find(x => x.id === draft.id);
@@ -1056,12 +1106,12 @@ function applyMed(s, v, now) {
   if (moved) reschedule(s, m, plan, now); Object.assign(m, other); return m;
 }
 function showNext() { const el = $('#next', sheet); if (!el) return; const v = readMed(), now = Date.now(); if (!v.times.length || !v.date) { el.textContent = 'Pick a day and a time'; return; }
-  const s = { ...blank(), pets: S.pets, meds: S.meds.filter(m => m.id === draft.id).map(m => ({ ...m })), log: S.log.filter(l => l.medId === draft.id).map(l => ({ ...l })), snooze: {} }, m = applyMed(s, v, now), x = firstAsk(s, m, now); el.textContent = x ? `Next dose: ${stamp2(x.due, now).replace(/^(\d)/, 'today, $1').replace(/^([TY])/, c => c.toLowerCase())}` : 'No doses left before the last day'; }
+  const s = { ...blank(), pets: S.pets, meds: S.meds.filter(m => m.id === draft.id).map(m => ({ ...m })), log: S.log.filter(l => l.medId === draft.id).map(l => ({ ...l })), snooze: {} }, m = applyMed(s, v, now), x = firstAsk(s, m, now); el.textContent = x ? `Next ${careNoun(m)}: ${stamp2(x.due, now).replace(/^(\d)/, 'today, $1').replace(/^([TY])/, c => c.toLowerCase())}` : 'Nothing scheduled before the last day'; }
 function bad(el, msg) { el.setCustomValidity(msg); el.reportValidity(); el.addEventListener('input', () => el.setCustomValidity(''), { once: true }); el.focus(); }
 function saveMed() { const f = $('form', sheet), v = readMed();
-  if (!v.petId) return bad(f.querySelector('[name=petId]'), 'Pick a pet'); if (!v.name) return bad(f.elements.name, 'Name the medicine'); if (!v.dose) return bad(f.elements.dose, 'How much is one dose?');
+  if (!v.petId) return bad(f.querySelector('[name=petId]'), 'Pick a pet'); if (!v.name) return bad(f.elements.name, 'Enter a name'); if (v.category==='medicine' && !v.dose) return bad(f.elements.dose, 'How much is one dose?');
   if (v.every !== 'need') { if (!v.times.length) return bad($('[name=time]', f), 'Pick a time'); if (!v.date) return bad(f.elements.date, 'Pick a day'); if (v.end && v.end < v.date) return bad(f.elements.end, 'The last day comes before the first one'); }
-  if (v.left != null && v.left < 0) return bad(f.elements.left, 'This can’t be below zero'); if (v.left != null && !(v.uses > 0)) return bad(f.elements.uses, 'How much does one dose use up?');
+  if (v.left != null && v.left < 0) return bad(f.elements.left, 'This can’t be below zero'); if (v.left != null && !(v.uses > 0)) return bad(f.elements.uses, 'How much is used each time?');
   const isNew = !draft.id; change(s => { applyMed(s, v, Date.now()); if (draft.id) s.check = s.check.filter(x => x !== draft.id); }); shut(); say(isNew ? `${v.name} added` : `${v.name} saved`); }
 
 /* ---------- the pet form ---------- */
@@ -1093,16 +1143,16 @@ async function saveFile(name, text, type) {
   try { if (window.claude?.use) { const d = await claude.use('downloads'); if (!d) return say('Files can’t be saved from this preview'); await d.save({ filename: name, data: new Blob([text], { type }) }); return say('Saved'); }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('Saved to your downloads'); } catch { say('The file wasn’t saved'); } }
 function csv() { const q = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }, d = t => t ? `${dayOf(t)} ${hmOf(t)}` : '';
-  return '\ufeff' + [['Pet','Medicine','Dose','Planned','Status','Given or skipped at'], ...[...S.log].sort((a, b) => (a.due ?? a.at) - (b.due ?? b.at)).map(l => [l.pet, l.med, l.dose, d(l.due), l.st, d(l.at)])].map(r => r.map(q).join(',')).join('\r\n'); }
-const careList = () => S.pets.map(p => { const m = S.meds.filter(x => x.petId === p.id); return m.length ? `${p.name}\n` + m.map(x => `- ${x.name}: ${[x.dose, rhythm(x), x.food ? 'With food' : '', x.notes].filter(Boolean).join('. ')}`).join('\n') : ''; }).filter(Boolean).join('\n\n');
-async function copyCare() { const t = careList(); if (!t) return say('There are no medicines yet'); try { await navigator.clipboard.writeText(t); say('Care list copied'); } catch { open(sheet, `<div class="sheet" tabindex="-1" autofocus><div class="pet"><h2>Care list</h2>${closeBtn}</div><textarea readonly rows="12" id="f-care">${esc(t)}</textarea></div>`); $('#f-care').select(); } }
+  return '\ufeff' + [['Pet','Category','Care item','Amount or details','Planned','Status','Completed or skipped at'], ...[...S.log].sort((a, b) => (a.due ?? a.at) - (b.due ?? b.at)).map(l => [l.pet, careLabel(l), l.med, l.dose, d(l.due), l.st==='given'?'completed':l.st, d(l.at)])].map(r => r.map(q).join(',')).join('\r\n'); }
+const careList = () => S.pets.map(p => { const m = S.meds.filter(x => x.petId === p.id); return m.length ? `${p.name}\n` + m.map(x => `- [${careLabel(x)}] ${x.name}: ${[x.dose, rhythm(x), x.food ? 'With food' : '', x.notes].filter(Boolean).join('. ')}`).join('\n') : ''; }).filter(Boolean).join('\n\n');
+async function copyCare() { const t = careList(); if (!t) return say('There are no care items yet'); try { await navigator.clipboard.writeText(t); say('Care list copied'); } catch { open(sheet, `<div class="sheet" tabindex="-1" autofocus><div class="pet"><h2>Care list</h2>${closeBtn}</div><textarea readonly rows="12" id="f-care">${esc(t)}</textarea></div>`); $('#f-care').select(); } }
 
 /* =====================================================================
    WHAT EACH BUTTON DOES
    ===================================================================== */
 const ACTIONS = {
   go: k => go(k), close: () => sheet.close(), no: () => ask.close(), yes: () => { const f = askFirst.fn; ask.close(); f && f(); },
-  light: () => change(s => { s.light = ROOT.classList.contains('night') ? 'day' : 'night'; }), 'set-light': k => change(s => { s.light = k; }), 'set-sound': k => { change(s => { s.sound = k === 'on'; }); if (k === 'on') cuckoo(true); },
+  light: () => change(s => { s.light = ROOT.classList.contains('night') ? 'day' : 'night'; }), 'set-light': k => change(s => { s.light = k; }), 'set-hue': k => change(s => { s.hue=k; }), 'today-kind': k=>{todayKind=k;draw();}, 'diary-kind': k=>{diaryKind=k;draw();}, 'set-sound': k => { change(s => { s.sound = k === 'on'; }); if (k === 'on') cuckoo(true); },
   door: k => { only = only === k ? '' : k; draw(); if (innerWidth < 900 && only) $('#main').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); },
   give: k => { const x = slotFrom(k); if (x) giveNow(x.med, x.slot); }, 'give-need': k => giveNow(medOf(k), null),
   dose: k => doseSheet(k), log: k => logSheet(k), med: k => medSheet(k), refill: k => refillSheet(k),
@@ -1110,7 +1160,7 @@ const ACTIONS = {
   skip: k => { const x = slotFrom(k), e = change(s => skip(s, x.med.id, x.slot, Date.now())); shut(); if (e) say(`${x.med.name} skipped`, () => undo(S, e.id, Date.now())); },
   undo: k => { change(s => undo(s, k, Date.now())); shut(); say('Taken back'); },
   'toast-undo': () => { const f = sayUndo; if (!f) return; hush(); change(() => f()); say('Taken back'); },
-  'med-new': k => S.pets.length ? medSheet('', k) : petSheet(), 'pet-new': () => petSheet(), 'pet-edit': k => petSheet(k),
+  'med-new': k => S.pets.length ? carePicker(k) : petSheet(), 'choose-care':(k,el)=>medSheet('',el.dataset.pet,k), 'pet-new': () => petSheet(), 'pet-edit': k => petSheet(k),
   'med-del': k => { const m = medOf(k), i = S.meds.indexOf(m); change(s => { s.meds = s.meds.filter(x => x.id !== k); }); shut(); say(`${m.name} removed`, () => { S.meds.splice(i, 0, m); }); },
   'pet-del': k => { const p = petOf(k), i = S.pets.indexOf(p), ms = S.meds.filter(m => m.petId === k); change(s => { s.pets = s.pets.filter(x => x.id !== k); s.meds = s.meds.filter(m => m.petId !== k); }); shut(); go('pets'); say(`${p.name} removed`, () => { S.pets.splice(i, 0, p); S.meds.push(...ms); }); },
   n: k => { draft.n = Math.max(1, Math.min(52, draft.n + +k)); keepTimes(); const id = k < 0 ? 'f-less' : 'f-more'; drawPlan(); document.getElementById(id).focus(); }, 't-add': () => { keepTimes(); draft.times.push('20:00'); drawPlan(); $('#f-t' + (draft.times.length - 1)).focus(); }, 't-del': k => { keepTimes(); draft.times.splice(+k, 1); drawPlan(); $('#f-tadd').focus(); },
@@ -1118,7 +1168,7 @@ const ACTIONS = {
   checked: () => change(s => { s.check = []; }),
   fresh: () => { change(s => { const made = ['s1','s2','s3','s4']; s.pets = s.pets.filter(p => !made.includes(p.id)); s.meds = s.meds.filter(m => !made.includes(m.petId)); s.log = s.log.filter(l => !made.includes(l.petId)); s.snooze = {}; s.sample = false; }); only = ''; draw(); if (!S.pets.length) petSheet(); },
   care: copyCare, csv: () => saveFile(`coucou-diary-${dayOf(Date.now())}.csv`, csv(), 'text/csv'), backup: () => saveFile(`coucou-backup-${dayOf(Date.now())}.json`, JSON.stringify(S, null, 1), 'application/json'), restore: () => $('#file').click(),
-  wipe: () => askFirst('Delete everything?', `${many(S.pets.length, 'pet')}, ${many(S.meds.length, 'medicine')} and the whole diary will be gone from this device. This can’t be undone.`, 'Delete it all', () => { change(() => { S = blank(); }); for (const k of ['-before','-day','-damaged']) try { localStorage.removeItem(SAVE_NAME + k); } catch {} go('today'); say('Everything is deleted'); }, true)
+  wipe: () => askFirst('Delete everything?', `${many(S.pets.length, 'pet')}, ${many(S.meds.length, 'care item')} and the whole diary will be gone from this device. This can’t be undone.`, 'Delete it all', () => { change(() => { S = blank(); }); for (const k of ['-before','-day','-damaged']) try { localStorage.removeItem(SAVE_NAME + k); } catch {} go('today'); say('Everything is deleted'); }, true)
 };
 const keepTimes = () => { draft.times = [...sheet.querySelectorAll('[name=time]')].map(i => i.value); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ACTIONS[b.dataset.a]?.(b.dataset.k, b); });
@@ -1127,10 +1177,10 @@ document.addEventListener('submit', e => { e.preventDefault(); const f = e.targe
   if (f.dataset.f === 'earlier' || f.dataset.f === 'when') { if (!at) return; if (at > Date.now() + MIN) return bad(f.elements.at, 'That time hasn’t come yet'); }
   if (f.dataset.f === 'earlier') { const x = slotFrom(k); giveNow(x.med, x.slot, at); }
   if (f.dataset.f === 'when') { const l = S.log.find(x => x.id === k); if (l.st === 'given') { change(s => { s.log.find(x => x.id === k).at = at; }); shut(); say('Time changed'); } else { const x = slotFrom(l.slot); if (x) giveNow(x.med, { ...x.slot, due: l.due }, at); } }
-  if (f.dataset.f === 'refill-add' || f.dataset.f === 'refill-set') { const n = parseFloat(d.get('n')), m = medOf(k), was = m.left; if (!(n >= 0)) return; change(s => { const q = s.meds.find(x => x.id === k); q.left = round(f.dataset.f === 'refill-add' ? (q.left || 0) + n : n); if (!(q.uses > 0) && q.unit !== 'ml') q.uses = 1; s.check = s.check.filter(x => x !== k); }); shut(); say(`${unitText(medOf(k).left, m.unit)} of ${m.name}`, () => { const q = medOf(k); if (q) q.left = was; }); } });
+  if (f.dataset.f === 'refill-add' || f.dataset.f === 'refill-set') { const n = parseFloat(d.get('n')), m = medOf(k), was = m.left; if (!(n >= 0)) return; change(s => { const q = s.meds.find(x => x.id === k); q.left = round(f.dataset.f === 'refill-add' ? (q.left || 0) + n : n); if (!(q.uses > 0) && !['ml','g','kg','cups'].includes(q.unit)) q.uses = 1; s.check = s.check.filter(x => x !== k); }); shut(); say(`${unitText(medOf(k).left, m.unit)} of ${m.name}`, () => { const q = medOf(k); if (q) q.left = was; }); } });
 sheet.addEventListener('input', e => { if (draft && $('[data-f=med]', sheet)) { if (e.target.name === 'every') { keepTimes(); if (!draft.times.length) draft.times = ['08:00']; drawPlan(); } else showNext(); } if (['kind','coat','marks','color'].includes(e.target.name) && $('[data-f=pet]', sheet)) { const d = new FormData($('form', sheet)); drawLook(e.target.name === 'kind' ? { kind: d.get('kind'), coat: KIND_COAT[d.get('kind')], marks: 'plain' } : null); } });
 document.addEventListener('change', async e => { if (e.target.id !== 'file') return; const file = e.target.files[0]; e.target.value = ''; if (!file) return; let s = null; try { s = tidy(JSON.parse(await file.text())); } catch {} if (!s) return say('That file isn’t a Coucou backup');
-  askFirst('Open this backup?', `It has ${many(s.pets.length, 'pet')} and ${many(s.meds.length, 'medicine')}. It replaces what’s here now.`, 'Open it', () => { const was = S; change(() => { S = s; sweep(S, Date.now()); }); go('today'); say('Backup opened', () => { S = was; }); }); });
+  askFirst('Open this backup?', `It has ${many(s.pets.length, 'pet')} and ${many(s.meds.length, 'care item')}. It replaces what’s here now.`, 'Open it', () => { const was = S; change(() => { S = s; sweep(S, Date.now()); }); go('today'); say('Backup opened', () => { S = was; }); }); });
 
 /* Keeps the page right while it stays open */
 let known = null;
