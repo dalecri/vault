@@ -297,6 +297,11 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
 @media(max-width:380px){#dock nav .pill{padding:0 15px}}
 @media(min-width:700px) and (max-height:500px){#dock nav .pill{padding:0 12px}#dock .round{width:48px;height:48px}#side{gap:10px;padding-top:56px;padding-bottom:12px}}
 
+
+/* Pet names carry the same accent through the Today view and clock nameplates. */
+.v-today #main .pet h3{font-family:var(--accent);font-weight:400;font-size:clamp(28px,6.7vw,33px);letter-spacing:0;line-height:1.15}
+.door b{font-family:var(--accent);font-weight:400;font-size:clamp(13px,calc(var(--plate,13px)*1.18),26px);line-height:1.05}
+.door b span{padding:0 .1em}
 </style>
 </head>
 <body class="v-today">
