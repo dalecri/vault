@@ -369,6 +369,19 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
   #dock .round{width:37px;min-width:37px;min-height:37px;height:37px}
   #t-options{width:37px;min-width:37px;min-height:37px;height:37px}
 }
+
+/* Mobile: settings joins the + and nav as one joined pill. */
+@media(max-width:899px) and (min-height:501px),(max-width:699px){
+  #top{display:flex;align-items:center;gap:8px}
+  #mobileNavSlot{margin-left:auto;width:auto;order:2}
+  #dock{gap:0}
+  #dock .round{width:42px;min-width:42px;min-height:42px;height:42px;border-radius:99px 0 0 99px;background:var(--card)}
+  #dock nav{border-radius:0;padding:3px 2px;background:var(--card)}
+  #t-options{order:3;width:42px;min-width:42px;min-height:42px;height:42px;border-radius:0 99px 99px 0;background:var(--card);margin-left:-8px}
+}
+@media(max-width:380px){
+  #dock .round,#t-options{width:39px;min-width:39px;min-height:39px;height:39px}
+}
 </style>
 </head>
 <body class="v-today">
