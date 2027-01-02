@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Coucou is a pixel cuckoo clock that keeps track of your pets’ daily care: medication, meals, routines, and supplies.">
 <meta name="theme-color" content="#A9CDBE">
-<link rel="icon" type="image/png" href="coucou-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="coucou-icon.png"><meta name="apple-mobile-web-app-title" content="Coucou">
+<link rel="icon" type="image/png" href="coucou-mark.png"><link rel="apple-touch-icon" sizes="180x180" href="coucou-icon.png"><meta name="apple-mobile-web-app-title" content="Coucou">
 <!-- Jacquarda Bastarda 9, embedded Latin and Latin Extended fonts.
 Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda)
 
@@ -345,11 +345,14 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
 #top .brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .brand-mark{width:38px;height:38px;border-radius:11px;display:block;flex:none;image-rendering:pixelated}
 @media(max-width:350px){#top .brand{font-size:29px;gap:6px}.brand-mark{width:34px;height:34px}}
+
+.brand-mark{width:32px;height:auto;aspect-ratio:9/8;object-fit:contain;border-radius:0;background:transparent;image-rendering:pixelated;flex:none}.footer-brand .brand-mark{width:24px;height:auto;border-radius:0}
+@media(max-width:350px){.brand-mark{width:29px;height:auto}}
 </style>
 </head>
 <body class="v-today">
 <div id="app">
-  <div id="top"><span class="serif brand"><img class="brand-mark" src="coucou-icon.png" width="38" height="38" alt=""><span>Coucou</span></span><button class="round" id="t-options" data-a="go" data-k="options" aria-label="Settings"></button><div id="mobileNavSlot"></div></div>
+  <div id="top"><span class="serif brand"><img class="brand-mark" src="coucou-mark.png" width="32" height="28" alt=""><span>Coucou</span></span><button class="round" id="t-options" data-a="go" data-k="options" aria-label="Settings"></button><div id="mobileNavSlot"></div></div>
   <div id="head" aria-live="polite"></div>
   <div id="side"><div id="clock"></div><div id="dock"></div></div>
   <main id="main"></main>

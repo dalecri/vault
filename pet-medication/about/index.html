@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Coucou — A little clock for little rituals</title>
-<link rel="icon" type="image/png" href="../coucou-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="../coucou-icon.png">
+<link rel="icon" type="image/png" href="../coucou-mark.png"><link rel="apple-touch-icon" sizes="180x180" href="../coucou-icon.png">
 <meta name="description" content="A gentle pixel cuckoo clock for pet care. Keep track of meals, medication, grooming and everyday routines.">
 <!-- Jacquarda Bastarda 9, embedded Latin and Latin Extended fonts.
 Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda)
@@ -145,10 +145,13 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
 .wordmark,.footer-brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .brand-mark{width:38px;height:38px;display:block;border-radius:11px;image-rendering:pixelated;flex:none}.footer-brand .brand-mark{width:28px;height:28px;border-radius:8px}
 @media(max-width:350px){.wordmark{font-size:27px;gap:6px}.brand-mark{width:32px;height:32px}}
+
+.brand-mark{width:32px;height:auto;aspect-ratio:9/8;object-fit:contain;border-radius:0;background:transparent;image-rendering:pixelated;flex:none}.footer-brand .brand-mark{width:24px;height:auto;border-radius:0}
+@media(max-width:350px){.brand-mark{width:29px;height:auto}}
 </style>
 </head>
 <body>
-<header><a href="#hero" class="wordmark"><img class="brand-mark" src="../coucou-icon.png" width="38" height="38" alt=""><span>Coucou</span></a><nav aria-label="About navigation"><a href="#themes">colours</a><a href="#app">try it ↘</a></nav></header>
+<header><a href="#hero" class="wordmark"><img class="brand-mark" src="../coucou-mark.png" width="32" height="28" alt=""><span>Coucou</span></a><nav aria-label="About navigation"><a href="#themes">colours</a><a href="#app">try it ↘</a></nav></header>
 <main>
 <section id="hero" class="hero wrap">
   <div class="intro"><span class="eyebrow">A little pet care clock</span><h1>All the little things, right on time.</h1><p>From breakfast to bedtime, Coucou remembers the daily rituals that keep your little companions happy. One tiny cuckoo clock brings their care together.</p><a class="open" href="https://heycristobal.com/vault/pet-medication/">Open Coucou <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><span class="note">No account. Just your pets, their routines and you.</span></div>
@@ -181,7 +184,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
 </ul></section>
 <section class="end"><img class="px" id="endBird" alt=""><h2>Make time for the little ones.</h2><a class="open" href="https://heycristobal.com/vault/pet-medication/">Open Coucou <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></section>
 </main>
-<footer><a href="#hero" class="footer-brand"><img class="brand-mark" src="../coucou-icon.png" width="28" height="28" alt=""><span>Coucou</span></a><a href="https://heycristobal.com/services/">Made by Cristobal</a></footer>
+<footer><a href="#hero" class="footer-brand"><img class="brand-mark" src="../coucou-mark.png" width="24" height="21" alt=""><span>Coucou</span></a><a href="https://heycristobal.com/services/">Made by Cristobal</a></footer>
 <script>
 const PET_ART = {
 cat: [
