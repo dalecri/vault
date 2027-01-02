@@ -181,6 +181,24 @@ body.home main{padding-bottom:0}
 .flagrow .flagabout{min-height:0;background:none;overflow:visible;align-self:flex-start;margin:0 12px 12px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:700 12px/1 var(--mono);text-decoration:none}
 .flagrow .flagabout::before,.flagrow .flagabout::after{content:none}
 .flagrow .flagabout:hover,.flagabout:focus-visible{color:var(--c);border-color:var(--c)}
+
+/* Flagship cards at half size. */
+.flagcard{min-height:64px;border-radius:16px}
+.flagrow .flagmain{padding:10px 12px 4px}
+.flagrow pre{font-size:13px;padding-bottom:5px}
+.flagrow b{font-size:15px}
+.flagrow span{font-size:12px;margin-top:1px}
+.flagrow .flagabout{margin:2px 10px 9px;padding:4px 9px;font-size:11px}
+.flagrow .flagmain::after{right:10px;top:8px;font-size:12px}
+
+/* Flagship cards compact: art left, name and kind stacked, About right. */
+.flagcard{flex-direction:row;align-items:center;min-height:0}
+.flagrow .flagmain{display:grid;grid-template-columns:auto 1fr;column-gap:11px;align-items:center;padding:10px 4px 10px 13px}
+.flagrow pre{grid-row:1/3;font-size:12px;padding-bottom:0}
+.flagrow b{grid-column:2;font-size:15px}
+.flagrow span{grid-column:2;font-size:12px;margin-top:0;white-space:nowrap}
+.flagrow .flagabout{margin:0 11px 0 4px;flex:none;align-self:center}
+.flagrow .flagmain::after{content:none}
 </style>
 </head>
 <body class="home">
