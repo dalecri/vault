@@ -1058,7 +1058,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layout());
 (function(){
   var FONTS=['Playfair Display','M PLUS U','Arvo','Bitcount Ink','Jacquarda Bastarda 9','Fraunces','Space Grotesk','Archivo Black','Bebas Neue','Cinzel','Cormorant Garamond','DM Serif Display','Libre Baskerville','Lora','Merriweather','Montserrat','Nunito','Oswald','Poppins','Raleway','Rubik','Work Sans','Zilla Slab','Abril Fatface','Alfa Slab One','Anton','Bitter','Cabin Condensed','Chivo','Crimson Pro','Exo 2','Fira Sans','Heebo','IBM Plex Sans','Inter','Josefin Sans','Karla','Manrope','Mulish','Outfit','Plus Jakarta Sans','Public Sans','Quicksand','Sora','Source Serif 4','Spectral','Urbanist','Vollkorn','Bricolage Grotesque','Caprasimo','Cherry Bomb One','Darumadrop One','Gochi Hand','Kalam','Luckiest Guy','Pacifico','Permanent Marker','Righteous','Shrikhand','Silkscreen','VT323','Zen Dots'];
   var d=new Date(), seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
-  var font=FONTS[seed%FONTS.length];
+  var font=FONTS[(seed+13)%FONTS.length];
   var link=document.createElement('link'); link.rel='stylesheet';
   link.href='https://fonts.googleapis.com/css2?family='+font.replace(/ /g,'+')+':wght@400;700&display=swap';
   document.head.appendChild(link);
