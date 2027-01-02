@@ -172,6 +172,15 @@ body.home main{padding-bottom:0}
 .open{animation:doors .32s cubic-bezier(.2,.7,.2,1)}
 @keyframes doors{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.flagcard{position:relative;display:flex;flex-direction:column;min-height:124px;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:border-color .15s,transform .15s,box-shadow .15s}
+.flagcard::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);z-index:1}
+.flagrow .flagmain{min-height:0;background:none;border:0;border-radius:0;overflow:visible;flex:1;display:flex;flex-direction:column;padding:16px 16px 10px;color:inherit;text-decoration:none}
+.flagrow .flagmain::after{content:"\2197";position:absolute;right:14px;top:12px;color:var(--muted);font:700 15px/1 var(--mono)}
+.flagcard:hover,.flagcard:focus-within{border-color:var(--c);transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,0,0,.38)}
+.flagrow .flagabout{min-height:0;background:none;overflow:visible;align-self:flex-start;margin:0 12px 12px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:700 12px/1 var(--mono);text-decoration:none}
+.flagrow .flagabout::before,.flagrow .flagabout::after{content:none}
+.flagrow .flagabout:hover,.flagabout:focus-visible{color:var(--c);border-color:var(--c)}
 </style>
 </head>
 <body class="home">
@@ -191,12 +200,12 @@ body.home main{padding-bottom:0}
 const DAD_SITE_NAME = "Mark my words";      // the name on your dad's site link
 const NEW_THINGS = ["Polilla", "Stash", "My Cabinet", "Digital Bookshelf"];  // shown in the snow at the top
 const FLAGSHIP_APPS = [  // tiles under the snow
-  {name:"Polilla", kind:"Wardrobe", link:"https://heycristobal.com/fashion-rack/", color:"var(--explore)", art:" ?  ?  ?\n/|\\ |  |"},
-  {name:"Lamplight", kind:"Book reader", link:"https://heycristobal.com/Lamplight/", color:"var(--accent)", art:" *\n[o]"},
-  {name:"Lofi Rooms", kind:"Room builder", link:"https://heycristobal.com/Voxel-lofi-room/", color:"var(--play)", art:" /\\\n[__]"},
-  {name:"Atout", kind:"French cards", link:"https://heycristobal.com/Wordnest/", color:"var(--use)", art:" A\u2665\n[__]"},
-  {name:"Coucou", kind:"Pet meds", link:"https://heycristobal.com/vault/pet-medication/", color:"var(--build)", art:" /\\\n/()\\"},
-  {name:"Tiroir", kind:"Home inventory", link:"https://heycristobal.com/my-stuff/", color:"var(--explore)", art:" .-. .-.\n(x3)(x1)"},
+  {name:"Polilla", kind:"Wardrobe", link:"https://heycristobal.com/fashion-rack/", about:"https://heycristobal.com/fashion-rack/about/", color:"var(--explore)", art:" ?  ?  ?\n/|\\ |  |"},
+  {name:"Lamplight", kind:"Book reader", link:"https://heycristobal.com/Lamplight/", about:"https://heycristobal.com/Lamplight/about/", color:"var(--accent)", art:" *\n[o]"},
+  {name:"Lofi Rooms", kind:"Room builder", link:"https://heycristobal.com/Voxel-lofi-room/", about:"https://heycristobal.com/Voxel-lofi-room/about/", color:"var(--play)", art:" /\\\n[__]"},
+  {name:"Atout", kind:"French cards", link:"https://heycristobal.com/Wordnest/", about:"https://heycristobal.com/Wordnest/about/", color:"var(--use)", art:" A\u2665\n[__]"},
+  {name:"Coucou", kind:"Pet meds", link:"https://heycristobal.com/vault/pet-medication/", about:"https://heycristobal.com/vault/pet-medication/about/", color:"var(--build)", art:" /\\\n/()\\"},
+  {name:"Tiroir", kind:"Home inventory", link:"https://heycristobal.com/my-stuff/", about:"https://heycristobal.com/my-stuff/about/", color:"var(--explore)", art:" .-. .-.\n(x3)(x1)"},
 ];
 const SNOW_AMOUNT = 60;                     // snowflakes at the top, 0 for none
 const CAT_SPEED = 5;                        // how fast the cats walk
@@ -720,7 +729,7 @@ function showHome(){
   document.body.className="home"; document.body.removeAttribute("style");
   const fresh=NEW_THINGS.map(n=>every.find(i=>i.name==n)).filter(Boolean);
   main.innerHTML=`<section class="surface"><canvas aria-hidden="true"></canvas><h1>Vault<span class="dot">.</span></h1><div class="new"><i>New</i>${fresh.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</div></section>
-  <section class="flagships" aria-label="Flagship apps"><h2>Flagship apps</h2><div class="flagrow">${FLAGSHIP_APPS.map(i=>`<a href="${esc(i.link)}" style="--c:${i.color}"><pre aria-hidden="true">${esc(i.art)}</pre><b>${esc(i.name)}</b><span>${esc(i.kind)}</span></a>`).join("")}</div></section>
+  <section class="flagships" aria-label="Flagship apps"><h2>Flagship apps</h2><div class="flagrow">${FLAGSHIP_APPS.map(i=>`<div class="flagcard" style="--c:${i.color}"><a class="flagmain" href="${esc(i.link)}"><pre aria-hidden="true">${esc(i.art)}</pre><b>${esc(i.name)}</b><span>${esc(i.kind)}</span></a>${i.about?`<a class="flagabout" href="${esc(i.about)}">About</a>`:""}</div>`).join("")}</div></section>
   <nav class="floors" aria-label="Floors">${FLOORS.map(f=>`<a class="floor" href="#${f.id}" data-id="${f.id}" style="--c:var(--${f.id})"><canvas aria-hidden="true"></canvas><span class="w">${f.name}<span class="dot">.</span></span><span class="n">${things(f).length}</span></a>`).join("")}<canvas id="shaft" aria-hidden="true" style="position:absolute;left:0;top:0;z-index:2;pointer-events:none"></canvas><canvas id="cabin" aria-hidden="true"></canvas></nav>
   <section class="deep"><div class="sites">${SITES.map(s=>`<a href="${esc(s.link)}">${esc(s.name)}</a>`).join("")}</div><details class="marks"><summary>Bookmarks</summary><div>${BOOKMARKS.map(([n,u])=>`<a href="${esc(u)}">${esc(n)}</a>`).join("")}</div></details></section>`;
   layout(); scrollTo(0,homeY);
