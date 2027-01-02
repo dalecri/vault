@@ -302,11 +302,50 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
 .v-today #main .pet h3{font-family:var(--accent);font-weight:400;font-size:clamp(28px,6.7vw,33px);letter-spacing:0;line-height:1.15}
 .door b{font-family:var(--accent);font-weight:400;font-size:clamp(13px,calc(var(--plate,13px)*1.18),26px);line-height:1.05}
 .door b span{padding:0 .1em}
+
+/* On phones the navigation lives in the opaque, sticky header; it never
+   floats over the bottom of the care list. Desktop keeps it beneath the clock. */
+#mobileNavSlot{display:none}
+@media(max-width:899px) and (min-height:501px),(max-width:699px){
+  #app{--edge-l:max(16px,env(safe-area-inset-left));--edge-r:max(16px,env(safe-area-inset-right));padding-top:0;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+  #top{position:sticky;top:0;z-index:20;isolation:isolate;width:100%;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand settings" "nav nav";gap:6px 10px;align-items:center;padding:calc(7px + env(safe-area-inset-top)) 0 9px;background:var(--wall)}
+  #top::before{content:"";position:absolute;inset:0 calc(0px - var(--edge-r)) 0 calc(0px - var(--edge-l));background:var(--wall);z-index:-1;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 9%,transparent)}
+  #top .serif{grid-area:brand}
+  #t-options{grid-area:settings;justify-self:end;width:44px;min-height:44px}
+  #mobileNavSlot{display:flex;grid-area:nav;justify-content:flex-end;width:100%}
+  #dock{position:static;left:auto;bottom:auto;transform:none;gap:8px;width:max-content;max-width:100%}
+  #dock nav{box-shadow:none;padding:3px}
+  #dock nav .pill{min-height:44px;padding:0 clamp(10px,4vw,16px);font-size:16px}
+  #dock .round{width:50px;min-height:50px;height:50px;box-shadow:none}
+  #head{margin-top:14px}
+  #toast{bottom:calc(14px + env(safe-area-inset-bottom))}
+  html{scroll-padding-top:var(--mobile-header-height,118px)}
+}
+@media(min-width:520px) and (max-width:899px) and (min-height:501px){
+  #top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand nav settings";gap:8px}
+  #mobileNavSlot{width:auto}
+}
+@media(max-width:340px){#dock nav .pill{padding:0 10px}#dock{gap:5px}#dock .round{width:44px;min-height:44px;height:44px}}
+/* Opening: the real clock wakes up, then its care board settles into view.
+   No overlay, artificial loading step, sound, or blocked controls. */
+@keyframes coucou-clock-in{
+  from{opacity:.12;transform:translateY(7px) scale(.985)}
+  to{opacity:1;transform:none}
+}
+@keyframes coucou-fade-in{from{opacity:.18}to{opacity:1}}
+@keyframes coucou-content-in{from{opacity:.15;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .coucou-opening #top{animation:coucou-fade-in .38s ease-out both}
+  .coucou-opening #clock{animation:coucou-clock-in .62s cubic-bezier(.2,.72,.3,1) both;transform-origin:50% 16%}
+  .coucou-opening #head{animation:coucou-content-in .48s .09s cubic-bezier(.2,.72,.3,1) both}
+  .coucou-opening #main{animation:coucou-content-in .48s .17s cubic-bezier(.2,.72,.3,1) both}
+  .coucou-opening #dock{animation:coucou-fade-in .42s .17s ease-out both}
+}
 </style>
 </head>
 <body class="v-today">
 <div id="app">
-  <div id="top"><span class="serif">Coucou</span><button class="round" id="t-options" data-a="go" data-k="options" aria-label="Settings"></button></div>
+  <div id="top"><span class="serif">Coucou</span><button class="round" id="t-options" data-a="go" data-k="options" aria-label="Settings"></button><div id="mobileNavSlot"></div></div>
   <div id="head" aria-live="polite"></div>
   <div id="side"><div id="clock"></div><div id="dock"></div></div>
   <main id="main"></main>
@@ -1114,7 +1153,17 @@ function optionsPage() { const seg = (a, k, now, t) => `<button class="pill ${k 
    DRAWING THE PAGE
    ===================================================================== */
 const put = (el, k, html) => { if (shown[k] === html) return; const a = document.activeElement, id = a && el.contains(a) ? a.id : ''; el.innerHTML = html; shown[k] = html; if (id) document.getElementById(id)?.focus({ preventScroll: true }); };
+const desktopLayout=matchMedia('(min-width:900px),(min-width:700px) and (max-height:500px)');
+function placeNavigation(){
+  const dock=$('#dock'),target=desktopLayout.matches?$('#side'):$('#mobileNavSlot');
+  if(dock.parentElement!==target)target.appendChild(dock);
+  if(!desktopLayout.matches)ROOT.style.setProperty('--mobile-header-height', $('#top').offsetHeight+'px');
+}
+if('ResizeObserver' in window)new ResizeObserver(()=>{
+  if(!desktopLayout.matches)ROOT.style.setProperty('--mobile-header-height',$('#top').offsetHeight+'px');
+}).observe($('#top'));
 function draw() {
+  placeNavigation();
   const now = Date.now(), c = collect(now); if (only && !petOf(only)) only = ''; if (view === 'pet' && !petOf(petPage)) view = 'pets';
   const night = S.light === 'night' || S.light === 'auto' && (ROOT.dataset.theme ? ROOT.dataset.theme === 'dark' : darkPhone.matches);
   ROOT.dataset.hue = S.hue; ROOT.classList.toggle('night', night); document.body.className = 'v-' + view; $('meta[name=theme-color]').content = getComputedStyle(ROOT).getPropertyValue('--wall').trim();
@@ -1124,6 +1173,7 @@ function draw() {
   put($('#dock'), 'dock', `<button class="round" data-a="${S.pets.length ? 'med-new' : 'pet-new'}" id="t-add" aria-label="${S.pets.length ? 'Add care' : 'Add a pet'}">${icon('plus', 22)}</button><nav aria-label="Main navigation">${tab('today','Today')}${tab('pets','Pets')}${tab('diary','Diary')}</nav>`);
   put($('#main'), 'main', view === 'today' ? todayPage(c, now) : view === 'pets' ? petsPage() : view === 'pet' ? petView(now) : view === 'diary' ? diaryPage(now) : optionsPage());
   setClock(c, now, night);
+  if(!desktopLayout.matches) ROOT.style.setProperty('--mobile-header-height',$('#top').offsetHeight+'px');
 }
 
 /* Where the clock hangs and how big it is */
@@ -1318,7 +1368,40 @@ function beat() { load(); if (sweep(S, Date.now())) save(); draw(); const now = 
 load(); addEventListener('hashchange', route); addEventListener('storage', e => { if (!e.key || e.key === SAVE_NAME) { lastRaw = null; if (!sheet.open) beat(); } });
 addEventListener('resize', draw); darkPhone.addEventListener('change', draw); calm.addEventListener('change', wake); new MutationObserver(draw).observe(ROOT, { attributes: true, attributeFilter: ['data-theme'] });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); wake(); } }); addEventListener('pageshow', () => beat());
+/* This is deliberately separate from the real due-task cuckoo: a quiet hello,
+   never a medical alert. It runs once per fresh load and finishes by itself. */
+let openingPeek=0, openingTimer=0, openingDeadline=0;
+function endOpening(){
+  ROOT.classList.remove('coucou-opening');
+  clearTimeout(openingPeek); clearTimeout(openingTimer);
+  document.removeEventListener('pointerdown',endOpening,true);
+  document.removeEventListener('keydown',endOpening,true);
+  if(openingDeadline && clock.birdUntil===openingDeadline){clock.birdUntil=0;wake();}
+  openingDeadline=0;
+}
+const freshOpening=!calm.matches && !document.hidden &&
+  performance.getEntriesByType('navigation')[0]?.type!=='back_forward';
+if(freshOpening) ROOT.classList.add('coucou-opening');
 if (sweep(S, Date.now())) save(); route(); beat(); setInterval(beat, 10000);
+if(freshOpening){
+  // Only animate the house when it is actually visible (not a deep-linked
+  // phone page); show the pets that really have due care, not fake alerts.
+  if(face.offsetParent){
+    for(const door of clock.doors) door.now=0;
+    openingPeek=setTimeout(()=>{
+      if(!ROOT.classList.contains('coucou-opening')||calm.matches||document.hidden)return;
+      if(!clock.birdUntil||clock.birdUntil<performance.now()){
+        openingDeadline=performance.now()+530;
+        clock.birdUntil=openingDeadline;wake();
+      }
+    },180);
+  }
+  openingTimer=setTimeout(endOpening,1100);
+  document.addEventListener('pointerdown',endOpening,{capture:true,once:true});
+  document.addEventListener('keydown',endOpening,{capture:true,once:true});
+  calm.addEventListener('change',()=>{if(calm.matches)endOpening();},{once:true});
+  addEventListener('pagehide',endOpening,{once:true});
+}
 
 </script>
 </body>
