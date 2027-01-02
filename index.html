@@ -199,6 +199,18 @@ body.home main{padding-bottom:0}
 .flagrow span{grid-column:2;font-size:12px;margin-top:0;white-space:nowrap}
 .flagrow .flagabout{margin:0 11px 0 4px;flex:none;align-self:center}
 .flagrow .flagmain::after{content:none}
+
+/* Mobile flagship cards: nothing cut off. */
+@media (max-width:640px){
+  .flagrow{grid-template-columns:1fr;gap:8px}
+  .flagcard{min-width:0}
+  .flagrow .flagmain{grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:9px 2px 9px 10px;min-width:0}
+  .flagrow pre{font-size:11px}
+  .flagrow b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .flagrow span{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+  .flagrow .flagabout{margin:0 8px 0 2px;padding:4px 7px;font-size:10px}
+  .flagships{padding-left:calc(var(--shaft) + 10px);padding-right:10px}
+}
 </style>
 </head>
 <body class="home">
