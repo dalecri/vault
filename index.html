@@ -745,7 +745,7 @@ function tile(i){const L=i.art.split("\n"),w=Math.max(...L.map(l=>l.length),5);r
 
 function showHome(){
   document.body.className="home"; document.body.removeAttribute("style");
-  const fresh=NEW_THINGS.map(n=>every.find(i=>i.name==n)).filter(Boolean);
+  const fresh=NEW_THINGS.map(n=>every.find(i=>i.name==n)||SITES.find(i=>i.name==n)).filter(Boolean);
   main.innerHTML=`<section class="surface"><canvas aria-hidden="true"></canvas><h1>Vault<span class="dot">.</span></h1><div class="new"><i>New</i>${fresh.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</div></section>
   <section class="flagships" aria-label="Flagship apps"><h2>Flagship apps</h2><div class="flagrow">${FLAGSHIP_APPS.map(i=>`<div class="flagcard" style="--c:${i.color}"><a class="flagmain" href="${esc(i.link)}"><pre aria-hidden="true">${esc(i.art)}</pre><b>${esc(i.name)}</b><span>${esc(i.kind)}</span></a>${i.about?`<a class="flagabout" href="${esc(i.about)}">About</a>`:""}</div>`).join("")}</div></section>
   <nav class="floors" aria-label="Floors">${FLOORS.map(f=>`<a class="floor" href="#${f.id}" data-id="${f.id}" style="--c:var(--${f.id})"><canvas aria-hidden="true"></canvas><span class="w">${f.name}<span class="dot">.</span></span><span class="n">${things(f).length}</span></a>`).join("")}<canvas id="shaft" aria-hidden="true" style="position:absolute;left:0;top:0;z-index:2;pointer-events:none"></canvas><canvas id="cabin" aria-hidden="true"></canvas></nav>
