@@ -746,7 +746,7 @@ function tile(i){const L=i.art.split("\n"),w=Math.max(...L.map(l=>l.length),5);r
 function showHome(){
   document.body.className="home"; document.body.removeAttribute("style");
   const fresh=NEW_THINGS.map(n=>every.find(i=>i.name==n)||SITES.find(i=>i.name==n)).filter(Boolean);
-  main.innerHTML=`<section class="surface"><canvas aria-hidden="true"></canvas><h1>Vault<span class="dot">.</span></h1><div class="new"><i>New</i>${fresh.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</div></section>
+  main.innerHTML=`<section class="surface"><canvas aria-hidden="true"></canvas><h1 id="vaultTitle">Vault<span class="dot">.</span></h1><div class="new"><i>New</i>${fresh.map(i=>`<a href="${esc(i.link)}">${esc(i.name)}</a>`).join("")}</div></section>
   <section class="flagships" aria-label="Flagship apps"><h2>Flagship apps</h2><div class="flagrow">${FLAGSHIP_APPS.map(i=>`<div class="flagcard" style="--c:${i.color}"><a class="flagmain" href="${esc(i.link)}"><pre aria-hidden="true">${esc(i.art)}</pre><b>${esc(i.name)}</b><span>${esc(i.kind)}</span></a>${i.about?`<a class="flagabout" href="${esc(i.about)}">About</a>`:""}</div>`).join("")}</div></section>
   <nav class="floors" aria-label="Floors">${FLOORS.map(f=>`<a class="floor" href="#${f.id}" data-id="${f.id}" style="--c:var(--${f.id})"><canvas aria-hidden="true"></canvas><span class="w">${f.name}<span class="dot">.</span></span><span class="n">${things(f).length}</span></a>`).join("")}<canvas id="shaft" aria-hidden="true" style="position:absolute;left:0;top:0;z-index:2;pointer-events:none"></canvas><canvas id="cabin" aria-hidden="true"></canvas></nav>
   <section class="deep"><div class="sites">${SITES.map(s=>`<a href="${esc(s.link)}">${esc(s.name)}</a>`).join("")}</div><details class="marks"><summary>Bookmarks</summary><div>${BOOKMARKS.map(([n,u])=>`<a href="${esc(u)}">${esc(n)}</a>`).join("")}</div></details></section>`;
@@ -1049,6 +1049,21 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>layout());
     clearTimeout(rzT);
     rzT = setTimeout(resize, 150);
   });
+})();
+</script>
+
+<script>
+/* Vault headline wears a different Google display font every day.
+   Seeded by the date, so it is the same all day and changes at midnight. */
+(function(){
+  var FONTS=['Playfair Display','M PLUS U','Arvo','Bitcount Ink','Jacquarda Bastarda 9','Fraunces','Space Grotesk','Archivo Black','Bebas Neue','Cinzel','Cormorant Garamond','DM Serif Display','Libre Baskerville','Lora','Merriweather','Montserrat','Nunito','Oswald','Poppins','Raleway','Rubik','Work Sans','Zilla Slab','Abril Fatface','Alfa Slab One','Anton','Bitter','Cabin Condensed','Chivo','Crimson Pro','Exo 2','Fira Sans','Heebo','IBM Plex Sans','Inter','Josefin Sans','Karla','Manrope','Mulish','Outfit','Plus Jakarta Sans','Public Sans','Quicksand','Sora','Source Serif 4','Spectral','Urbanist','Vollkorn','Bricolage Grotesque','Caprasimo','Cherry Bomb One','Darumadrop One','Gochi Hand','Kalam','Luckiest Guy','Pacifico','Permanent Marker','Righteous','Shrikhand','Silkscreen','VT323','Zen Dots'];
+  var d=new Date(), seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
+  var font=FONTS[seed%FONTS.length];
+  var link=document.createElement('link'); link.rel='stylesheet';
+  link.href='https://fonts.googleapis.com/css2?family='+font.replace(/ /g,'+')+':wght@400;700&display=swap';
+  document.head.appendChild(link);
+  function apply(){var h=document.getElementById('vaultTitle'); if(h){h.style.fontFamily="'"+font+"',var(--sign)"; h.title='Today: '+font;}}
+  apply(); new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
