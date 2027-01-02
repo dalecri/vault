@@ -348,6 +348,27 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
 
 .brand-mark{width:32px;height:auto;aspect-ratio:9/8;object-fit:contain;border-radius:0;background:transparent;image-rendering:pixelated;flex:none}.footer-brand .brand-mark{width:24px;height:auto;border-radius:0}
 @media(max-width:350px){.brand-mark{width:29px;height:auto}}
+
+/* Mobile header: one clean line. Brand, add, Today/Pets/Diary and
+   settings all share a single smaller row. */
+@media(max-width:899px) and (min-height:501px),(max-width:699px){
+  #top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand nav settings";gap:6px;padding:calc(6px + env(safe-area-inset-top)) 0 7px}
+  #top .brand{font-size:23px;gap:5px}
+  .brand-mark{width:25px}
+  #mobileNavSlot{width:auto;justify-content:center;min-width:0}
+  #dock{gap:5px}
+  #dock .round{width:40px;min-width:40px;min-height:40px;height:40px}
+  #dock nav{padding:3px}
+  #dock nav .pill{min-height:36px;padding:0 9px;font-size:14px}
+  #t-options{width:40px;min-width:40px;min-height:40px;height:40px}
+}
+@media(max-width:380px){
+  #top .brand{font-size:20px}
+  .brand-mark{width:22px}
+  #dock nav .pill{padding:0 7px;font-size:13px}
+  #dock .round{width:37px;min-width:37px;min-height:37px;height:37px}
+  #t-options{width:37px;min-width:37px;min-height:37px;height:37px}
+}
 </style>
 </head>
 <body class="v-today">
