@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Coucou is a pixel cuckoo clock that keeps track of your pets’ daily care: medication, meals, routines, and supplies.">
 <meta name="theme-color" content="#A9CDBE">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%233E3431' d='M5 0h2v1h1v1h1v1h1v1h1v1h1v1H0V5h1V4h1V3h1V2h1V1h1z'/%3E%3Cpath fill='%238A5230' d='M2 5h8v7H2z'/%3E%3Cpath fill='%23FFF6DF' d='M4 5h4v4H4z'/%3E%3Cpath fill='%232A1B1D' d='M6 5h1v3H5V7h1z'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="coucou-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="coucou-icon.png"><meta name="apple-mobile-web-app-title" content="Coucou">
 <!-- Jacquarda Bastarda 9, embedded Latin and Latin Extended fonts.
 Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda)
 
@@ -321,7 +321,7 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
   #toast{bottom:calc(14px + env(safe-area-inset-bottom))}
   html{scroll-padding-top:var(--mobile-header-height,118px)}
 }
-@media(min-width:520px) and (max-width:899px) and (min-height:501px){
+@media(min-width:600px) and (max-width:899px) and (min-height:501px){
   #top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand nav settings";gap:8px}
   #mobileNavSlot{width:auto}
 }
@@ -341,11 +341,15 @@ body:not(.v-today) #head{display:none}body:not(.v-today) #main{margin-top:28px}
   .coucou-opening #main{animation:coucou-content-in .48s .17s cubic-bezier(.2,.72,.3,1) both}
   .coucou-opening #dock{animation:coucou-fade-in .42s .17s ease-out both}
 }
+
+#top .brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.brand-mark{width:38px;height:38px;border-radius:11px;display:block;flex:none;image-rendering:pixelated}
+@media(max-width:350px){#top .brand{font-size:29px;gap:6px}.brand-mark{width:34px;height:34px}}
 </style>
 </head>
 <body class="v-today">
 <div id="app">
-  <div id="top"><span class="serif">Coucou</span><button class="round" id="t-options" data-a="go" data-k="options" aria-label="Settings"></button><div id="mobileNavSlot"></div></div>
+  <div id="top"><span class="serif brand"><img class="brand-mark" src="coucou-icon.png" width="38" height="38" alt=""><span>Coucou</span></span><button class="round" id="t-options" data-a="go" data-k="options" aria-label="Settings"></button><div id="mobileNavSlot"></div></div>
   <div id="head" aria-live="polite"></div>
   <div id="side"><div id="clock"></div><div id="dock"></div></div>
   <main id="main"></main>
